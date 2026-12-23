@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "Autocomplete on steroids"),
         ("f1", "Floor 1", "The fixed-compute seesaw"),
         ("f2", "Floor 2", "The Chinchilla equation"),
-        ("f3", "Floor 3", "Modern twists"),
+        ("f3", "Floor 3", "Modern twists + workbench"),
         ("f4", "Floor 4", "Read the papers"),
     ],
     floors=[
@@ -126,6 +126,11 @@ guide = dict(
                         r"\frac{B}{D^{\beta}}",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · Dragon (85.7M, 20:1 Chinchilla)",
+                    tex=r"C \approx 6 \times 85.7{\times}10^{6} \times 1.71{\times}10^{9} \approx 8.80{\times}10^{17}\ \text{FLOPs}",
+                    note=r"Divide by \(15\ \text{TFLOP/s} \times 3{,}600\ \text{s/h}\) on a consumer 8 GB GPU and you get <b>16.3 hours projected</b> — the exact baseline in Dragon.",
+                ),
             ),
             after_prose=[
                 "<h3>Why ~20 tokens per weight—and why real models walk past it</h3>",

@@ -5252,69 +5252,59 @@ nav.toc.el-toc .toc-links {
   }
 }
 
-/* Floor 3 Collapsible By-the-Numbers Workbench Drawer */
-.el-wb-drawer {
-  margin: 20px 0 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--card);
-  overflow: hidden;
-}
-
-.alt .el-wb-drawer {
+/* Floor 2 Worked Calculation Strip inside Equation Decoder */
+.eq-worked {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 9px;
   background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c3);
 }
 
-.el-wb-drawer > summary {
-  cursor: pointer;
-  padding: 13px 16px;
-  font: 600 14.2px/1.38 var(--body);
-  color: var(--navy-t);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  list-style: none;
+.alt .eq-worked {
+  background: var(--card);
 }
 
-.el-wb-drawer > summary::-webkit-details-marker {
-  display: none;
+.eq-wk-k {
+  display: block;
+  font: 600 10.5px/1.25 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--emerald-t);
+  margin-bottom: 6px;
 }
 
-.el-wb-drawer > summary::after {
-  content: "Open workbench ↓";
-  margin-left: auto;
-  font: 600 12px/1 var(--font-mono);
+.eq-wk-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.eq-wk-math .katex-display {
+  margin: 0;
+  text-align: left;
+}
+
+.eq-wk-math .katex {
+  font-size: 0.96em;
+}
+
+.eq-wk-note {
+  margin: 7px 0 0;
+  font-size: 13.8px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-.el-wb-drawer[open] > summary::after {
-  content: "Close ↑";
+/* Floor 3 By-the-Numbers Workbench Card (always open, emerald top accent) */
+.el-wb-card {
+  border-top-color: #53C99B;
+  margin-top: 20px;
 }
 
-.el-wb-drawer > summary:hover {
-  background: var(--soft);
-}
-
-.el-wb-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--navy);
-  color: #FFFFFF;
-  font: 600 10.5px/1.3 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.el-wb-drawer .el-wb-card {
-  margin: 0;
-  border-radius: 0;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 0;
-  box-shadow: none;
+.el-wb-card .toy-k {
+  color: #53C99B;
 }
 
 /* Dragon KaTeX .eq blocks */

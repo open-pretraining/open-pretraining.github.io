@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "Context gives meaning"),
         ("f1", "Floor 1", "Three sticky notes"),
         ("f2", "Floor 2", "The famous equation"),
-        ("f3", "Floor 3", "FlashAttention & KV cache"),
+        ("f3", "Floor 3", "FlashAttn + KV workbench"),
         ("f4", "Floor 4", "Read the papers"),
     ],
     floors=[
@@ -134,6 +134,11 @@ guide = dict(
                         r"V",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · Llama 3 8B KV cache at 32k context (BF16)",
+                    tex=r"2 \times 32\text{ layers} \times 8\text{ KV heads} \times 128\text{ dim} \times 2\text{ B} \times 32{,}768 \approx 4.29\text{ GB}",
+                    note="One 32k-token conversation eats <b>4.3 GB</b> of KV cache—and every new output word has to stream all 4.3 GB out of HBM.",
+                ),
             ),
             after_prose=[
                 "<h3>How does attention know word order? Clock hands (RoPE)</h3>",

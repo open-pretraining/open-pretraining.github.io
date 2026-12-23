@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F5F6F0" />
+    <title>About · Open Pretraining</title>
+    <meta
+      name="description"
+      content="Why Open Pretraining exists: 214 metadata-checked papers, 7 interactive guides, one 8 GB Dragon trainer, and why public research beats closed doors."
+    />
+    <link rel="canonical" href="https://openpretrain.ai/about/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Open Pretraining" />
+    <meta property="og:title" content="About · Open Pretraining" />
+    <meta
+      property="og:description"
+      content="Every frontier model running today grew out of public papers, public code, and the graduate student who actually put the learning rate in Appendix C."
+    />
+    <meta property="og:url" content="https://openpretrain.ai/about/" />
+    <meta property="og:image" content="https://openpretrain.ai/assets/og-manifesto.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Open Pretraining: Open the weights. Share the recipe." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="About · Open Pretraining" />
+    <meta
+      name="twitter:description"
+      content="Public papers built the frontier. 214 papers, 7 interactive guides, and an 8 GB trainer."
+    />
+    <meta name="twitter:image" content="https://openpretrain.ai/assets/og-manifesto.png" />
+    <meta name="twitter:image:alt" content="Open Pretraining: Open the weights. Share the recipe." />
+    <link rel="icon" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../guides/guide.css" />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="../"
+          ><img src="../assets/mark.svg" alt="" width="36" height="36" />Open Pretraining</a
+        >
+        <div class="trail" role="navigation" aria-label="Main">
+          <a href="../#papers">Papers</a><a href="../guides/">Guides</a
+          ><a href="../#calculators">Calculators</a><a href="./" aria-current="page">About</a
+          ><a href="../#contribute">Contribute</a>
+        </div>
+        <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"
+          ><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"
+            /></svg
+          >GitHub</a
+        >
+      </div>
+    </header>
+    <main id="main">
+      <article class="el-article">
+        <section class="band lead-band el-lead-band">
+          <div class="el-wrap">
+            <p class="series-kicker">About Open Pretraining &middot; ~2 min read &middot; zero logins, zero trackers</p>
+            <h1>Open the <span>weights.</span><br />Share the <span>recipe.</span></h1>
+            <p class="el-lead">
+              Every frontier model running today grew out of public papers, public code, and the graduate
+              student who actually put the learning rate in Appendix&nbsp;C instead of writing “tuned via
+              standard sweeps.” This is a fast, inspectable reading room for that craft—all math runs
+              locally in your browser.
+            </p>
+            <dl class="el-anchors">
+              <div>
+                <dd>214 papers</dd>
+                <dt>Metadata-checked arXiv catalog across 9 topics with CC0 abstracts</dt>
+              </div>
+              <div>
+                <dd>7 guides</dd>
+                <dt>6 Floor-0 Elevator guides with LaTeX &amp; workbenches + 8 GB Dragon capstone</dt>
+              </div>
+              <div>
+                <dd>1 trainer</dd>
+                <dt>Canonical single-file PyTorch runner with real baseline &amp; failure manifests</dt>
+              </div>
+            </dl>
+            <p class="signature">
+              <a href="#policy">Why this exists</a> &middot;
+              <a href="#debate">Both sides</a> &middot;
+              <a href="#standards">Methods &amp; license</a> &middot;
+              <a href="#downloads">CC0 downloads</a>
+            </p>
+          </div>
+        </section>
+
+        <section class="el-floor alt" id="policy">
+          <div class="el-wrap">
+            <h2>Borrowing the whole library and locking the door isn’t cool.</h2>
+            <p>
+              In December 2026,
+              <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">commercial safeguards</a>
+              began blocking outside users from LLM pretraining work—tokenizers, optimizers, architectures,
+              data, and scaling, at every model size—and earlier
+              <a href="https://www.anthropic.com/news/joint-statement-cryptography">cryptography rules</a>
+              swept defensive cryptanalysis into the same net, while internal lab models remained uncapped.
+            </p>
+            <p>
+              Public papers halved the compute needed for a fixed loss roughly every eight months across
+              2012–2023 (<a href="https://arxiv.org/abs/2403.05812">Epoch AI</a>)—through Transformers,
+              AdamW, Chinchilla, FlashAttention, GQA, FineWeb, and Muon. Efficiency math is the only reason
+              an independent researcher on one 8&nbsp;GB GPU can test how models work at all. Every formula
+              here still works with a #2 pencil and an arXiv PDF.
+            </p>
+            <figure
+              id="field-receipt"
+              style="
+                margin: 18px 0 18px;
+                padding: 13px;
+                background: var(--paper);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+              "
+            >
+              <p
+                style="
+                  margin: 0 0 8px;
+                  font-family: var(--font-mono);
+                  font-size: 11px;
+                  letter-spacing: 0.05em;
+                  text-transform: uppercase;
+                  color: var(--muted);
+                "
+              >
+                Field receipt &middot; December 23, 2026
+              </p>
+              <img
+                src="../assets/field-receipt-frontier-llm.png"
+                alt="Terminal screenshot showing a prompt asking for an editorial review of openpretrain.ai and how-to-pretrain-your-dragon triggering an Opus 5.6 safeguard downgrade with Details: [frontier_llm]."
+                loading="lazy"
+                style="
+                  display: block;
+                  width: 100%;
+                  height: auto;
+                  border-radius: 6px;
+                  border: 1px solid var(--line-strong);
+                "
+              />
+              <figcaption style="margin-top: 8px; font-size: 13.8px; color: var(--muted); line-height: 1.5">
+                Asked for an editorial review of our 8&nbsp;GB consumer-GPU teaching guide
+                (<a href="../guides/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon</a>). The
+                session was flagged and downgraded under <code>[frontier_llm]</code>.
+              </figcaption>
+            </figure>
+            <details class="aside" id="fine-print">
+              <summary>The fine print on our fictional 4,096-bit One-Time Plaid</summary>
+              <p>
+                Our <a href="../#contribute">contributor guide</a> jokes that unnamed AI pull requests must
+                first crack our <b>4,096-bit One-Time Plaid</b> (harvested from unpaired dryer socks; broken
+                in seconds with a flashlight behind the lint trap). Blanket bans sweep so wide that a
+                fictional laundry cipher and a real defensive audit hit the same wall.
+              </p>
+            </details>
+          </div>
+        </section>
+
+        <section class="el-floor" id="debate">
+          <div class="el-wrap">
+            <h2>Both sides, in good faith.</h2>
+            <p>
+              Open science moves forward by arguing with primary numbers, not slogans. Here is the strongest
+              case on each side—plus the primary threads if you want to read for yourself.
+            </p>
+            <div class="notes-grid">
+              <div class="sticky">
+                <span class="sticky-k">Pretraining blocks</span>
+                <strong>For vs. Against</strong>
+                <p>
+                  <b>For:</b> Chips are trackable at the fab; algorithms spread overnight. <b>Against:</b>
+                  Self-exemption isn’t governance—blanket blocks slow students and auditors while ignoring
+                  uncapped internal runs.
+                </p>
+              </div>
+              <div class="sticky k">
+                <span class="sticky-k">Cryptanalysis bans</span>
+                <strong>For vs. Against</strong>
+                <p>
+                  <b>For:</b> Buys runway for post-quantum migration. <b>Against:</b> Violates Kerckhoffs’s
+                  Principle—over 280 cryptographers and the EFF noted it blinds defenders.
+                </p>
+              </div>
+              <div class="sticky v">
+                <span class="sticky-k">Reciprocal licenses</span>
+                <strong>OSD §5 vs. Parity</strong>
+                <p>
+                  <b>For OSI:</b> Zero org-specific exclusions keep code composable. <b>For NROPL:</b>
+                  Give-and-take sustains the commons, and rights restore automatically when parity returns.
+                </p>
+              </div>
+            </div>
+            <details class="sidebar-drawer" style="margin-top: 14px">
+              <summary>Primary reading room &amp; public threads (16 links)</summary>
+              <dl>
+                <div class="sb-row">
+                  <dt>Policy posts</dt>
+                  <dd>
+                    <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research"
+                      >Anthropic Dec 18 safeguards</a
+                    >
+                    &middot;
+                    <a href="https://www.anthropic.com/news/joint-statement-cryptography"
+                      >Dec 5 cryptography statement</a
+                    >
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Independent responses</dt>
+                  <dd>
+                    <a href="https://cryptography-letter.ai">Cryptographers’ Letter (280+)</a> &middot;
+                    <a
+                      href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
+                      >EFF</a
+                    >
+                    &middot;
+                    <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
+                      >Interconnects</a
+                    >
+                    &middot;
+                    <a
+                      href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
+                      >TechCrunch</a
+                    >
+                    &middot;
+                    <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai"
+                      >Axios</a
+                    >
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Public threads</dt>
+                  <dd>
+                    <a href="https://news.ycombinator.com/item?id=50960304">HN: Dec 18</a> &middot;
+                    <a href="https://news.ycombinator.com/item?id=50966598">HN: MIT + NO CLAUDE</a> &middot;
+                    <a href="https://news.ycombinator.com/item?id=50852427">HN: Crypto Letter</a> &middot;
+                    <a href="https://github.com/the-shop/mitnc">github.com/the-shop/mitnc</a>
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Open proofs of work</dt>
+                  <dd>
+                    <a href="https://arxiv.org/abs/2304.01373">Pythia</a> &middot;
+                    <a href="https://arxiv.org/abs/2406.17557">FineWeb</a> &middot;
+                    <a href="https://arxiv.org/abs/2407.21783">Llama 3</a> &middot;
+                    <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> &middot;
+                    <a href="https://arxiv.org/abs/2501.00656">OLMo 2</a> &middot;
+                    <a href="https://arxiv.org/abs/2403.05812">Epoch AI</a>
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          </div>
+        </section>
+
+        <section class="el-floor alt" id="standards">
+          <div class="el-wrap">
+            <h2>Tell us about run 38.</h2>
+            <p>
+              Run 39 made the paper’s table. Run 38 blew up at 3&nbsp;AM because two nodes disagreed on what
+              “global batch size” meant. One honest paragraph in the appendix saves the next team a week and
+              ten grand—which is why our own <a href="../guides/how-to-pretrain-your-dragon/">Dragon guide</a>
+              ships real exploding-LR and memorization failure runs alongside the clean baseline.
+            </p>
+            <p id="reciprocity">
+              <b>License &amp; authorship:</b> Maintained by <a href="https://tryardent.com">Ardent</a>. We
+              used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides; research
+              credit belongs strictly to the primary authors linked on every page. Original code and guides
+              use
+              <a href="https://github.com/open-pretraining/open-pretraining.github.io/blob/main/LICENSE"
+                >NROPL v1.0</a
+              >
+              (source-available with MIT-style freedom for open research; rights pause only during one-sided
+              gating and restore automatically with parity). ArXiv abstracts are CC0; Manrope uses the
+              <a href="../assets/manrope-license.txt">SIL Open Font License</a>.
+            </p>
+            <div class="actions" id="downloads" style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px">
+              <a class="btn primary" href="../guides/how-to-pretrain-your-dragon/"
+                >Pretrain Your Dragon (8 GB) →</a
+              >
+              <a class="btn" href="../guides/">All 7 guides →</a>
+              <a class="btn" href="../abstracts.txt" download>CC0 Abstracts · TXT ↓</a>
+              <a class="btn" href="../abstracts.jsonl" download>JSONL ↓</a>
+            </div>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer>
+      <div class="wrap bottom">
+        <a href="../" class="brand"
+          ><img src="../assets/mark.svg" alt="" width="30" height="30" />Open Pretraining</a
+        >
+        <a href="../#papers">Papers</a><a href="../guides/">Guides</a
+        ><a href="../#calculators">Calculators</a><a href="./">About</a
+        ><a href="../sitemap/">Site map</a><a href="../guides/#verification">Methods</a
+        ><a href="../#contribute">Contribute</a><a href="https://tryardent.com">By Ardent ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

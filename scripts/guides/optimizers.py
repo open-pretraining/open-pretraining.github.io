@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "Walking downhill in thick fog"),
         ("f1", "Floor 1", "Weights as 2D matrices"),
         ("f2", "Floor 2", "Decoding AdamW & Muon"),
-        ("f3", "Floor 3", "Three quiet training tricks"),
+        ("f3", "Floor 3", "Craft + VRAM workbench"),
         ("f4", "Floor 4", "Ready for the real papers"),
     ],
     floors=[
@@ -107,6 +107,11 @@ guide = dict(
                         r"\mathrm{NS}_{5}(M)",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · QK-Clip bilinear rescale (τ = 100, spike = 400)",
+                    tex=r"\gamma = \sqrt{\frac{\tau}{S_{\max}}} = \sqrt{\frac{100}{400}} = 0.50 \implies (0.50\,Q)(0.50\,K)^{\top} = 0.25\,QK^{\top}",
+                    note=r"Rescaling both \(W_Q\) and \(W_K\) by \(0.50\) multiplies their dot product by \(0.50^2 = 0.25\), snapping a \(400\) logit spike cleanly back to \(100\).",
+                ),
             ),
             after_prose=[
                 r"<p>What about the <b>W</b> in AdamW? <b>Decoupled weight decay</b> gently shrinks weights toward zero <em>outside</em> the \(1 / \sqrt{\hat{v}}\) division. Put L2 penalty inside the gradient instead and large-variance weights get divided by a huge \(\sqrt{\hat{v}}\), dodging regularization.</p>",

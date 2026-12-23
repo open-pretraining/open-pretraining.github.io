@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "A mirror, not an assistant"),
         ("f1", "Floor 1", "Grading your own drafts"),
         ("f2", "Floor 2", "Decoding GRPO & LoRA"),
-        ("f3", "Floor 3", "The thinking-longer trade-off"),
+        ("f3", "Floor 3", "Trade-off + workbench"),
         ("f4", "Floor 4", "Ready for the real papers"),
     ],
     floors=[
@@ -110,6 +110,11 @@ guide = dict(
                         r"B A",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · 1 winner out of 4 rollouts & pass@8",
+                    tex=r"\mu = 0.25,\ \sigma = 0.433 \implies A_{\mathrm{win}} = +1.73,\ A_{\mathrm{miss}} = -0.58 \qquad \mathrm{pass@}8 = 1 - 0.75^{8} = 90.0\%",
+                    note="The lone winner gets 3× the positive push of each miss—and 8 independent tries lift 25% single-shot accuracy to <b>90%</b> when a verifier spots the winner.",
+                ),
             ),
             after_prose=[
                 r"<p>That low-rank factorization is why adapting a model no longer requires saving a whole fresh copy for every task: keep one frozen base \(W_0\) and swap tiny \(B A\) adapters on top — or merge \(B A\) straight back into \(W_0\) when you are done.</p>",

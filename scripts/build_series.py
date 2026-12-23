@@ -82,7 +82,7 @@ def render_margin_note(slug):
     if not text:
         return ""
     if slug in policy_asides:
-        return f'<p class="margin-note">{text} <a href="../../manifesto/#policy">Read the open-research context ↗</a></p>'
+        return f'<p class="margin-note">{text} <a href="../../about/#policy">Read the open-research context ↗</a></p>'
     if slug == "how-to-pretrain-your-dragon":
         return f'<p class="margin-note">{text} <a href="#sources">Check the primary sources ↓</a></p>'
     return f'<p class="margin-note">{text} <a href="../how-to-pretrain-your-dragon/">See how it lands in 8 GB →</a></p>'
@@ -148,11 +148,11 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
 <link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">{katex_tag}{script_tag}</head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
-<div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}manifesto/">Manifesto</a><a href="{prefix}#contribute">Contribute</a></div>
+<div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
-<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 </body></html>
 '''
 
@@ -649,7 +649,7 @@ def render_chapter(i, g):
         dcards = "".join(render_guide_debate_card(d) for d in g["debates"])
         debates_section = f'''<section class="band alt" id="debates"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Join the debate</span><h2>Where researchers disagree</h2>
-  <p>Open science moves forward by arguing with primary numbers, not slogans. <a href="../../manifesto/#debate">Read the broader open-research debate →</a></p></div>
+  <p>Open science moves forward by arguing with primary numbers, not slogans. <a href="../../about/#debate">Read both sides of the open-research debate →</a></p></div>
   <div class="open-grid">{dcards}</div>
 </div></section>'''
 
@@ -721,7 +721,7 @@ def render_chapter(i, g):
       <p class="deck">{e(g["hook"])}</p>
       <p class="deck-sub">{g["lead"]}</p>
       <p class="deck-sub htop-actions"><a href="#opening-{slug}">Try the opening intuition check</a>, <a href="#hero-{slug}">jump straight into the {e(g["hero"]["toc"].lower())} lab</a>, or <button type="button" class="inline-skim-btn" data-skim-toggle aria-pressed="false">⚡ Switch to 2-min Skim mode</button></p>
-      <p class="signature"><a href="#sources">{len(refs)} primary papers</a> &middot; <a href="#debates">Research debates</a> &middot; <a href="#verified">Methods &amp; checks</a> &middot; <a href="#revisions">Revision log</a> &middot; <a href="../../manifesto/">Manifesto</a></p>
+      <p class="signature"><a href="#sources">{len(refs)} primary papers</a> &middot; <a href="#debates">Research debates</a> &middot; <a href="#verified">Methods &amp; checks</a> &middot; <a href="#revisions">Revision log</a> &middot; <a href="../../about/">About</a></p>
     </div>
     {render_opening(slug, g["opening"])}
   </div>
@@ -925,6 +925,8 @@ def _render_eq_decoder(eq):
             tex_jobs.append((item["tok_tex"], False))
         elif isinstance(item, (tuple, list)) and len(item) >= 4 and item[3]:
             tex_jobs.append((item[3], False))
+    if eq.get("worked") and eq["worked"].get("tex"):
+        tex_jobs.append((eq["worked"]["tex"], True))
     if tex_jobs:
         _render_katex_batch(tex_jobs)
 
@@ -950,12 +952,26 @@ def _render_eq_decoder(eq):
         row_html.append(
             f'<div class="decode-row"><dt><span class="{cls_str}">{tok_html}</span></dt><dd>{exp_html}</dd></div>'
         )
+    worked_html = ""
+    if eq.get("worked"):
+        wk = eq["worked"]
+        wk_lbl = e(wk.get("label") or "Worked example")
+        wk_math = _KATEX_CACHE[(wk["tex"], True)] if wk.get("tex") else ""
+        wk_note = wk.get("note") or ""
+        worked_html = (
+            f'<div class="eq-worked">'
+            f'<span class="eq-wk-k">{wk_lbl}</span>'
+            f'<div class="eq-wk-math">{wk_math}</div>'
+            f'<p class="eq-wk-note">{wk_note}</p>'
+            f"</div>"
+        )
     kicker = e(eq.get("kicker") or "Decode the equation piece by piece")
     return (
         f'<div class="eq-decoder">'
         f'<span class="eq-k">{kicker}</span>'
         f'<div class="{eq_cls}">{eq_main}</div>'
         f'<dl class="decode-list">{"".join(row_html)}</dl>'
+        f"{worked_html}"
         f"</div>"
     )
 
@@ -1061,17 +1077,14 @@ def render_elevator_chapter(i, g):
         if f.get("workbench"):
             wb = f["workbench"]
             wb_id = e(wb["id"])
-            wb_summary = e(wb.get("summary") or "By the Numbers Workbench: plug in real models & GPU specs")
             wb_kicker = e(wb.get("kicker") or "By the Numbers Workbench · Meet the Models")
             wb_sub = wb.get("sub") or ""
             wb_html = (
-                f'<details class="el-wb-drawer" id="wb-{wb_id}">'
-                f'<summary><span class="el-wb-pill">By the Numbers</span> {wb_summary}</summary>'
-                f'<div class="toy-card el-wb-card" data-ewb="{wb_id}">'
+                f'<div class="toy-card el-wb-card" id="wb-{wb_id}" data-ewb="{wb_id}">'
                 f'<span class="toy-k">{wb_kicker}</span>'
                 f'<p class="toy-sub">{wb_sub}</p>'
                 f'<div class="toy-body"></div>'
-                f"</div></details>"
+                f"</div>"
             )
 
         alt_cls = " alt" if idx % 2 == 1 else ""
@@ -1307,28 +1320,20 @@ def build_all():
     )
 
     kicker_summary = (
-        f"{elevator_count} Floor-0 Elevator guides ({total_toys} interactive toys) &middot; "
+        f"{elevator_count} Floor-0 Elevator guides ({total_toys} toys + 6 By-the-Numbers workbenches) &middot; "
         f"1 Hands-On 8 GB Dragon Capstone ({total_labs} deep SVG labs)"
         if elevator_count
-        else f"{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; ⚡ 2-min Skim Mode on every page"
+        else f"{len(chapters)} interactive field guides &middot; {total_labs} SVG labs"
     )
 
     body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
   <span class="series-kicker">{kicker_summary}</span>
   <h1>Interactive <span>Guides</span></h1>
-  <p class="deck">Start at zero prerequisites, play with tactile browser toys, decode the core equation line by line, and walk straight into the primary arXiv papers—then assemble Dragon in 8.0 GB VRAM.</p>
-  <p class="signature">Developed with AI &middot; <a href="#verification">Methods &amp; evidence labels</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../manifesto/">2-min Manifesto</a></p>
+  <p class="deck">Six ~5-minute Floor-0 guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon on one 8.0 GB GPU.</p>
+  <p class="signature">Read in order (01 → 07) or jump anywhere &middot; <a href="#verification">Methods &amp; labels</a> &middot; <a href="#corrections">Status</a> &middot; <a href="../about/">About</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
-  <div class="dragon-story">
-    <div class="dragon-story-head">
-      <span class="kicker">Start here · Suggested path</span>
-      <h2>Build Dragon in a Weekend</h2>
-      <p>One GPU, 8 GB of memory, and a weekend. Follow the 7 questions in order—six ~5-minute Floor-0 guides that bridge into the primary papers, culminating in the hands-on 8 GB Dragon capstone.</p>
-    </div>
-    <div class="roadmap-table" role="list">{roadmap_html}</div>
-  </div>
-  <div class="starter-row"><span class="starter-lbl">Jump to a toy or lab:</span> {"".join(starters)}</div>
+  <div class="starter-row"><span class="starter-lbl">Jump to a toy or workbench:</span> {"".join(starters)}</div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
     <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
@@ -1336,8 +1341,7 @@ def build_all():
     <p>Every scaling law, kernel, optimizer, and 8 GB recipe here traces back to researchers who published enough detail for strangers to check and extend it.</p>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px">
       <a class="go" href="../#papers">Browse all {len(papers)} papers →</a>
-      <a class="go" href="../manifesto/#debate">Join the debate →</a>
-      <a class="go" href="../#about">About &amp; NROPL →</a>
+      <a class="go" href="../about/">About &amp; open research →</a>
     </div>
   </div>
 </div></section>
@@ -1395,7 +1399,7 @@ def build_sitemaps():
             (f'https://openpretrain.ai/guides/{g["slug"]}/', g.get("verified_date", latest_date), "0.9")
             for g in chapters
         ],
-        ("https://openpretrain.ai/manifesto/", latest_date, "0.8"),
+        ("https://openpretrain.ai/about/", latest_date, "0.8"),
         ("https://openpretrain.ai/sitemap/", latest_date, "0.5"),
     ]
     xml_lines = [
@@ -1439,14 +1443,21 @@ def build_sitemaps():
                 for f in g.get("floors", [])
                 if f.get("toy")
             }
+            floor_wbs = {
+                str(f.get("id", "")).lstrip("#"): f["workbench"]["id"]
+                for f in g.get("floors", [])
+                if f.get("workbench")
+            }
             stop_items = []
             for fid, num, lbl in stops:
                 toy_id = floor_toys.get(fid)
-                right_link = (
-                    f'<a class="sm-lab" href="../guides/{slug}/#toy-{e(toy_id)}">Toy →</a>'
-                    if toy_id
-                    else f'<a class="sm-lab" href="../guides/{slug}/#{e(fid)}">Read →</a>'
-                )
+                wb_id = floor_wbs.get(fid)
+                if toy_id:
+                    right_link = f'<a class="sm-lab" href="../guides/{slug}/#toy-{e(toy_id)}">Toy →</a>'
+                elif wb_id:
+                    right_link = f'<a class="sm-lab" href="../guides/{slug}/#wb-{e(wb_id)}">Workbench →</a>'
+                else:
+                    right_link = f'<a class="sm-lab" href="../guides/{slug}/#{e(fid)}">Read →</a>'
                 stop_items.append(
                     f'<li><a href="../guides/{slug}/#{e(fid)}">{e(num)} · {e(lbl)}</a>{right_link}</li>'
                 )
@@ -1512,7 +1523,7 @@ def build_sitemaps():
     sm_desc = (
         f"Complete directory of Open Pretraining: {len(papers)} curated arXiv papers, "
         f"{len(chapters)} interactive guides, {interactive_label}, 7 standalone calculators, "
-        f"manifesto, CC0 corpus downloads, and XML sitemap."
+        f"About page, CC0 corpus downloads, and XML sitemap."
     )
     sm_html = f'''<!doctype html>
 <html lang="en"><head>
@@ -1532,7 +1543,7 @@ def build_sitemaps():
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
-<div class="trail" role="navigation" aria-label="Main"><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../manifesto/">Manifesto</a><a href="../#contribute">Contribute</a></div>
+<div class="trail" role="navigation" aria-label="Main"><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
 <section class="band lead-band"><div class="guide-wrap">
@@ -1556,19 +1567,17 @@ def build_sitemaps():
         <li><a href="../#papers">Searchable {len(papers)}-paper arXiv catalog</a><a class="sm-lab" href="../#papers">Browse →</a></li>
         <li><a href="../guides/">Interactive Guides overview</a><a class="sm-lab" href="../guides/">Explore →</a></li>
         <li><a href="../#calculators">Standalone quick calculators</a><a class="sm-lab" href="../#calculators">Open →</a></li>
-        <li><a href="../#about">About, editorial scope &amp; reciprocal norms (NROPL)</a><a class="sm-lab" href="../#about">Read →</a></li>
         <li><a href="../#contribute">Contribute papers, corrections, or ablations</a><a class="sm-lab" href="../#contribute">Join →</a></li>
       </ul>
     </div>
     <div class="sitemap-card">
-      <span class="kicker">Policy, methods &amp; transparency</span>
-      <h3><a href="../manifesto/">Manifesto &amp; Public Record</a></h3>
+      <span class="kicker">About, methods &amp; transparency</span>
+      <h3><a href="../about/">About &amp; Open Research</a></h3>
       <ul class="sitemap-list">
-        <li><a href="../manifesto/">Manifesto for open pretraining research</a><a class="sm-lab" href="../manifesto/">Read →</a></li>
-        <li><a href="../manifesto/#policy">Policy timeline &amp; compute multipliers</a><a class="sm-lab" href="../manifesto/#policy">Section →</a></li>
-        <li><a href="../manifesto/#debate">Open-research debate &amp; primary reading room</a><a class="sm-lab" href="../manifesto/#debate">Debate →</a></li>
+        <li><a href="../about/">About Open Pretraining &amp; field receipt</a><a class="sm-lab" href="../about/">Read →</a></li>
+        <li><a href="../about/#debate">Both sides of the open-research debate</a><a class="sm-lab" href="../about/#debate">Debate →</a></li>
         <li><a href="../guides/#verification">Editorial standards, AI disclosure &amp; checks</a><a class="sm-lab" href="../guides/#verification">Methods →</a></li>
-        <li><a href="../guides/#corrections">Public revision log across all guides</a><a class="sm-lab" href="../guides/#corrections">Revisions →</a></li>
+        <li><a href="../guides/#corrections">Launch status &amp; revision notes</a><a class="sm-lab" href="../guides/#corrections">Status →</a></li>
       </ul>
     </div>
   </div>
@@ -1613,7 +1622,7 @@ def build_sitemaps():
 </div></section>
 </main>
 <footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
-<a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../#about">About</a><a href="../manifesto/">Manifesto</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 <script>
 (() => {{
   const inp = document.getElementById("sm-filter");

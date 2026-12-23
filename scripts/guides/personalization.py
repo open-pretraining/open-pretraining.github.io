@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "Why average feels bland"),
         ("f1", "Floor 1", "Learned taste or lucky coin?"),
         ("f2", "Floor 2", "Decoding the reward vector"),
-        ("f3", "Floor 3", "Three rungs, honest trade-offs"),
+        ("f3", "Floor 3", "Ladder + cost workbench"),
         ("f4", "Floor 4", "Ready for the real papers"),
     ],
     floors=[
@@ -104,6 +104,11 @@ guide = dict(
                         r"\mathrm{Dirichlet}(\alpha)",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · Same 65% win rate, n = 20 vs. n = 100 blind pairs",
+                    tex=r"\mathrm{CI}_{95\%}(13/20) = [43.3\%,\ 81.9\%], \qquad \mathrm{CI}_{95\%}(65/100) = [55.3\%,\ 73.6\%]",
+                    note="At \(n = 20\), the 95% Wilson floor dips below 50% (indistinguishable from a coin flip); at \(n = 100\), the exact same 65% clears 50% cleanly.",
+                ),
             ),
             after_prose=[
                 r"<p>What about those rejected examples you had to hide from in-context prompts? Inside <b>weight space</b>, <b>DPO (<code>2305.18290</code>)</b> flips the script: its gradient directly contrasts chosen (\(y^{+}\)) against rejected (\(y^{-}\)) completions, raising the probability of your preferred style while actively pushing rejected habits down — with no in-context copying.</p>",

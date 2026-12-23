@@ -75,9 +75,11 @@ with sync_playwright() as pw:
     urls = page.locator("a.chapter").evaluate_all("links=>links.map(a=>a.href)")
     assert len(urls) == 7, urls
 
-    # Verify legacy /by-the-numbers/ redirects cleanly to /guides/
+    # Verify legacy /by-the-numbers/ and /manifesto/ redirect cleanly
     page.goto(base + "by-the-numbers/optimizers/")
     page.wait_for_url("**/guides/optimizers/**")
+    page.goto(base + "manifesto/")
+    page.wait_for_url("**/about/**")
 
     # Verify XML sitemap and robots.txt
     sm_root = ET.fromstring((_repo_root / "sitemap.xml").read_text(encoding="utf-8"))
@@ -92,7 +94,7 @@ with sync_playwright() as pw:
         seen_labs = set()
         seen_toys = set()
         page.set_viewport_size({"width": width, "height": 850})
-        for url in [base + "manifesto/", base + "guides/", base + "sitemap/", *urls]:
+        for url in [base + "about/", base + "guides/", base + "sitemap/", *urls]:
             page.goto(url)
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
@@ -191,6 +193,7 @@ with sync_playwright() as pw:
                 assert page.locator(".el-anchors div").count() == 3, url
                 assert page.locator(".el-floor").count() >= 5, url
                 assert page.locator(".eq-decoder .katex").count() >= 1, url
+                assert page.locator(".eq-worked .katex").count() >= 1, url
                 assert page.locator(".pb-card").count() >= 3, url
                 assert page.locator(".jg").count() >= 4, url
                 assert page.locator("[data-ewb]").count() == 1, url
@@ -213,10 +216,8 @@ with sync_playwright() as pw:
                             assert "NaN" not in txt and "Infinity" not in txt, (tid, bound)
                             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, tid, bound)
 
-                # Open and exercise the Floor 3 By-the-Numbers Workbench drawer
-                wb_drawer = page.locator("details.el-wb-drawer").first
-                wb_drawer.locator("summary").click()
-                wb = wb_drawer.locator("[data-ewb]")
+                # Exercise the open Floor 3 By-the-Numbers Workbench card
+                wb = page.locator("[data-ewb]").first
                 for b in wb.locator("button").all():
                     b.click()
                     txt = wb.inner_text()

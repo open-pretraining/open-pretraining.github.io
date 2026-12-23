@@ -375,16 +375,13 @@ function about() {
     '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every frontier model running today grew from public papers, public code, and the grad student who actually put the learning rate in Appendix C. This site is a fast, inspectable reading room for that craft—no login, no trackers, all math runs locally.</p>' +
     '<div class="about-grid">' +
     '<div class="about-stat"><b>214 metadata-checked papers</b><span>Curated across 9 topics with CC0 arXiv abstracts and zero paywalled PDFs.</span></div>' +
-    '<div class="about-stat"><b>7 guides · 33 SVG labs</b><span>2-min Skim Mode or deep derivations, inline predictions, and primary citations.</span></div>' +
+    '<div class="about-stat"><b>6 Elevator guides + Dragon</b><span>LaTeX equation decoders, 12 interactive toys, 6 By-the-Numbers workbenches, and an 8 GB capstone.</span></div>' +
     '<div class="about-stat"><b>1 canonical 8 GB trainer</b><span><a href="' +
     repo +
     '/blob/main/scripts/dragon_train.py">scripts/dragon_train.py</a> with committed baseline &amp; failure manifests.</span></div>' +
     '<div class="about-stat"><b>NROPL v1.0 &amp; CC0 data</b><span>MIT-style freedom for open research; rights pause only during one-sided gating.</span></div>' +
     "</div>" +
-    '<h2>Why this site exists</h2>' +
-    '<p>In December 2026, commercial safeguards restricted outside researchers from AI-assisted cryptanalysis and LLM pretraining—even at teaching scale—while keeping internal lab models uncapped. <a href="manifesto/">Read the 2-minute manifesto &amp; field receipt →</a></p>' +
-    '<h2>Verify every number</h2><p>Every guide labels claims as <code>reported</code>, <code>derived</code>, <code>modeled</code>, or <code>measured</code>. Test the 8 GB budget in <a href="guides/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (an LLM)</a> or download the CC0 abstract corpus below.</p>' +
-    '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a><a class="btn" href="manifesto/">Manifesto →</a></div>' +
+    '<div class="actions"><a class="btn primary" href="about/">Full About page &amp; field receipt →</a><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>JSONL ↓</a></div>' +
     credit +
     '<p>Manrope is distributed under the <a href="assets/manrope-license.txt">SIL Open Font License</a>.</p></article>';
 }
@@ -398,7 +395,7 @@ function contribute() {
     '">CC0 abstracts</a> only—no PDFs.</span></div>' +
     "</div>" +
     "<h2>Authorship disclosure (mandatory)</h2><p>Name every human and AI contributor (tools and models used), mark each part human-written, AI-assisted, or agent-generated, and state what a human verified. Small factual fixes can skip the optional PR haiku—we care more about the citations than the canon.</p>" +
-    '<p class="margin-note">Unnamed AI pull requests must first crack our fictional 4,096-bit One-Time Plaid (or solve an open <a href="https://www.claymath.org/millennium-problems/">Millennium Prize Problem</a>). <a href="manifesto/#fine-print">The fine print ↗</a></p>' +
+    '<p class="margin-note">Unnamed AI pull requests must first crack our fictional 4,096-bit One-Time Plaid (or solve an open <a href="https://www.claymath.org/millennium-problems/">Millennium Prize Problem</a>). <a href="about/#fine-print">The fine print ↗</a></p>' +
     '<div class="actions"><a class="btn primary" href="' +
     repo +
     '/blob/main/CONTRIBUTING.md">Contribute research ↗</a><a class="btn" href="' +

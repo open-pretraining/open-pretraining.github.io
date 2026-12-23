@@ -28,7 +28,7 @@ guide = dict(
         ("f0", "Floor 0", "IDs, not letters"),
         ("f1", "Floor 1", "The 65,537 storage cliff"),
         ("f2", "Floor 2", "Why perplexity lies"),
-        ("f3", "Floor 3", "Modern twists"),
+        ("f3", "Floor 3", "Modern twists + workbench"),
         ("f4", "Floor 4", "Read the papers"),
     ],
     floors=[
@@ -110,11 +110,13 @@ guide = dict(
                         r"\mathrm{Bytes} / \mathrm{Token}",
                     ),
                 ],
+                worked=dict(
+                    label="Worked example · Model A (raw loss 2.2) vs. Model B (raw loss 3.1)",
+                    tex=r"\mathrm{BPB}_A = \frac{2.2 / \ln 2}{3.5} = 0.907, \qquad \mathrm{BPB}_B = \frac{3.1 / \ln 2}{5.5} = 0.813",
+                    note="Put on the same byte-level yardstick, Model B—whose raw loss looked 41% worse—actually beats Model A by <b>10.4%</b>!",
+                ),
             ),
-            after_prose=[
-                "<h3>Run the numbers on Model A vs. Model B</h3>",
-                r"<p>Model A scores \((2.2 / \ln 2) / 3.5 = 0.907\text{ bits/byte}\). Model B—whose raw loss looked much uglier—scores \((3.1 / \ln 2) / 5.5 = 0.813\text{ bits/byte}\). Put on the same gallon-sized yardstick, Model B actually beats Model A by over <b>10%</b>!</p>",
-            ],
+            after_prose=[],
             callout=(
                 "The golden comparison rule",
                 "<p>Never compare raw cross-entropy or perplexity between two models with different tokenizers. Always convert to <b>Bits Per Byte</b> on the exact same raw byte test set.</p>",
