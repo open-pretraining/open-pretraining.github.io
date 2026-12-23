@@ -1,83 +1,92 @@
-"""Guide 6: How to Pretrain Your Dragon — An 8 GB Hands-On Field Guide.
+r"""Guide 7: How to Pretrain Your Dragon (an LLM) — An 8 GB Hands-On Field Guide.
 
-Complete interactive field guide module matching the By the Numbers schema
-(with extended `debates` and `lab_spec` definitions for frontend SVG wiring).
-Every parameter count, VRAM figure, corpus byte/token statistic, and arXiv ID
-has been verified programmatically against open-pretrain and papers.json.
+              __====-_  _-====__
+        _--^^^#####//      \\#####^^^--_
+     _-^##########// (    ) \\##########^-_
+    -############//  |\^^/|  \\############-
+   /############//   (@::@)   \\############\
+                      (    )    fits in 2.09 GB BF16
+
+Complete interactive field guide module matching the Open Pretraining guide
+schema, 100% unified with the canonical standalone trainer
+`open-pretrain/scripts/dragon_train.py`, `runs/dragon_specs.json`, and the four
+committed run manifests (`dragon_8gb_dryrun.json`, `hatchling_baseline.json`,
+`hatchling_lr_explosion.json`, `hatchling_memorization.json`).
 """
 
 guide = dict(
     slug="how-to-pretrain-your-dragon",
-    title="How to Pretrain Your Dragon (LLM)",
+    title="How to Pretrain Your Dragon (an LLM)",
+    h1_html="How to Pretrain Your <span>Dragon (an LLM)</span>",
     quick="compute",
     topic="Hands-on 8 GB build",
-    hook="You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon from random weights. Where does the first run crash, and how do you make the memory and data math fit?",
-    summary="Build and pretrain Dragon, an 85M modern Transformer, inside an 8.0 GB VRAM budget. Weigh the 214-paper corpus, train a uint16 tokenizer, account for every megabyte, run Hybrid Muon with WSD, and evaluate held-out bits per byte.",
-    lead="Pretraining from scratch looks forgiving on a cluster because spare HBM hides sloppy defaults. Shrink the target to one 8.0 GB card and every oversized vocabulary table, full logit tensor, and unbudgeted micro-batch triggers an immediate out-of-memory crash. This guide builds Dragon (84.6M parameters) and Hatchling (42.6M) on open-pretrain, turning the 214-paper catalog into a concrete two-stage training plan.",
+    hook="You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon, an LLM, from random weights. Where does the first run crash, and how do you make the memory and data math fit?",
+    summary="Build and pretrain Dragon (85.71M) inside an 8.0 GB VRAM budget using one canonical trainer (scripts/dragon_train.py). Weigh the 214-paper corpus, train a leak-free uint16 BPE tokenizer, account for every megabyte with Hybrid Muon + checkpointing + 256-token chunked CE, run WSD accumulation, and audit real held-out BPB manifests.",
+    lead="Pretraining from scratch looks forgiving on a cluster because spare HBM hides sloppy defaults. Shrink the target to one 8.0 GB GPU and every oversized vocabulary table, full logit tensor, and uncheckpointed block crashes on step 1. Every number in this guide comes from one canonical trainer (<code>scripts/dragon_train.py</code>) and five named presets: <code>hatchling</code> (<b>4.76M</b> — 24-second laptop/CPU/MPS smoke test), <code>hatchling-42m</code> (<b>42.48M</b> — fast 8 GB card preset), <code>dragon-8gb</code> (<b>85.71M</b> — canonical 8 GB GPU build: <code>L=12, d=640, d_ff=2752, GQA=10/2, V=16,384, S=1,024, ckpt=True, chunkCE=256</code>), plus <code>elder-124m</code> (<b>123.88M</b>) and <code>trap-250m</code> (<b>254.45M</b>) for OOM diagnostics.",
     index_facts=[
-        ("3.15 GB", "Dragon 85M peak VRAM (Muon + ckpt)"),
-        ("5.73M tok", "full text across 214 local papers"),
-        ("18.6 hrs", "Chinchilla 1.69B run on 8 GB GPU"),
+        ("2.09 GB", "dragon-8gb BF16 peak (B=4, S=1024, Muon, ckpt, chunkCE=256)", "modeled"),
+        ("5.73M tok", "full text across 214 local papers (370 KB CC0 abstracts)", "measured"),
+        ("16.3 h proj.", "projected 1.71B Chinchilla run @ 15 TF/s (not executed)", "modeled"),
     ],
     index_cta="Fit Dragon inside 8.0 GB VRAM",
     starter_anchor="dragon_vram",
     starter_label="Dragon: 8.0 GB VRAM ledger",
     opening=dict(
-        label="Fitting Dragon inside an 8.0 GB GPU · B_micro = 8, S = 1,024 (Flash SDPA)",
+        label="Fitting Dragon inside an 8.0 GB GPU · scripts/dragon_train.py (BF16 mixed precision)",
         choices=[
-            "Naive 124M AdamW (OOM!)",
-            "Dragon 85M Hybrid Muon + Checkpointing (Fits!)",
-            "Hatchling 42M Fast Loop (Fits with room!)",
+            "Elder-124M AdamW (OOM!)",
+            "dragon-8gb Muon + Ckpt + ChunkCE (Fits!)",
+            "hatchling-42m Fast 8 GB Loop (Fits!)",
         ],
         m1="Peak VRAM",
         m2="Free Headroom",
-        explain="Decimal GB (10⁹ B) matching open-pretrain/src/model.py & src/train.py: FP32 weights + grads + optimizer states (16 B/p AdamW, 12 B/p Muon 2D), BF16 activations (Flash SDPA), unchunked cross-entropy + z-loss logits, and 0.65 GB CUDA/allocator overhead.",
+        explain="Decimal GB (10⁹ B) from estimate_vram_gb() in scripts/dragon_train.py (runs/dragon_specs.json): BF16 weights + grads + FP32 master weights + optimizer states (12 B/p Muon 2D, 16 B/p AdamW), BF16 activations, cross-entropy logits, and 0.80 GB CUDA/MPS runtime overhead.",
         stats=[
-            ("14.36 GB", "configs/nano_124m.json at default B=16, S=1024 — OOMs an 8 GB GPU by 6.36 GB", "amber"),
-            ("92.6K tok", "all 214 CC0 abstracts combined (370 KB) — 18,300× short of Chinchilla for 85M", ""),
-            ("−288 MB", "static VRAM saved on Dragon 85M by routing 85.1% of weights to Hybrid Muon", "mint"),
+            ("9.00 GB", "elder-124m (123.88M, V=50,304, B=8, S=1,024) in AdamW with no ckpt/chunkCE — OOMs an 8 GB GPU by 1.00 GB (modeled)", "amber"),
+            ("2.09 GB", "canonical dragon-8gb BF16 peak (2.27 GB FP32) leaving +5.91 GB free; hatchling-42m peaks at 1.63 GB BF16 (modeled)", "mint"),
+            ("−301 MB", "static VRAM saved on dragon-8gb by routing 75.20M 2D hidden weights (87.7%) to Hybrid Muon instead of AdamW (derived)", ""),
         ],
         lab_spec=dict(
-            # Exact values for lab.js OPENINGS["how-to-pretrain-your-dragon"]
+            # Exact values matching lab.js OPENINGS["how-to-pretrain-your-dragon"] & runs/dragon_specs.json
             rows=[
                 (
-                    "8.50 GB",
-                    "−0.50 GB (OOM!)",
-                    "123.9M weights (V=50,304) in AdamW with no checkpointing use 8.50 GB: 1.98 GB static, 2.57 GB activations, 3.30 GB logits, and 0.65 GB CUDA. At nano_124m.json default B=16 it hits 14.36 GB.",
+                    "9.00 GB",
+                    "−1.00 GB (OOM!)",
+                    "Elder 124M (V=50,304) in AdamW without checkpointing or chunked CE (B=8, S=1024) hits 9.00 GB BF16 on step 1 (8.66 GB with Muon).",
                 ),
                 (
-                    "3.15 GB",
-                    "+4.85 GB free",
-                    "Dragon 84.6M (V=16,384) with Hybrid Muon and selective checkpointing uses 3.15 GB: 1.07 GB static, 0.36 GB activations, 1.07 GB logits, and 0.65 GB CUDA. Chunked CE drops peak to 2.15 GB.",
+                    "2.09 GB",
+                    "+5.91 GB free",
+                    "Canonical dragon-8gb (85.71M, V=16,384, B=4, S=1024) with Hybrid Muon, checkpointing, and 256-tok chunked CE fits in 2.09 GB BF16 (2.27 GB FP32).",
                 ),
                 (
-                    "2.51 GB",
-                    "+5.49 GB free",
-                    "Hatchling 42.6M (V=16,384, d=512) with Hybrid Muon and selective checkpointing uses 2.51 GB: 0.54 GB static, 0.24 GB activations, 1.07 GB logits, and 0.65 GB CUDA. It runs a fast 47k tok/s loop.",
+                    "1.63 GB",
+                    "+6.37 GB free",
+                    "hatchling-42m (42.48M, B=8, S=1024) fits in 1.63 GB BF16 (~4.0 h projected Chinchilla @ 15 TF/s); laptop hatchling (4.76M) runs in ~24 s.",
                 ),
             ],
         ),
     ),
     hero=dict(
         toc="8 GB Dragon Builder",
-        aria="Interactive 8.0 GB VRAM slab and throughput simulator for Hatchling 42M, Dragon 85M, Elder 124M, and 250M OOM Trap across optimizers, activation checkpointing, and sequence length",
+        aria="Interactive 8.0 GB VRAM slab and projected throughput simulator for 42.5M Hatchling-42M, 85.7M Dragon-8GB, 123.9M Elder-124M, and 254.5M OOM Trap across optimizers, activation checkpointing, and sequence length",
         title="The 8 GB Dragon Builder",
-        intro="Pick a Dragon size, choose Hybrid Muon or AdamW, toggle checkpointing, and drag sequence length from 256 to 2,048. Watch each megabyte stack against the 8.0 GB ceiling as throughput and Chinchilla hours update live.",
+        intro="Pick one of the four 8 GB–scale presets from scripts/dragon_train.py, choose Hybrid Muon or AdamW, toggle block checkpointing, and drag sequence length from 256 to 2,048. Watch each memory pool stack against the 8.0 GB wall as projected Chinchilla hours update live.",
         legend=[
-            ("#38bdf8", "Static state (weights + grads + opt)"),
+            ("#38bdf8", "Static state (weights + grads + master + opt)"),
             ("#42dfa9", "Layer activations (Flash SDPA)"),
-            ("#b4a0ff", "Logits + CE/z-loss buffer"),
-            ("#f5a65b", "CUDA runtime + allocator (0.65 GB)"),
+            ("#b4a0ff", "Logits + CE buffer (unchunked)"),
+            ("#f5a65b", "CUDA/MPS runtime + allocator (0.80 GB)"),
         ],
         groups=[
             (
                 "size",
-                "Model chassis (GQA + SwiGLU + QK-Norm)",
+                "Model chassis (scripts/dragon_train.py presets)",
                 [
-                    ("dragon85", "85M Dragon"),
-                    ("hatchling42", "42M Hatchling"),
-                    ("elder124", "124M Elder"),
-                    ("trap250", "250M OOM Trap"),
+                    ("dragon85", "85.7M Dragon-8GB"),
+                    ("hatchling42", "42.5M Hatchling-42M"),
+                    ("elder124", "123.9M Elder-124M"),
+                    ("trap250", "254.5M OOM Trap"),
                 ],
             ),
             (
@@ -92,60 +101,60 @@ guide = dict(
                 "ckpt",
                 "Activation checkpointing",
                 [
-                    ("sel", "Selective"),
+                    ("sel", "Block ckpt"),
                     ("none", "None"),
                 ],
             ),
         ],
         slider=("Sequence length (S)", 256, 2048, 256, 1024, " tok"),
-        assumptions="Holds B_micro = 8 with Flash SDPA and unchunked logits (8 B · B · S · V) so you see the ceiling of plain src/model.py before Part 3 cuts the purple logit slab by over 10× with chunked cross-entropy. Throughput assumes 18 TF/s BF16 (about 60% of an RTX 4060's 30.2 TF/s FP32-accum peak), with selective checkpointing adding 15% compute.",
+        assumptions="Uses the exact BF16 mixed-precision estimator from <code>scripts/dragon_train.py</code> (<code>runs/dragon_specs.json</code>) with <code>B = 8</code>, <b>0.80 GB</b> runtime overhead, and <b>unchunked CE</b> (<code>8·B·S·V</code>) so you can see the full purple logit slab before Part 3 chunks it to 256 tokens (dropping canonical <code>dragon-8gb</code> at <code>B=4</code> to <b>2.09 GB BF16</b>). Chinchilla hours are analytical projections at <code>6·N</code> FLOPs/tok and <b>15.0 TF/s</b> sustained BF16 (not executed runs).",
         lab_spec=dict(
-            # Exact model table for lab.js HEROES["how-to-pretrain-your-dragon"]
+            # Exact model table matching lab.js HEROES["how-to-pretrain-your-dragon"] & runs/dragon_specs.json
             vram_limit_gb=8.0,
             b_micro=8,
-            sustained_tflops=18.0,
-            sel_ckpt_recompute_factor=1.15,
-            cuda_overhead_gb=0.65,
+            sustained_tflops=15.0,
+            cuda_overhead_gb=0.80,
             models=dict(
                 hatchling42=dict(
-                    label="42M Hatchling",
-                    V=16384, L=12, H=8, H_kv=4, d=512, d_ff=1344,
-                    N=42_612_736, muon_n=34_209_792, linear_n=42_598_400,
+                    label="42.5M Hatchling-42M",
+                    V=16384, L=10, H=8, H_kv=2, d=512, d_ff=1792,
+                    N=42_479_360, muon_n=34_078_720,
                 ),
                 dragon85=dict(
-                    label="85M Dragon",
-                    V=16384, L=12, H=12, H_kv=4, d=768, d_ff=1920,
-                    N=84_562_176, muon_n=71_958_528, linear_n=84_541_440,
+                    label="85.7M Dragon-8GB",
+                    V=16384, L=12, H=10, H_kv=2, d=640, d_ff=2752,
+                    N=85_705_856, muon_n=75_202_560,
                 ),
                 elder124=dict(
-                    label="124M Elder",
+                    label="123.9M Elder-124M",
                     V=50304, L=12, H=12, H_kv=4, d=768, d_ff=2400,
-                    N=123_883_776, muon_n=85_229_568, linear_n=123_863_040,
+                    N=123_883_776, muon_n=85_229_568,
                 ),
                 trap250=dict(
-                    label="250M OOM Trap",
+                    label="254.5M OOM Trap",
                     V=50304, L=18, H=16, H_kv=4, d=1024, d_ff=2816,
-                    N=254_450_944, muon_n=202_899_456, linear_n=254_410_752,
+                    N=254_450_944, muon_n=202_899_456,
                 ),
             ),
             formulas=[
                 "static_gb = (muon_n * 12 + (N - muon_n) * 16) / 1e9 if opt == 'muon' else (N * 16) / 1e9",
-                "act_gb = (L * B * S * d * 2 + 34 * B * S * d) / 1e9 if ckpt == 'sel' else (L * 34 * B * S * d) / 1e9",
+                "layer_act_gb = (B * S * (10 * d + 3 * d_ff) * 2) / 1e9",
+                "act_gb = (L * B * S * d * 2) / 1e9 + layer_act_gb if ckpt == 'sel' else L * layer_act_gb",
                 "logits_gb = (B * S * V * 8) / 1e9",
-                "peak_gb = static_gb + act_gb + logits_gb + 0.65",
+                "peak_gb = static_gb + act_gb + logits_gb + 0.80",
                 "oom = peak_gb > 8.0",
-                "flops_per_tok = 6 * linear_n + 12 * L * d * S",
-                "tok_per_sec = 18e12 / (flops_per_tok * (1.15 if ckpt == 'sel' else 1.0))",
+                "tok_per_sec = 15e12 / (6 * N)",
                 "chinchilla_tokens = 20 * N",
                 "chinchilla_hours = chinchilla_tokens / tok_per_sec / 3600",
             ],
             check_points=dict(
-                dragon85_muon_sel_1024=dict(peak_gb=3.15, tok_s=25225, hrs=18.6, oom=False),
-                dragon85_muon_none_2048=dict(peak_gb=9.00, oom=True),
-                elder124_adamw_none_1024=dict(peak_gb=8.50, oom=True),
-                elder124_muon_sel_1024=dict(peak_gb=5.95, oom=False),
-                trap250_adamw_sel_1024=dict(peak_gb=8.61, oom=True),
-                trap250_muon_sel_1024=dict(peak_gb=7.79, tok_s=8929, hrs=158.3, oom=False),
+                hatchling42_muon_sel_1024=dict(peak_gb=2.67, tok_s=58852.1, hrs=4.01, oom=False),
+                dragon85_muon_sel_1024=dict(peak_gb=3.31, tok_s=29169.5, hrs=16.32, oom=False),
+                dragon85_muon_none_2048=dict(peak_gb=9.78, oom=True),
+                elder124_adamw_none_1024=dict(peak_gb=9.00, oom=True),
+                elder124_muon_sel_1024=dict(peak_gb=6.13, oom=False),
+                trap250_adamw_sel_1024=dict(peak_gb=8.78, oom=True),
+                trap250_muon_sel_1024=dict(peak_gb=7.96, tok_s=9825.1, hrs=143.88, oom=False),
             ),
         ),
     ),
@@ -164,29 +173,31 @@ guide = dict(
             fig_size="t",
             primary_aid="2305.16264",
             prose=[
-                "<p>Weigh the corpus before tuning a single hyperparameter. Our catalog holds <b>214 open pretraining papers</b>, and the public CC0 bundle (<code>abstracts.txt</code>) totals <b>370,390 bytes</b> (~370 KB) and <b>51,570 words</b>. That encodes to <b>117,314</b> 2K-BPE tokens, or about <b>92.6K tokens</b> (0.09M) at 4 bytes per token—small enough to paste into one 128K context window. Pretraining an 85M parameter model from scratch on 92.6K tokens leaves the weights starving for signal.</p>",
-                "<p>Extracting full plain text from all 214 arXiv papers on your own machine expands the pool. Scaling from our measured local mean of 92.9 KB and 26.8K tokens per paper gives <b>~19.9 MB</b>, <b>~3.10M words</b>, and <b>~5.73M tokens</b>. Next, quarantine 10% of full papers by arXiv ID for honest evaluation. That leaves <b>193 train papers</b> (<b>~5.17M unique train tokens</b>) and <b>21 held-out papers</b> (<b>~560K untouched tokens</b>, ~2.0 MB UTF-8).</p>",
-                "<p>Compare those 5.73M tokens against Chinchilla's compute-optimal rule from Hoffmann et al. (<code>D ≈ 20 · N</code>). Compact <b>Hatchling 42.6M</b> needs <b>852M tokens</b>, or <b>~149×</b> the full 214-paper corpus. <b>Dragon 84.6M</b> needs <b>1.69B tokens</b>—<b>~295×</b> the full papers and <b>~18,300×</b> the CC0 abstracts. Training an 85M model from scratch on 5.73M paper tokens is like learning English by rereading one bookshelf of engineering manuals 295 times. The weights memorize those exact PDFs instead of general language. Build fluent reading on a full open library first (Stage-1 FineWeb-Edu), then study that bookshelf during cooldown (3.27 clean passes).</p>",
-                "<p>Muennighoff et al. (<i>Scaling Data-Constrained Language Models</i>) measured where repetition stops paying off. Up to about <b>4 epochs</b>, repeated clean text behaves like fresh data; beyond that mark, marginal gains decay with saturation constant <code>R<sub>D</sub>* ≈ 15</code>. Even infinite passes over 5.73M unique tokens stall below <code>5.73M × 16 ≈ 91.7M</code> effective tokens. That covers only <b>5.4%</b> of the volume an 85M model needs for fluent grammar and coherent technical prose.</p>",
-                "<p>A practical workflow pairs a fast smoke test with a two-stage training schedule. Start with a <b>10-minute Hatchling smoke test</b> (4 epochs over the 193 train papers, ~20.7M tokens) to verify your tokenizer, memmap loader, and checkpoint resume path before spending real GPU hours. For the full build, use the <b>two-stage WSD curriculum</b> from MiniCPM, SmolLM2, and Ibrahim et al. Spend Stage 1 (90% constant-LR plateau, ~1.52B tokens) on filtered open text like <b>FineWeb-Edu</b> or <b>Dolma</b> to build broad STEM fluency. Then run Stage 2 (10% cooldown, ~169M tokens) on a <b>10% paper mix plus 90% open replay</b>. Dragon sees <b>3.27 clean epochs</b> over the 193 train papers during decay, staying inside the 4-epoch knee while replay guards general English.</p>",
+                "<p>Weigh the corpus before tuning a single hyperparameter. Our catalog holds <b>214 open pretraining papers</b>, and the public CC0 bundle (<code>corpus/abstracts.txt</code>) totals <b>370,390 bytes</b> (~370 KB) and <b>51,570 words</b>—<b>117,314</b> 2K-BPE tokens in <code>scripts/dragon_train.py</code> (~92.6K tokens at 4 bytes/token). Extracting full plain text from all 214 arXiv PDFs locally expands the pool to <b>~19.9 MB</b> and <b>~5.73M tokens</b> (mean 92.9 KB / 26.8K tokens per paper). Quarantining 10% of full papers by ID leaves <b>193 train papers</b> (<b>~5.17M unique train tokens</b>) and <b>21 held-out validation papers</b> (<b>~560K untouched tokens</b>).</p>",
+                "<p>Compare those 5.73M tokens against Chinchilla's compute-optimal rule from <a href=\"#ref-2203.15556\">Hoffmann et al.</a> (<code>D ≈ 20 · N</code>). Compact <b><code>hatchling-42m</code> (42.48M)</b> wants <b>850M tokens</b> (<b>~148×</b> the full 214-paper corpus), and canonical <b><code>dragon-8gb</code> (85.71M)</b> wants <b>1.71B tokens</b>—<b>~299×</b> the full papers and <b>~18,500×</b> the CC0 abstracts. Training an 85.7M model from scratch on 5.73M paper tokens is like learning English by rereading one shelf of engineering manuals 300 times: the weights memorize verbatim bibliographies instead of fluent language.</p>",
+                "<p>A practical 8 GB workflow pairs a <b>24-second <code>hatchling</code> (4.76M) smoke run</b> on <code>corpus/abstracts.txt</code> with a <b>two-stage WSD curriculum</b> (<a href=\"#ref-2404.06395\">MiniCPM</a>, <a href=\"#ref-2502.02737\">SmolLM2</a>, <a href=\"#ref-2403.08763\">Ibrahim et al.</a>) for full pretraining. Spend Stage 1 (the constant-LR plateau) on filtered open text like <a href=\"#ref-2406.17557\">FineWeb-Edu</a> or <a href=\"#ref-2402.00159\">Dolma</a> to build broad STEM fluency, then swap via <code>--resume --allow-corpus-change</code> for Stage-2 cooldown on a <b>local papers + open replay</b> mix that lands inside <b>~3.3 clean epochs</b> over the 193 train papers.</p>",
+            ],
+            context=[
+                "<p><a href=\"#ref-2305.16264\">Muennighoff et al.</a> (<i>Scaling Data-Constrained Language Models</i>) measured where repetition stops paying off. Up to about <b>4 epochs</b>, repeated clean text behaves nearly like fresh data; beyond that knee, marginal gains decay exponentially with saturation constant <code>R<sub>D</sub>* ≈ 15</code>. Even infinite passes over 5.73M unique tokens stall below <code>5.73M × 16 ≈ 91.7M</code> effective tokens—covering just <b>5.3%</b> of the 1.71B-token Chinchilla budget for <code>dragon-8gb</code>.</p>",
+                "<p>Why keep <code>corpus/abstracts.txt</code> in the repo if 370 KB cannot feed an 85.7M model? Because it is 100% CC0-clean, fits in Git, and lets <code>scripts/dragon_train.py --preset hatchling</code> exercise the exact same byte-level BPE builder, 90/10 doc split, GQA+SwiGLU forward pass, Hybrid Muon step, and held-out BPB evaluator in 24 seconds on any laptop before you download gigabytes of Stage-1 shards.</p>",
             ],
             formula="Passes = (20 · N) ÷ (U<sub>papers</sub> + U<sub>base</sub>)   &nbsp;·&nbsp;   D<sub>eff</sub> = U + U · R<sub>D</sub>* · (1 − e<sup>−(Passes − 1) / R<sub>D</sub>*</sup>)",
             aside=(
                 "Derivation: sizing Stage-2 WSD annealing to land inside the 4-epoch knee",
                 [
-                    "Run Dragon 85M to Chinchilla scale: <code>D = 1.69B</code> tokens. With <code>open-pretrain/src/schedule.py</code> default <code>decay_fraction = 0.10</code>, the cooldown window holds <code>169M</code> tokens.",
-                    "Mix <b>10% local papers</b> with <b>90% FineWeb-Edu replay</b> during cooldown. Dragon reads <code>16.9M</code> tokens from the 193 train papers (~5.17M unique). Divide <code>16.9M ÷ 5.17M = 3.27 epochs</code>—right inside Muennighoff's 4-epoch knee while replay guards general English.",
-                    "WSD holds the learning rate flat through Stage 1, so you can save one base checkpoint at the 90% mark. Whenever you add papers or tune the mix, Stage-2 annealing reruns in under <b>2 hours</b> on an 8 GB GPU.",
+                    "Run canonical <code>dragon-8gb</code> (85.71M) to Chinchilla scale: <code>D = 20 × 85.71M = 1.714B</code> tokens. A 10% cooldown window holds <code>171.4M</code> tokens; mixing <b>10% local papers + 90% FineWeb-Edu replay</b> feeds <code>17.14M</code> tokens from the 193 train papers (~5.17M unique), which equals <b>3.32 epochs</b>—safely inside Muennighoff's 4-epoch knee.",
+                    "In <code>scripts/dragon_train.py</code>, <code>wsd_lr_mult()</code> defaults to a 20% <code>1 − √t</code> cooldown window (<code>342.8M</code> tokens at Chinchilla scale). Using a <b>5% papers + 95% replay</b> mix across that 20% cooldown lands at the exact same <code>17.14M</code> paper tokens (<b>3.32 epochs</b>) while giving replay extra cushion.",
+                    "Because WSD keeps the learning rate flat across Stage 1, you train the Stage-1 checkpoint once and can rerun Stage-2 paper annealing in <b>~1.6–3.3 projected hours</b> on an 8 GB GPU whenever new papers enter your catalog.",
                 ],
             ),
             sidebar=(
-                "214-paper corpus weights on disk",
+                "214-paper corpus weights vs. dragon-8gb Chinchilla demand",
                 [
-                    ("214 CC0 abstracts", "<b>370 KB</b> · 51,570 words · <b>117,314</b> 2K-BPE tok (~92.6K at 4 B/tok; 18,300× short)."),
+                    ("214 CC0 abstracts (measured)", "<b>370 KB</b> · 51,570 words · <b>117,314</b> 2K-BPE tok (~92.6K at 4 B/tok; 18,500× short of 1.71B)."),
                     ("214 full papers (local)", "<b>~19.9 MB</b> · ~3.10M words · <b>~5.73M</b> tok (mean 92.9 KB / 26.8K tok per paper)."),
-                    ("193 train / 21 val split", "<b>~5.17M</b> train tok / <b>~560K</b> untouched val tok (~2.0 MB UTF-8, split by ID)."),
-                    ("FineWeb-Edu slice", "<b>1.52B</b> Stage-1 tokens → ~3.04 GB on disk as a <code>uint16</code> shard."),
-                    ("Stage-2 WSD cooldown", "<b>169M</b> tokens (10% papers + 90% replay) → <b>3.27 epochs</b> on 193 train papers."),
+                    ("193 train / 21 val split", "<b>~5.17M</b> train tok / <b>~560K</b> untouched val tok (split by doc ID before BPE)."),
+                    ("Stage-1 FineWeb-Edu slice", "<b>1.54B</b> tokens (90% plateau) → ~3.09 GB on disk as a <code>uint16</code> shard."),
+                    ("Stage-2 WSD cooldown", "<b>171.4M</b> tok @ 10% papers (or 342.8M @ 5%) → <b>3.32 epochs</b> on 193 train papers."),
                 ],
             ),
             legend=[
@@ -204,9 +215,9 @@ guide = dict(
                 ("Abstracts-only trap (93K)", [45, 0.09, 0]),
                 ("Two-stage Dragon: 1.5B FineWeb + 214 papers", [85, 5.73, 1500]),
                 ("214 full papers only (5.73M)", [85, 5.73, 0]),
-                ("Hatchling 42M balanced", [40, 5.73, 800]),
+                ("Hatchling-42M balanced", [40, 5.73, 800]),
             ],
-            limits="Computes Chinchilla target D = 20·N and effective tokens via Muennighoff et al. (2305.16264) with R<sub>D</sub>* = 15. Never push copyrighted PDFs to public repos; extract full text local to your machine and share only recipes or CC0 metadata. <b>Check:</b> at 85M with 5.73M papers and 1,500M open base, passes = 1.13× (healthy). Click 'Abstracts-only trap (93K)' to watch passes jump to 10,000× while effective tokens stall at 1.44M.",
+            limits="Computes Chinchilla target D = 20·N and effective tokens via Muennighoff et al. (2305.16264) with R<sub>D</sub>* = 15. Never push copyrighted PDFs to public repos; extract full text locally and commit only recipes or CC0 abstracts. <b>Check:</b> at 85M with 5.73M papers and 1,500M open base, passes = 1.13× (healthy). Click 'Abstracts-only trap (93K)' to watch passes jump to 10,000× while effective tokens stall at 1.44M.",
             lab_spec=dict(
                 key="dragon_corpus",
                 inputs=["N_m", "U_papers_m", "U_base_m"],
@@ -238,37 +249,35 @@ guide = dict(
             fig_size="t",
             primary_aid="2407.13623",
             prose=[
-                "<p>Frontier models ship with huge vocabularies: 128,256 entries in Llama 3, 151,936 in Qwen3, and 262,144 in Gemma 3. Bolting a 128k table onto an 85M model is like putting tractor-trailer tires on a compact hatchback. Most of the weight goes into the wheels before the engine starts. Dragon's 12 Transformer layers at width <code>d = 768</code> hold <b>71.98M non-embedding parameters</b>. An untied 128k table (<code>2 × 128,256 × 768</code>) spends <b>197.0M parameters</b>—<b>73.2%</b> of the whole network—on lookup rows alone. Even with tied input and output weights, 128k consumes 98.5M parameters and swells Dragon to 170M with sparse rare-word rows.</p>",
-                "<p>Tao et al. (<i>Scaling Laws with Vocabulary</i>) mapped this trade-off, showing that optimal vocabulary size scales as a sublinear power law of non-embedding parameters. At 70B scale, 128k accounts for under 3% of total weights. Below 150M parameters, the sweet spot sits at <b>8,192–16,384</b> with <b>tied embeddings</b> (<code>tie_embeddings: true</code> in <code>src/model.py</code>). Even GPT-2's 50,304-entry table spends <b>38.63M parameters (31.2%)</b> on embeddings in <code>nano_124m.json</code>. Cutting <code>V</code> to <b>16,384</b> tied <code>uint16</code> entries saves <b>26.05M parameters</b> and trims embedding share to <b>14.9%</b>. That puts <b>85.1%</b> of Dragon's weights back into the layers that do reasoning.</p>",
-                "<p>Keeping <code>V ≤ 16,384</code> brings two more hardware benefits. First, any vocabulary up to <code>65,536</code> fits inside <code>uint16</code> (2 bytes per token, picked by <code>token_dtype()</code> in <code>src/train.py</code>). Crossing 65,536 forces <code>uint32</code> and doubles a 1.69B-token shard from 3.4 GB to 6.8 GB on disk. Second, the unchunked output projection <code>logits = lm_head(h)</code> materializes a tensor of shape <code>[B, S, V]</code>. At <code>B = 8, S = 1,024</code>, shrinking <code>V</code> from 128k to 16,384 cuts unchunked logit memory from an instant-OOM <b>8.41 GB</b> down to <b>1.07 GB</b>.</p>",
-                "<p>A lean 16,384-entry vocabulary still compresses ML papers well when trained on the right mixture. Dagan et al. showed that domain-matched BPE packs technical prose tighter per entry than general web tables. Fit a 16,384 byte-level BPE on 70% FineWeb-Edu plus the <b>193 train papers</b>, excluding all 21 held-out validation papers. Frequent terms like <code>SwiGLU</code>, <code>RMSNorm</code>, <code>FlashAttention</code>, <code>arXiv</code>, <code>softmax</code>, <code>AdamW</code>, and <code>RoPE</code> merge into single IDs. The tokenizer hits <b>~3.6–3.8 bytes/token</b> on ML prose, beating GPT-2's 50k vocabulary (3.26 B/tok) at one-third the size.</p>",
-                "<p>For Tensor Core alignment, pad <code>vocab_size</code> to a multiple of <b>64</b> (<code>16,384 = 256 × 64</code>) and reserve IDs <code>0..3</code> for <code>&lt;|bos|&gt;</code>, <code>&lt;|eos|&gt;</code>, <code>&lt;|pad|&gt;</code>, and <code>&lt;|paper|&gt;</code>. Pack documents end-to-end with <code>&lt;|eos|&gt;</code> separators so attention heads spend every slot on real text rather than padding. Write the flat stream as a <code>np.uint16</code> memmap for <code>src/train.py</code>.</p>",
+                "<p>Frontier models ship with huge vocabularies—128,256 entries in Llama 3 and 151,936 in Qwen3—which works like bolting tractor-trailer tires onto a compact hatchback when you shrink down to 85M weights. On canonical <b><code>dragon-8gb</code></b> (<code>L=12, d=640, d_ff=2752</code>, <b>75.22M non-embedding weights</b>), a tied <b>16,384</b> vocabulary spends just <b>10.49M parameters (12.2%)</b> on embeddings, putting <b>87.8%</b> into the 12 Transformer layers. Swap in an untied 128k table and embeddings balloon to <b>164.2M parameters (68.6% of the network)</b>—and at <code>d=768</code> in the interactive sweep on the right, untied 128k reaches <b>73.2%</b>.</p>",
+                "<p><a href=\"#ref-2407.13623\">Tao et al.</a> (<i>Scaling Laws with Vocabulary</i>) proved that optimal vocabulary size scales sublinearly with non-embedding parameters. Below 150M parameters, the compute-optimal sweet spot sits at <b>8,192–16,384</b> with <b>tied input/output embeddings</b> (<code>lm_head.weight = tok_emb.weight</code> in <code>scripts/dragon_train.py</code>). Even GPT-2's 50,304 table spends <b>38.63M parameters (31.2%)</b> on embeddings inside <code>elder-124m</code>, starving the layers that learn syntax and reasoning.</p>",
+                "<p>Keeping <code>V ≤ 16,384</code> also unlocks two hardware wins. First, any vocabulary up to <b>65,536</b> fits in <code>np.uint16</code> (2 bytes/token), keeping a 1.71B-token shard at <b>3.43 GB</b> instead of doubling to <b>6.86 GB</b> in <code>uint32</code>. Second, an unchunked output projection materializes <code>[B, S, V]</code> logits plus gradients (<code>8·B·S·V</code> bytes): at <code>B=8, S=1,024</code>, shrinking <code>V</code> from 128k to 16,384 slashes unchunked logit memory from an instant-OOM <b>8.41 GB</b> down to <b>1.07 GB</b>—before Part 3's chunked CE cuts it to <b>33.6 MB</b>.</p>",
+            ],
+            context=[
+                "<p><a href=\"#ref-2402.01035\">Dagan et al.</a> showed that domain-matched byte-level BPE packs technical prose tighter per entry than generic web tables. Fitting a 16,384-entry BPE on Stage-1 open text plus the <b>193 train papers</b>—while strictly excluding the 21 validation papers—merges frequent ML terms like <code>SwiGLU</code>, <code>RMSNorm</code>, <code>FlashAttention</code>, <code>softmax</code>, and <code>arXiv</code> into single IDs, reaching <b>~3.6–3.8 bytes/token</b> on ML prose (even our tiny 2,048-vocab <code>hatchling</code> tokenizer hits <b>3.15 bytes/token</b> on <code>corpus/abstracts.txt</code>).</p>",
+                "<p>For Tensor Core alignment, pad <code>vocab_size</code> to a multiple of <b>64</b> (<code>16,384 = 256 × 64</code>; <code>2,048 = 32 × 64</code>). In <code>scripts/dragon_train.py</code>, IDs <code>0..255</code> are raw UTF-8 bytes, ID <code>256</code> is <code>&lt;|eot|&gt;</code> document boundary, and <code>257..V−1</code> are BPE merges. Packing documents end-to-end with <code>EOT_ID = 256</code> ensures zero padding waste in attention heads.</p>",
             ],
             formula="N<sub>emb</sub> = (1 or 2) · V · d   &nbsp;·&nbsp;   Logits VRAM (GB) = 8 · B · S · V ÷ 10⁹   &nbsp;·&nbsp;   Shard GB = (2 or 4) · D ÷ 10⁹",
             aside=(
-                "Runnable recipe: training Dragon's 16,384-entry uint16 BPE tokenizer without val leakage",
+                "Built-in leak-free uint16 BPE in scripts/dragon_train.py (prepare_shards)",
                 [
-                    "Fit byte-level BPE with Hugging Face <code>tokenizers</code> on your Stage-1 sample plus the <b>193 train papers</b>. Never feed the 21 held-out papers into merge counts, or you leak validation density.",
-                    "<pre><code>from tokenizers import Tokenizer, models, pre_tokenizers, trainers\n"
-                    "tok = Tokenizer(models.BPE(byte_fallback=True))\n"
-                    "tok.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)\n"
-                    "trainer = trainers.BpeTrainer(\n"
-                    "    vocab_size=16384,\n"
-                    "    special_tokens=[\"&lt;|bos|&gt;\", \"&lt;|eos|&gt;\", \"&lt;|pad|&gt;\", \"&lt;|paper|&gt;\"],\n"
-                    ")\n"
-                    "tok.train([\"data/stage1_sample.txt\", \"data/papers_train_193.txt\"], trainer)\n"
-                    "tok.save(\"data/dragon_bpe_16k.json\")</code></pre>",
-                    "Write train and held-out shards as flat <code>np.uint16</code> binaries (<code>ids.astype(np.uint16).tofile(\"data/dragon_train.bin\")</code>). Since <code>16,384 ≤ 65,536</code>, <code>open-pretrain/src/train.py --data-dtype auto</code> maps them as <code>uint16</code>.",
+                    "<code>scripts/dragon_train.py</code> ships a zero-dependency pure-Python <code>ByteBPETokenizer</code> (<code>0..255</code> raw bytes, <code>256=&lt;|eot|&gt;</code>, <code>257+</code> merges) and calls <code>prepare_shards()</code> automatically on every run—splitting documents 90/10 <b>before</b> counting BPE merges so held-out validation papers never leak into vocabulary statistics.",
+                    "<pre><code># Automatically splits 193 train / 21 val docs, fits BPE on train only,\n"
+                    "# asserts max(ids) &lt; vocab_size &lt;= 65536, and writes uint16 shards:\n"
+                    "python3 scripts/dragon_train.py --preset hatchling \\\n"
+                    "  --corpus corpus/abstracts.txt --steps 200 --out-dir dragon_out\n"
+                    "# -&gt; dragon_out/tokenizer.json, dragon_out/train.bin (uint16), dragon_out/val.bin (uint16)</code></pre>",
+                    "On <code>corpus/abstracts.txt</code>, pure-Python BPE trains 2,048 merges in <b>2.15 s</b>. When scaling to a multi-gigabyte Stage-1 FineWeb-Edu shard, train the same 16,384 byte-level BPE merges once on a ~100 MB sample (or swap in Rust-backed Hugging Face <code>tokenizers</code>) and reuse the saved tokenizer across Stage 1 and Stage 2 via <code>--resume --allow-corpus-change</code>.",
                 ],
             ),
             sidebar=(
-                "Dragon 12-layer backbone (d=768, 72.0M non-emb) across vocabularies",
+                "Embedding tax & logit slab across vocabularies (dragon-8gb d=640 vs. d=768 lab)",
                 [
-                    ("V = 8,192 tied (uint16)", "6.29M emb (<b>8.0%</b>) · 0.54 GB logits · ~3.35 B/tok ML prose."),
-                    ("V = 16,384 tied (Dragon)", "12.58M emb (<b>14.9%</b>) · 1.07 GB logits · ~3.60–3.80 B/tok ML prose."),
-                    ("V = 50,304 tied (GPT-2)", "38.63M emb (<b>34.9%</b>) · 3.30 GB logits · 3.26 B/tok on local ML papers."),
-                    ("V = 65,536 tied (uint16 max)", "50.33M emb (<b>41.2%</b>) · 4.29 GB logits · exact 2-byte ceiling."),
-                    ("V = 128,256 untied (Llama 3)", "197.00M emb (<b>73.2%</b>) · <b>8.41 GB logits (OOM!)</b> · forces <code>uint32</code>."),
+                    ("V = 2,048 tied (hatchling)", "0.52M emb (<b>11.0%</b> of 4.76M at d=256) · 3.15 B/tok measured on abstracts."),
+                    ("V = 16,384 tied (dragon-8gb)", "10.49M emb (<b>12.2%</b> of 85.71M at d=640; 14.9% at d=768) · 1.07 GB unchunked logits."),
+                    ("V = 50,304 tied (elder-124m)", "38.63M emb (<b>31.2%</b> of 123.88M at d=768) · 3.30 GB unchunked logits."),
+                    ("V = 65,536 tied (uint16 max)", "Exact 2-byte storage cliff · 4.29 GB unchunked logits at B=8, S=1,024."),
+                    ("V = 128,256 untied (Llama 3)", "164.2M emb at d=640 (<b>68.6%</b>; 73.2% at d=768) · <b>8.41 GB logits (OOM!)</b> · <code>uint32</code>."),
                 ],
             ),
             legend=[
@@ -290,7 +299,7 @@ guide = dict(
                 ("Ultra-lean (V=8,192)", [8192, 768]),
                 ("GPT-2 Nano (V=50,176)", [50176, 768]),
             ],
-            limits="Holds a 12-layer GQA-3 SwiGLU backbone (d_ff = 2.5·d; 71.98M non-emb weights at d = 768). Non-embedding count follows 122·d² + 25·d. Unchunked logits use 8·B·S·V bytes at B = 8, S = 1,024. <b>Check:</b> at V = 16,384, d = 768 tied, embedding share is 14.88% (uint16). Click 'Llama 3 scale' to watch share hit 57.73% tied (73.20% untied) and logits hit 8.39 GB.",
+            limits="Interactive sweep holds a 12-layer GQA-3 SwiGLU backbone (d_ff = 2.5·d; 71.98M non-emb weights at d = 768, following 122·d² + 25·d; canonical dragon-8gb uses d=640, d_ff=2752 for 75.22M non-emb). Unchunked logits use 8·B·S·V bytes at B = 8, S = 1,024. <b>Check:</b> at V = 16,384, d = 768 tied, embedding share is 14.88% (uint16). Click 'Llama 3 scale' to watch share hit 57.73% tied (73.20% untied) and logits hit 8.39 GB.",
             lab_spec=dict(
                 key="dragon_vocab",
                 inputs=["V", "d"],
@@ -319,58 +328,63 @@ guide = dict(
             kicker="Step 3 · Every Megabyte Accounted For",
             title="Where do all 8,000 megabytes go?",
             jump_label="Balance every megabyte against the 8.0 GB ceiling",
-            tool_title="Dragon 85M Peak VRAM Stack (Hard 8.0 GB Ceiling)",
-            aria="Stacked memory ledger showing static weights and optimizer states, layer activations, cross-entropy logits, and CUDA overhead against a hard 8.0 GB GPU limit",
+            tool_title="dragon-8gb (85.7M) Peak VRAM Stack vs. 8.0 GB Ceiling",
+            aria="Stacked memory ledger from scripts/dragon_train.py showing static weights and optimizer states, layer activations, 256-token chunked cross-entropy logits, and 0.80 GB runtime overhead against a hard 8.0 GB GPU limit",
             fig_size="t",
             primary_aid="2205.05198",
+            predict=dict(
+                prompt="You have an 85.7M model whose BF16 weights take just 171 MB on disk. If you turn OFF checkpointing and chunked CE at B=16, S=2,048, V=56K on an 8 GB card, what eats the most VRAM?",
+                options=[
+                    "Model weights (~0.17 GB)",
+                    "Unchunked logits + activations (~26.6 GB)",
+                    "CUDA/MPS runtime overhead (0.80 GB)",
+                ],
+                answer=1,
+                reveal="Unchunked logits + activations dominate (~26.56 GB: 15.03 GB logits + 11.53 GB activations), driving peak VRAM to 29.15 GB—over 170× the 171 MB BF16 weights. Switching on block checkpointing and 256-token chunked CE slashes that exact stress test down to 3.87 GB.",
+            ),
             prose=[
-                "<p>An 85M BF16 checkpoint weighs just <b>169 MB</b> on disk, so an 8.0 GB card looks generous until <code>configs/nano_124m.json</code> crashes on step 1 before printing a single loss. Active training memory splits into four pools, and the weights themselves form the smallest slice.</p>",
-                "<p><b>Slice 1: Static model and optimizer state.</b> In <code>src/train.py</code>, mixed-precision training holds FP32 master weights (4 B/p), FP32 gradients (4 B/p), and optimizer buffers. Pure <b>AdamW</b> stores two moments (<code>m</code> and <code>v</code>, 8 B/p) for <b>16 B/p</b> total—<b>1.35 GB</b> on Dragon 85M and 1.98 GB on Elder 124M. Routing Dragon's 71.96M 2D hidden matrices (85.1% of parameters) to <b>Hybrid Muon</b> drops the second moment on those matrices. That cuts them to <b>12 B/p</b> and lowers static state to <b>1.07 GB</b>, saving 288 MB.</p>",
-                "<p><b>Slice 2: Saved forward activations.</b> Every linear projection, RMSNorm, SwiGLU gate, and attention block retains intermediate tensors for backprop. Using <b>FlashAttention</b> (<code>F.scaled_dot_product_attention</code> in <code>model.py</code>) keeps the quadratic <code>[B, H, S, S]</code> score matrix out of HBM, leaving Korthikanti et al.'s linear activation term of about <b><code>34 · B · S · d</code> bytes per layer</b>. At <code>B = 4, S = 1,024</code>, Dragon 85M (<code>L = 12, d = 768</code>) uses <b>1.28 GB</b> of raw activations, rising to <b>2.57 GB</b> at <code>B = 8</code> and <b>5.13 GB</b> at <code>S = 2,048</code>. Selective block checkpointing works like keeping only chapter summaries on a small desk and re-working one chapter's scratch paper when grading it. Holding layer inputs plus one active block cuts activations from <b>1.28 GB to 0.18 GB</b>—a <b>7.1×</b> drop for ~15% extra compute. At <code>B = 8</code>, it shrinks <b>2.57 GB to 0.36 GB</b>.</p>",
-                "<p><b>Slice 3: Materialized cross-entropy logits.</b> In lines 176–184 of <code>src/model.py</code>, <code>logits = self.lm_head(h)</code> feeds both <code>F.cross_entropy</code> and <code>logsumexp(logits.float())</code>. Storing <code>[B, S, V]</code> in BF16, casting to FP32, and holding its backward gradient takes about <b><code>8 · B · S · V</code> bytes</b>—<b>6.59 GB</b> for one tensor on <code>nano_124m.json</code> (<code>B = 16, S = 1,024, V = 50,304</code>). Dragon 85M (<code>V = 16,384, B = 4, S = 1,024</code>) brings unchunked logits down to <b>0.54 GB</b>. <b>Chunked linear cross-entropy</b> (the <b>Liger Kernel</b> pattern) grades 512 tokens at a time instead of spreading the whole <code>[B, S, V]</code> logit matrix across GPU RAM. That caps peak logit memory at <b>67 MB</b> for any batch size or sequence length.</p>",
-                "<p><b>Slice 4: Fixed CUDA and allocator overhead.</b> An 8.0 GB card never hands all 8,000 MB to PyTorch tensors; the CUDA context, cuBLAS workspaces, allocator fragmentation, and desktop compositor claim <b>0.55–0.85 GB</b> up front. Budget <b>0.65 GB</b> as fixed overhead and stay under <b>7.2 GB</b> so <code>torch.compile</code> has room mid-run. With Hybrid Muon, selective checkpointing, and chunked CE at <code>B = 4, S = 1,024</code>, Dragon 85M peaks at <b>1.96 GB</b>, leaving <b>6.04 GB</b> free.</p>",
+                "<p>An 85.71M BF16 checkpoint weighs just <b>171 MB</b> on disk, so an 8.0 GB GPU looks generous until <code>elder-124m</code> hits <b>9.00 GB</b> and crashes before printing step 1. Every megabyte in <code>estimate_vram_gb()</code> inside <code>scripts/dragon_train.py</code> belongs to four pools—and the weights themselves are the smallest slice. For canonical <b><code>dragon-8gb</code></b> (<code>L=12, d=640, d_ff=2752, V=16,384</code>), BF16 weights (<code>0.17 GB</code>), BF16 gradients (<code>0.17 GB</code>), FP32 master weights (<code>0.34 GB</code>), and optimizer states sum to <b>1.07 GB static</b> under <b>Hybrid Muon</b> (<code>75.20M</code> 2D matrices at 12 B/p + <code>10.50M</code> tied embeddings &amp; 1D norms at 16 B/p), saving <b>301 MB</b> over pure AdamW's <b>1.37 GB</b>.</p>",
+                "<p>Next come the two tensors that actually blow up 8 GB cards: <b>saved activations</b> and <b>materialized logits</b>. With Flash SDPA (<a href=\"#ref-2205.14135\">FlashAttention</a>), each layer saves <code>B·S·(10·d + 3·d_ff)</code> elements—<b>1.44 GB</b> across 12 layers at <code>B=4, S=1,024</code> in BF16. Enabling <code>grad_checkpoint=True</code> (<a href=\"#ref-2205.05198\">Korthikanti et al.</a>) keeps only block inputs plus one active layer, slashing activations <b>7.9×</b> from <b>1.44 GB down to 0.18 GB</b> (0.37 GB in FP32). Meanwhile, unchunked cross-entropy allocates <code>2·B·S·V·4</code> bytes of FP32 logits and gradients—<b>0.54 GB</b> at <code>B=4</code> and <b>1.07 GB</b> at <code>B=8</code>. Setting <code>ce_chunk_size=256</code> (<a href=\"#ref-2410.10989\">Liger Kernel</a> pattern, checkpointed per chunk in <code>Dragon._chunked_ce</code>) caps logit memory at a flat <b>0.034 GB (33.6 MB)</b> for any batch size or context length.</p>",
+                "<p>Finally, reserve <b>0.80 GB</b> for CUDA/MPS runtime kernels, cuBLAS workspaces, and caching-allocator fragmentation—the fixed floor an 8.0 GB card never hands to your tensors. Sum all four slices for canonical <b><code>dragon-8gb</code></b> at <code>B=4, S=1,024</code>: <b>1.07 GB static + 0.18 GB activations + 0.034 GB logits + 0.80 GB runtime = 2.09 GB BF16</b> (<b>+5.91 GB free headroom</b>) and <b>2.27 GB FP32</b> (<b>+5.73 GB free</b>). Even at <code>B=8, S=1,024</code> without chunked CE (the hero simulator default), <code>dragon-8gb</code> fits cleanly at <b>3.31 GB BF16</b>.</p>",
             ],
-            formula="Peak GB = Static<sub>opt</sub> + Activations<sub>ckpt</sub> + Logits<sub>CE</sub> + 0.65 GB<sub>CUDA</sub>   ≤   8.0 GB",
+            context=[
+                "<p>Why does <code>Dragon._chunked_ce()</code> wrap each 256-token slice inside <code>torch.utils.checkpoint</code>? Without per-chunk checkpointing, PyTorch's autograd graph retains every chunk's <code>[256, V]</code> logit tensor in memory until <code>backward()</code> runs—recreating the full <code>[B, S, V]</code> memory spike! Checkpointing each chunk discards the <code>[256, V]</code> logits immediately after computing the scalar sum and recomputes one 33.6 MB slice at a time during backward.</p>",
+                "<p>Notice the FP32 vs. BF16 trade-off in <code>runs/dragon_specs.json</code>: on Apple Silicon MPS or CPU (where <code>scripts/dragon_train.py</code> runs FP32 by default), weights (<code>0.34 GB</code>) and grads (<code>0.34 GB</code>) replace BF16 + FP32 master weights (exact same <code>0.69 GB</code> total!), while activations double from <b>0.18 GB → 0.37 GB</b>. Passing <code>--bf16</code> on CUDA enables BF16 autocast and drops canonical <code>dragon-8gb</code> from <b>2.27 GB FP32</b> to <b>2.09 GB BF16</b>. Without Flash SDPA, eager attention's <code>O(S²)</code> score matrices would add gigabytes at <code>S=2,048</code>, making PyTorch's fused <code>F.scaled_dot_product_attention</code> essential.</p>",
+            ],
+            formula="Peak GB = Static<sub>opt</sub> + Activations<sub>ckpt</sub> + Logits<sub>chunk256</sub> + 0.80 GB<sub>runtime</sub>   ≤   8.0 GB",
             aside=(
-                "Patching open-pretrain/src/model.py with 10 lines for checkpointing + chunked CE",
+                "Verify your 8 GB envelope before training: scripts/dragon_train.py --dry-run",
                 [
-                    "Plain <code>src/model.py</code> already includes Flash SDPA, RMSNorm, GQA, QK-Norm, and z-loss. Dragon 85M at <code>B = 4, S = 1,024</code> fits right away at <b>3.82 GB</b> (AdamW) or <b>3.53 GB</b> (Muon). Add two short patches to support <code>S = 2,048</code> and larger micro-batches.",
-                    "<pre><code># 1) Block checkpointing inside OpenLLM.forward():\n"
-                    "from torch.utils.checkpoint import checkpoint\n"
-                    "for block in self.blocks:\n"
-                    "    x = checkpoint(block, x, cos, sin, use_reentrant=False) if self.training else block(x, cos, sin)\n\n"
-                    "# 2) Checkpointed chunked CE + z-loss (512 tokens at a time — 67 MB peak logits!):\n"
-                    "# Wrapping each chunk in checkpoint() is required; an uncheckpointed loop retains every\n"
-                    "# chunk's [512, V] logits in autograd until backward(). See scripts/dragon_train.py.\n"
-                    "h_flat, t_flat = h.reshape(-1, h.size(-1)), targets.reshape(-1)\n"
-                    "n_tok = t_flat.numel()\n"
-                    "def chunk_loss(hc, tc, w):\n"
-                    "    lc = F.linear(hc, w)\n"
-                    "    ce = F.cross_entropy(lc.float(), tc, reduction=\"sum\")\n"
-                    "    lz = torch.logsumexp(lc.float(), dim=-1).pow(2).sum()\n"
-                    "    return ce + self.cfg.z_loss_weight * lz\n"
-                    "total_loss = torch.zeros((), device=h.device, dtype=torch.float32)\n"
-                    "for hc, tc in zip(h_flat.split(512), t_flat.split(512)):\n"
-                    "    total_loss = total_loss + checkpoint(chunk_loss, hc, tc, self.lm_head.weight, use_reentrant=False)\n"
-                    "total_loss = total_loss / n_tok</code></pre>",
-                    "Without FlashAttention, eager attention stores <code>4 · L · H · B · S²</code> bytes of score matrices. That adds <b>2.42 GB</b> at <code>B = 4, S = 2,048</code>, making Flash SDPA mandatory on 8 GB GPUs.",
+                    "No source patches needed—<code>scripts/dragon_train.py</code> ships block checkpointing (<code>grad_checkpoint=True</code>), checkpointed 256-token chunked cross-entropy (<code>ce_chunk_size=256</code>), Flash SDPA, and the analytical VRAM estimator built in. Run <code>--dry-run</code> to audit any preset in under 2 seconds and emit a machine-readable JSON manifest:",
+                    "<pre><code>python3 scripts/dragon_train.py \\\n"
+                    "  --preset dragon-8gb \\\n"
+                    "  --corpus corpus/abstracts.txt \\\n"
+                    "  --dry-run \\\n"
+                    "  --manifest-out runs/dragon_8gb_dryrun.json</code></pre>",
+                    "Actual output recorded in <a href=\"../../data/dragon/dragon_8gb_dryrun.json\"><code>dragon_8gb_dryrun.json</code></a> (<code>fits_8gb_bf16: true</code>, <code>fits_8gb_active: true</code>):",
+                    "<pre><code>DRAGON PRETRAIN | preset=dragon-8gb | opt=MUON | precision=FP32\n"
+                    "Params: 85,705,856 (85.71M) | Muon 2D: 75,202,560 | AdamW: 10,503,296\n"
+                    "Arch:   L=12 d=640 d_ff=2752 GQA=10/2 V=16384 S=1024 ckpt=True chunkCE=256\n"
+                    "8GB VRAM Budget (FP32 active loop, B=4x16=65,536 tok/step):\n"
+                    "  weights=0.34G grads=0.34G master=0.00G opt=0.38G act=0.37G logits=0.03G overhead=0.80G =&gt; TOTAL=2.27G/8.00G (+5.73G)\n"
+                    "  (Ref BF16+FP32 master on CUDA --bf16: act=0.18G =&gt; TOTAL=2.09G/8.00G (+5.91G))</code></pre>",
                 ],
             ),
             sidebar=(
-                "Dragon 85M exact megabyte ledger (B=4, S=1,024, V=16,384)",
+                "dragon-8gb exact megabyte ledger (B=4, S=1,024, V=16,384, BF16 modeled)",
                 [
-                    ("Weights + grads + opt", "<b>1,065 MB</b> Hybrid Muon (vs. 1,353 MB AdamW)."),
-                    ("Activations (no ckpt)", "<b>1,283 MB</b> raw Flash SDPA → drops to <b>180 MB</b> with selective ckpt."),
-                    ("Logits + CE + z-loss", "<b>537 MB</b> unchunked → drops to <b>67 MB</b> with 512-tok chunked CE."),
-                    ("CUDA + allocator tax", "<b>650 MB</b> driver context, workspaces, fragmentation."),
-                    ("Total peak VRAM", "<b>1,965 MB (1.96 GB)</b> optimized vs. <b>3,823 MB (3.82 GB)</b> vanilla."),
+                    ("Static (w + g + master + opt)", "<b>1.07 GB</b> Hybrid Muon (vs. <b>1.37 GB</b> AdamW; saves 301 MB)."),
+                    ("Activations (Flash SDPA)", "<b>1.44 GB</b> uncheckpointed → drops <b>7.9×</b> to <b>0.18 GB</b> with <code>grad_checkpoint=True</code> (0.37 GB FP32)."),
+                    ("Logits + CE buffer", "<b>0.54 GB</b> unchunked → drops <b>16×</b> to <b>0.034 GB</b> (33.6 MB) with <code>ce_chunk_size=256</code>."),
+                    ("Runtime + allocator floor", "<b>0.80 GB</b> CUDA/MPS kernels, workspaces, fragmentation."),
+                    ("Total peak VRAM", "<b>2.09 GB BF16</b> (<b>2.27 GB FP32</b>) canonical vs. <b>4.15 GB</b> all-off AdamW (<b>3.31 GB</b> at B=8 unchunked)."),
                 ],
             ),
             legend=[
-                ("#38bdf8", "Static (weights + grads + opt)"),
+                ("#38bdf8", "Static (weights + grads + master + opt)"),
                 ("#42dfa9", "Layer activations"),
-                ("#b4a0ff", "Logits + CE/z-loss"),
-                ("#f5a65b", "CUDA overhead (0.65 GB)"),
+                ("#b4a0ff", "Logits + CE (chunked 256 vs. full)"),
+                ("#f5a65b", "Runtime overhead (0.80 GB)"),
                 ("#f26d7d", "Hard 8.0 GB ceiling"),
             ],
             fields=[
@@ -380,16 +394,16 @@ guide = dict(
             ],
             toggles=[
                 ("muon", "Hybrid Muon", True),
-                ("ckpt", "Selective Ckpt", True),
-                ("chunk_ce", "Chunked CE", True),
+                ("ckpt", "Block Ckpt", True),
+                ("chunk_ce", "Chunked CE (256)", True),
             ],
             presets=[
                 ("Stress test (B=16, S=2048, 56k)", [16, 2048, 56]),
-                ("Dragon 85M default (B=4, S=1024, 16k)", [4, 1024, 16]),
+                ("dragon-8gb canonical (B=4, S=1024, 16k)", [4, 1024, 16]),
                 ("Long context (B=4, S=2048, 16k)", [4, 2048, 16]),
                 ("Big micro-batch (B=16, S=1024, 16k)", [16, 1024, 16]),
             ],
-            limits="Models Dragon's 12-layer d = 768 backbone with Flash SDPA and 0.65 GB CUDA overhead. Weights split into 71.96M 2D Muon matrices, 21K 1D norms, and V·768 tied embeddings. Chunked CE caps active logit rows at min(B·S, 512). <b>Check:</b> at B = 4, S = 1,024, V = 16k with all toggles ON, peak is 1.96 GB. Click 'Stress test' (B = 16, S = 2,048, V = 56k) to hold peak at 3.91 GB. Toggle all three OFF to watch peak spike to 27.81 GB.",
+            limits="Exact BF16 estimator from scripts/dragon_train.py (dragon-8gb: L=12, d=640, d_ff=2752, muonN=75,202,560, normsN=17,536, chunk=256, overhead=0.80 GB). <b>Check:</b> at B=4, S=1,024, V=16k with all toggles ON, peak is 2.09 GB (2.27 GB FP32). Click 'Stress test' (B=16, S=2,048, V=56k) to hold peak at 3.87 GB—then toggle all three OFF to watch peak explode to 29.15 GB.",
             lab_spec=dict(
                 key="dragon_vram",
                 inputs=["B", "S", "V_k"],
@@ -397,17 +411,18 @@ guide = dict(
                 primary_readout="peak_gb",
                 formulas=[
                     "V = V_k * 1024",
-                    "L = 12; d = 768; muon_n = 71958528; norms_n = 20736",
+                    "L = 12; d = 640; d_ff = 2752; muon_n = 75202560; norms_n = 17536",
                     "emb_n = V * d",
                     "adam_n = emb_n + norms_n",
                     "static_gb = (muon_n * 12 + adam_n * 16) / 1e9 if muon else ((muon_n + adam_n) * 16) / 1e9",
-                    "act_gb = (L * B * S * d * 2 + 34 * B * S * d) / 1e9 if ckpt else (L * 34 * B * S * d) / 1e9",
-                    "logit_rows = min(B * S, 512) if chunk_ce else (B * S)",
-                    "logits_gb = (logit_rows * V * 8) / 1e9",
-                    "peak_gb = static_gb + act_gb + logits_gb + 0.65",
+                    "layer_act = (B * S * (10 * d + 3 * d_ff) * 2) / 1e9",
+                    "act_gb = (L * B * S * d * 2) / 1e9 + layer_act if ckpt else L * layer_act",
+                    "logit_rows = min(B * S, 256) if chunk_ce else (B * S)",
+                    "logits_gb = (2 * logit_rows * V * 4) / 1e9",
+                    "peak_gb = static_gb + act_gb + logits_gb + 0.80",
                 ],
-                check_default=dict(inputs=[4, 1024, 16], toggles=dict(muon=True, ckpt=True, chunk_ce=True), readout=1.9647),
-                check_trial=dict(inputs=[16, 2048, 56], toggles=dict(muon=True, ckpt=True, chunk_ce=True), readout=3.9130),
+                check_default=dict(inputs=[4, 1024, 16], toggles=dict(muon=True, ckpt=True, chunk_ce=True), readout=2.0870),
+                check_trial=dict(inputs=[16, 2048, 56], toggles=dict(muon=True, ckpt=True, chunk_ce=True), readout=3.8712),
             ),
         ),
         # =====================================================================
@@ -417,59 +432,52 @@ guide = dict(
             key="dragon_loop",
             toc="Grad accum, Muon & WSD",
             kicker="Step 4 · Teaching Dragon to Breathe Fire",
-            title="How an 8 GB GPU runs a 131K-token global batch",
+            title="How an 8 GB GPU runs a 65K–131K global batch",
             jump_label="Tune micro-batch, grad accum, and WSD schedule",
             tool_title="Gradient Accumulation, WSD Curve & Wall-Clock Planner",
-            aria="Dual chart showing WSD warmup-stable-decay learning rate schedule alongside Stage-1 vs Stage-2 wall-clock hours and global batch size",
+            aria="Dual chart showing gradient accumulation micro-trips alongside the WSD warmup-stable-decay learning rate schedule and projected dragon-8gb Chinchilla wall-clock hours",
             fig_size="dual",
             primary_aid="2502.16982",
             prose=[
-                "<p>Once Dragon fits inside 8.0 GB, the next constraint is <b>effective batch size</b>. At <code>B_micro = 4, S = 1,024</code>, one forward-backward pass sees only <b>4,096 tokens</b>, and stepping every 4,096 tokens feeds noisy gradients into Muon and shakes the WSD plateau. Small pretraining runs (50M–150M) work best at <b>65,536 to 262,144 tokens per optimizer step</b>.</p>",
-                "<p><b>Gradient accumulation</b> hauls a 131K-token load across an 8 GB weight-limited bridge in 32 smaller 4K-token trips (<code>B_micro = 4, S = 1,024</code>). It averages the gradients before stepping the weights once—exact same math, fraction of the peak bridge load. Inside <code>src/train.py</code>, each step runs <code>grad_accum</code> micro-batches in sequence, scales each loss by <code>1 / grad_accum</code>, and calls <code>backward()</code>. Gradients sum in-place inside <code>p.grad</code> at <b>zero extra activation memory</b>. Setting <code>B_micro = 4, grad_accum = 32, S = 1,024</code> matches a 32-GPU cluster running <code>B_micro = 4</code> per card, giving <b>131,072 tokens/step</b> with just four sequences in VRAM.</p>",
-                "<p>Next, wire the hybrid optimizer split in <code>src/muon.py</code>. Calling <code>build_optimizer(model, kind='muon', adam_lr=6e-4, muon_lr=0.02)</code> routes all <b>84 hidden 2D matrices</b> (<code>wq, wk, wv, wo, w_gate, w_up, w_down</code> = 71.96M parameters, 85.1%) to <b>Muon</b>. Muon orthogonalizes Nesterov momentum with 5 Newton-Schulz iterations and scales updates by Moonlight's <code>0.2 · √max(rows, cols)</code> factor. Embeddings, the LM head, and 1D norms (12.60M parameters, 14.9%) stay on <b>AdamW</b>. As Shah et al. showed, this split saves 288 MB, widens the critical batch size, and reaches target loss in ~1.4–2.0× fewer steps than AdamW alone.</p>",
-                "<p>Two stability mechanisms already in <code>model.py</code> keep training smooth across all 12,900 steps. <b>QK-Norm</b> normalizes queries and keys per head before RoPE to keep attention logits bounded, while <b>logit z-loss</b> (<code>1e-4 · log(Z)²</code>) prevents softmax drift alongside gradient clipping at <code>1.0</code>. Both optimizers follow the <b>WSD schedule</b> in <code>src/schedule.py</code> (MiniCPM / Hägele et al.). Run a 300-step linear warmup, a flat <code>1.0×</code> Stage-1 plateau on FineWeb-Edu, and a <code>1 − √p</code> cooldown over the last 10% on your 214-paper plus replay mix.</p>",
-                "<p>Wall-clock planning depends on sustained throughput rather than spec-sheet peaks. An 8 GB RTX 4060 peaks at <b>30.2 TF/s</b> in BF16 with FP32 accumulation—half its FP16-accumulation rating—and sustains about <b>16–20 TF/s</b> with <code>--compile</code>. At <b>18 TF/s</b> and Dragon's <b>0.620 GFLOPs/token</b> (<code>×1.15</code> for selective checkpointing), training runs at <b>~25,200 tok/s</b> and finishes a <b>1.69B-token Chinchilla run in 18.6 hours</b>. On an 8 GB Apple Silicon laptop sustaining 12 TF/s via MPS, Hatchling 42M finishes Chinchilla (852M) in <b>7.5 hours</b>. A 100M proof-of-life run finishes in <b>under 55 minutes</b>.</p>",
+                "<p>Fitting inside 8.0 GB solves memory, but stepping every <code>B_micro = 4, S = 1,024</code> (4,096 tokens) feeds noisy gradients into Muon and shakes the plateau. Small pretraining runs want <b>65,536 to 131,072 tokens per optimizer step</b>. <b>Gradient accumulation</b> hauls that global batch across an 8 GB bridge in smaller trips: canonical <code>dragon-8gb</code> defaults to <code>B_micro = 4, grad_accum = 16, S = 1,024</code> (<b>65,536 tok/step</b>), or <code>grad_accum = 32</code> for <b>131,072 tok/step</b>—summing <code>loss / grad_accum</code> in place inside <code>p.grad</code> with the exact same <b>183 MB</b> activation slab.</p>",
+                "<p>Inside <code>scripts/dragon_train.py</code>, <code>build_optimizer()</code> routes all <b>75.20M 2D hidden matrices</b> (<b>87.7%</b> of <code>dragon-8gb</code>) to <b>Muon</b> (<code>muon_lr=0.02</code>, Nesterov momentum 0.95, 5 quintic Newton-Schulz orthogonalization steps, Moonlight's <code>0.2·√max(rows, cols)</code> scaling from <a href=\"#ref-2502.16982\">Liu et al.</a>) while keeping the <b>10.50M</b> tied embeddings and 1D RMSNorms on <b>AdamW</b> (<code>adam_lr=6e-4</code>, <code>wd=0.1</code>). Per-head <b>QK-Norm</b> (<a href=\"#ref-2309.14322\">Wortsman et al.</a>), <code>clip_grad_norm_(1.0)</code>, and the <b>Warmup-Stable-Decay (WSD)</b> <code>1 − √t</code> schedule (<a href=\"#ref-2404.06395\">MiniCPM</a>, <a href=\"#ref-2405.18392\">Hägele et al.</a>) keep updates smooth across thousands of steps.</p>",
+                "<p>All full Chinchilla runtimes below are <b>analytical projections (not executed)</b> from <a href=\"../../data/dragon/dragon_specs.json\"><code>dragon_specs.json</code></a> using <code>6·N = 514.2M</code> FLOPs/tok and <b>15.0 TF/s</b> sustained BF16 (~<b>29.2k tok/s</b>): <code>dragon-8gb</code>'s <b>1.71B-token</b> Chinchilla run projects to <b>16.3 hours</b> (26,156 steps at 65K batch, or 13,078 steps at 131K batch), and <code>hatchling-42m</code>'s <b>850M-token</b> run projects to <b>4.0 hours</b>. Before spending a single GPU hour, the 4.76M <code>hatchling</code> smoke preset exercises the entire loop in <b>24.1 seconds</b> (measured).</p>",
             ],
-            formula="B<sub>glob</sub> = B<sub>micro</sub> · A<sub>accum</sub> · S   &nbsp;·&nbsp;   WSD<sub>decay</sub>(p) = 0.05 + 0.95 · (1 − √p)   &nbsp;·&nbsp;   Hours = (D · FLOPs/tok) ÷ (TF/s · 3,600)",
+            context=[
+                "<p>Why does quintic Newton-Schulz orthogonalization help? In <a href=\"../../data/dragon/dragon_specs.json\"><code>dragon_specs.json</code></a>, we verified <code>newton_schulz5()</code> on a badly conditioned test matrix <code>diag(1.0, 0.05)</code> (condition number <b>20.0</b>): 5 steps with coefficients <code>(3.4445, −4.7750, 2.0315)</code> compress the singular values to <code>[0.7578, 0.6978]</code>—a condition number of <b>1.086</b> (<b>18.4× compression</b>). <a href=\"#ref-2505.02222\">Shah et al.</a> showed this equalizes learning across spectral directions, widening critical batch size and cutting tokens-to-target-loss by ~1.4–2.0× while saving 301 MB on <code>dragon-8gb</code>.</p>",
+                "<p>Spec-sheet TFLOPs overstate consumer card speed: an 8 GB RTX 4060 peaks at 30.2 TF/s BF16 with FP32 accumulation and sustains roughly 15–18 TF/s under real memory/recompute overhead, while an RTX 3070 sustains ~15 TF/s and Apple Silicon MPS ~10–12 TF/s. Drag the TF/s slider in the planner to match your measured throughput from a 200-step benchmark.</p>",
+            ],
+            formula="B<sub>glob</sub> = B<sub>micro</sub> · A<sub>accum</sub> · S   &nbsp;·&nbsp;   WSD<sub>decay</sub>(p) = 0.05 + 0.95 · (1 − √p)   &nbsp;·&nbsp;   Hours<sub>proj</sub> = (20·N · 6·N) ÷ (TF/s · 3,600)",
             aside=(
-                "Copy-pasteable configs/dragon_85m.json and exact two-stage CLI commands",
+                "Canonical two-stage WSD CLI commands using scripts/dragon_train.py",
                 [
-                    "Save this JSON as <code>configs/dragon_85m.json</code> inside <code>open-pretrain</code>.",
-                    "<pre><code>{\n"
-                    "  \"name\": \"dragon-85m-8gb\",\n"
-                    "  \"notes\": \"84,562,176 params; 1.96 GB peak VRAM (ckpt+chunked CE) or 2.43 GB vanilla\",\n"
-                    "  \"model\": {\n"
-                    "    \"vocab_size\": 16384, \"n_layer\": 12, \"n_head\": 12, \"n_kv_head\": 4,\n"
-                    "    \"d_model\": 768, \"d_ff\": 1920, \"max_seq_len\": 2048,\n"
-                    "    \"rope_theta\": 500000.0, \"qk_norm\": true, \"tie_embeddings\": true,\n"
-                    "    \"mtp_depth\": 0, \"z_loss_weight\": 0.0001\n"
-                    "  },\n"
-                    "  \"training\": {\n"
-                    "    \"batch_size\": 4, \"grad_accum\": 32, \"seq_len\": 1024,\n"
-                    "    \"steps\": 12900, \"warmup_steps\": 300,\n"
-                    "    \"adam_lr\": 0.0006, \"muon_lr\": 0.02, \"weight_decay\": 0.1\n"
-                    "  }\n"
-                    "}</code></pre>",
-                    "<b>Stage 1</b> runs 11,610 steps (1.52B tok) on FineWeb-Edu using <code>--stop-at 11610</code> so the full 12,900-step WSD horizon stays on its flat plateau. <b>Stage 2</b> resumes with <code>--allow-data-change</code> for the final 1,290 WSD cooldown steps (169M tok) on 10% papers and 90% replay.",
-                    "<pre><code># Stage 1: run 11,610 plateau steps on FineWeb-Edu, keeping the 12,900-step WSD schedule horizon\n"
-                    "python3 -m src.train --config configs/dragon_85m.json \\\n"
-                    "  --data data/fineweb_edu_16k.bin --val-data data/papers_val_21.bin \\\n"
-                    "  --optimizer muon --schedule wsd --steps 12900 --stop-at 11610 \\\n"
-                    "  --save-dir checkpoints/dragon85 --compile\n\n"
-                    "# Stage 2: resume from step 11,610 on the 10%-papers/90%-replay cooldown shard (3.27 epochs of 193 train papers)\n"
-                    "python3 -m src.train --config configs/dragon_85m.json \\\n"
-                    "  --data data/stage2_papers_replay_16k.bin --val-data data/papers_val_21.bin \\\n"
-                    "  --optimizer muon --schedule wsd --steps 12900 \\\n"
-                    "  --resume checkpoints/dragon85/checkpoint.pt --allow-data-change --compile</code></pre>",
+                    "Everything runs through one script—no separate config patches required. Use <code>--stop-at</code> to halt Stage 1 right at the end of the WSD plateau while preserving the full <code>--steps</code> schedule horizon, then resume on your Stage-2 paper + replay corpus with <code>--resume --allow-corpus-change</code> (which automatically reuses the saved Stage-1 tokenizer and optimizer states).",
+                    "<pre><code># 0) Dry-run VRAM check (&lt;2 s) — writes reproducible JSON manifest\n"
+                    "python3 scripts/dragon_train.py --preset dragon-8gb \\\n"
+                    "  --corpus corpus/abstracts.txt --dry-run \\\n"
+                    "  --manifest-out runs/dragon_8gb_dryrun.json\n\n"
+                    "# 1) Stage 1 (80% constant-LR plateau on FineWeb-Edu, B=4 x grad_accum=16 = 65,536 tok/step)\n"
+                    "#    Full 1.71B Chinchilla horizon = 26,156 steps; dragon_train.py WSD decay starts at 80% (step 20,925)\n"
+                    "python3 scripts/dragon_train.py --preset dragon-8gb --bf16 \\\n"
+                    "  --corpus data/fineweb_edu_stage1.txt \\\n"
+                    "  --optimizer muon --steps 26156 --stop-at 20925 --save-every 2000 \\\n"
+                    "  --out-dir checkpoints/dragon8gb --manifest-out runs/dragon_stage1.json\n\n"
+                    "# 2) Stage 2 (final 20% 1-sqrt(t) cooldown on 5% local 193 papers + 95% replay = 3.32 paper epochs)\n"
+                    "python3 scripts/dragon_train.py --preset dragon-8gb --bf16 \\\n"
+                    "  --corpus data/stage2_papers_replay.txt \\\n"
+                    "  --optimizer muon --steps 26156 \\\n"
+                    "  --resume checkpoints/dragon8gb/checkpoint.pt --allow-corpus-change \\\n"
+                    "  --out-dir checkpoints/dragon8gb --manifest-out runs/dragon_stage2.json</code></pre>",
+                    "Want a 131K global batch at half the activation memory? Pass <code>--batch-size 2 --grad-accum 64 --steps 13078 --stop-at 10462</code>—identical 131,072 tokens/step with a <b>91 MB</b> activation slab.",
                 ],
             ),
             sidebar=(
-                "Real wall-clock budgets across 8 GB hardware (Dragon 85M vs. Hatchling 42M)",
+                "Projected full-run budgets (not executed) vs. measured 24 s smoke test",
                 [
-                    ("RTX 4060 8 GB (~18 TF/s)", "Dragon 85M: <b>25.2k tok/s</b> → 1.69B Chinchilla in <b>18.6 hrs</b>."),
-                    ("RTX 3070 8 GB (~15 TF/s)", "Dragon 85M: <b>21.0k tok/s</b> → 1.69B Chinchilla in <b>22.4 hrs</b>."),
-                    ("Apple M3/M4 MPS (~12 TF/s)", "Hatchling 42M: <b>31.5k tok/s</b> → 0.85B Chinchilla in <b>7.5 hrs</b>."),
-                    ("10-min Hatchling smoke run", "42M × 4 epochs of 193 papers (20.7M tok) → <b>7–11 minutes</b> on any 8 GB box."),
+                    ("dragon-8gb @ 15 TF/s (proj.)", "<b>29.2k tok/s</b> → 1.71B Chinchilla in <b>16.3 h projected</b> (Stage-2 10% tail: ~1.6 h)."),
+                    ("dragon-8gb @ 18 TF/s (proj.)", "<b>35.0k tok/s</b> → 1.71B Chinchilla in <b>13.6 h projected</b> (RTX 4060 BF16)."),
+                    ("hatchling-42m @ 15 TF/s (proj.)", "<b>58.9k tok/s</b> → 850M Chinchilla in <b>4.0 h projected</b> (~5.0 h @ 12 TF/s MPS)."),
+                    ("hatchling 4.76M (measured)", "<b>33.9k tok/s</b> on Apple Silicon MPS FP32 → 200 steps (819K tok) in <b>24.1 s</b>."),
                 ],
             ),
             legend=[
@@ -481,31 +489,31 @@ guide = dict(
             fields=[
                 ("Micro-batch (B_micro)", 1, 8, 1, 4, "", 2),
                 ("Grad accumulation steps", 1, 64, 1, 16, "×", 64),
-                ("GPU sustained rate (TF/s)", 8, 45, 1, 18, " TF", 18),
+                ("GPU sustained rate (TF/s)", 8, 45, 1, 15, " TF", 15),
             ],
             presets=[
-                ("2× global batch at ½ VRAM (B=2, acc=64)", [2, 64, 18]),
-                ("Dragon 85M 65K batch (B=4, acc=16)", [4, 16, 18]),
-                ("Dragon 85M 131K batch (B=4, acc=32)", [4, 32, 18]),
+                ("2× global batch at ½ VRAM (B=2, acc=64)", [2, 64, 15]),
+                ("dragon-8gb default 65K batch (B=4, acc=16)", [4, 16, 15]),
+                ("dragon-8gb 131K batch (B=4, acc=32)", [4, 32, 15]),
                 ("Apple Silicon laptop (B=2, acc=32, 12 TF)", [2, 32, 12]),
             ],
-            limits="Fixes Dragon 85M (0.620 GFLOPs/tok × 1.15 checkpointing = 0.713 GFLOPs/tok), S = 1,024, and Chinchilla D = 1.691B tokens. Newton-Schulz adds under 2% time at B_glob ≥ 65K. <b>Check:</b> at B = 4, accum = 16, B_glob = 65,536 tok/step (25,807 steps, 18.6 h at 18 TF/s). Click preset 1 (B = 2, accum = 64) to double B_glob to 131,072 while halving activation VRAM.",
+            limits="Exact dragon-8gb Chinchilla projection from runs/dragon_specs.json (N=85,705,856; 20N=1.714B tok; 6N=514.2M FLOPs/tok; S=1,024; not executed). <b>Check:</b> at B=4, accum=16, 15 TF/s, B_glob=65,536 tok/step (26,156 steps, 16.3 h projected, 183 MB micro-batch activations). Click preset 1 (B=2, accum=64) to double B_glob to 131,072 while halving activation VRAM to 91 MB.",
             lab_spec=dict(
                 key="dragon_loop",
                 inputs=["B_micro", "grad_accum", "tf_s"],
                 primary_readout="tokens_per_step",
                 formulas=[
-                    "S = 1024; D_chinchilla = 1_691_243_520; eff_flops_tok = 0.6205e9 * 1.15",
+                    "S = 1024; N = 85_705_856; D_chinchilla = 20 * N; flops_tok = 6 * N",
                     "tokens_per_step = B_micro * grad_accum * S",
                     "total_steps = ceil(D_chinchilla / tokens_per_step)",
-                    "tok_per_sec = (tf_s * 1e12) / eff_flops_tok",
+                    "tok_per_sec = (tf_s * 1e12) / flops_tok",
                     "step_sec = tokens_per_step / tok_per_sec",
                     "chinchilla_hours = D_chinchilla / tok_per_sec / 3600.0",
                     "stage2_hours = 0.10 * chinchilla_hours",
-                    "act_ckpt_mb = (12 * B_micro * S * 768 * 2 + 34 * B_micro * S * 768) / 1e6",
+                    "act_ckpt_mb = (12 * B_micro * S * 640 * 2 + B_micro * S * (10 * 640 + 3 * 2752) * 2) / 1e6",
                 ],
-                check_default=dict(inputs=[4, 16, 18], readout=65536.0),
-                check_trial=dict(inputs=[2, 64, 18], readout=131072.0),
+                check_default=dict(inputs=[4, 16, 15], readout=65536.0),
+                check_trial=dict(inputs=[2, 64, 15], readout=131072.0),
             ),
         ),
         # =====================================================================
@@ -513,53 +521,77 @@ guide = dict(
         # =====================================================================
         dict(
             key="dragon_eval",
-            toc="Held-out BPB & diagnostics",
+            toc="Held-out BPB & manifests",
             kicker="Step 5 · Proving Dragon Learned",
             title="Did Dragon learn pretraining—or memorize 214 PDFs?",
-            jump_label="Test BPB invariance and spot memorization curves",
+            jump_label="Test BPB invariance and inspect committed run manifests",
             tool_title="Bits Per Byte (BPB) & Memorization-vs-Generalization Monitor",
-            aria="Training and held-out validation bits-per-byte curves across epochs showing the onset of memorization alongside a tokenizer-invariant BPB comparator",
+            aria="Unit conversion pipeline from cross-entropy nats to bits per byte alongside train versus held-out BPB curves showing memorization U-curves",
             fig_size="dual",
             primary_aid="2309.14322",
             prose=[
-                "<p>Watching training loss drop from <code>9.70</code> to <code>0.80</code> confirms your backward pass works, while leaving open whether Dragon learned general technical language or memorized 214 PDFs verbatim. Separating real generalization from memorization requires two ground rules before step 0: a <b>paper-level holdout split</b> and a <b>tokenizer-invariant metric</b>.</p>",
-                "<p>First, <b>never split random token windows inside one joined text file</b>, since papers repeat notation, headers, and citations from page 1 to page 30. Random 1,024-token slices leak each paper's wording into validation and fake a low <code>val_ce</code>. Sort all 214 arXiv IDs and quarantine <b>21 full papers</b> (~560K tokens, ~2.0 MB UTF-8) across every topic into <code>data/papers_val_21.bin</code>. Keep them out of tokenizer merges, Stage 1, and Stage 2, and pass <code>--val-data data/papers_val_21.bin</code> to <code>src/train.py</code> so every <code>--eval-every</code> check scores the same seeded windows.</p>",
-                "<p>Second, <b>convert cross-entropy nats into Bits Per Byte (BPB)</b> before comparing tokenizers or models. Comparing tokenizers by raw cross-entropy or perplexity is like comparing cars in miles per tank when one holds 10 gallons and the other holds 15. <b>BPB</b> puts every model on the same miles-per-gallon unit: bits per raw UTF-8 byte. Because a denser 3.60 B/tok vocabulary packs more text per token than a 3.25 B/tok table, it can show higher per-token loss while compressing UTF-8 better. Divide nats by <code>ln(2) ≈ 0.6931</code> for bits per token, then divide by <code>bytes / token</code>: <code>BPB = (val_ce ÷ ln 2) ÷ (Bytes ÷ Tokens)</code>. Scoring <code>2.40 nats</code> at <code>3.60 B/tok</code> equals <b>0.962 BPB</b>, beating <code>2.30 nats</code> at <code>3.25 B/tok</code> (<b>1.021 BPB</b>).</p>",
-                "<p>Track the <b>generalization gap</b> (<code>val_BPB − train_BPB</code>) as paper epochs grow. From epochs 1 to 4, train and held-out BPB fall together as Dragon picks up ML terminology and tensor notation. Between epochs 5 and 12 with no replay, held-out BPB flattens while train BPB keeps sinking. Past 12–16 paper-only epochs, held-out BPB bends upward as the weights memorize verbatim lines from the 193 train papers—the repetition trap Lee et al. measured.</p>",
-                "<p>Following Wortsman et al. and OLMo 2, log three scalars next to <code>val_ce</code> so you can triage a 3 a.m. <b>loss spike</b>: pre-clip grad norm, max logit (<code>logits.abs().max()</code>), and QK-Norm scale. A brief 0.3-nat blip that snaps back in 20 steps often comes from an ugly table or hex dump and needs no fix. Rising grad norms paired with drifting <code>logsumexp(logits)</code> point to an aggressive learning rate or disabled z-loss. Reload the last clean checkpoint (<code>--resume checkpoints/dragon85/checkpoint.pt</code>), cut <code>muon_lr</code> by 25%, and verify <code>qk_norm: true</code> with <code>z_loss_weight: 1e-4</code>.</p>",
-                "<p>A decade of public <b>compute multipliers</b> (<a href=\"#ref-2403.05812\">Epoch AI</a>: ~3×/year effective gain across 2012–2023) makes this 8 GB stack practical. The guide's 84.6M (<code>d=768</code>) and 42.6M (<code>d=512</code>) sizes match <code>open-pretrain/src/model.py</code>, while <a href=\"https://github.com/open-pretraining/open-pretrain/blob/main/scripts/dragon_train.py\"><code>scripts/dragon_train.py</code></a> ships <code>--preset dragon-8gb</code> (<b>85.71M</b>) for the 8 GB build and a 20-second <code>--preset hatchling</code> (<b>4.76M</b>) smoke test. We verified <code>scripts/dragon_train.py</code> live in a Python 3.12 virtualenv on Apple Silicon MPS (default FP32 loop; pass <code>--bf16</code> on CUDA for mixed precision) using the 214-paper <code>abstracts.txt</code> (106,052 train + 11,262 val = 117,314 2K-BPE tokens). On a 200-step 4.76M Hatchling run, Hybrid Muon drove <code>val_bpb</code> from <b>3.534 → 1.919</b> in <b>23.3s</b> (~35.1k tok/s), with a <b>40.2 MB</b> checkpoint (<b>29.6% smaller</b> than AdamW's 57.1 MB) and post-step active MPS memory of <b>76.5 MB</b> vs. AdamW's 93.4 MB (note: transient forward/backward peaks are higher, and the script now samples across forward, backward, and optimizer steps). AdamW reached <b>1.967 BPB</b> in <b>19.3s</b> (~42.4k tok/s). On the full <b>85.71M <code>dragon-8gb</code></b> chassis (<code>L=12, d=640, GQA=10/2, V=16,384, S=1,024, ckpt=True, chunkCE=256</code>), <code>val_bpb</code> fell from <b>3.444 → 3.142</b> in 2 steps, confirming tokenizer-invariant BPB across an 8× larger vocab with <b>1.09 GB</b> post-step active tensors and <b>3.26 GB</b> driver memory. Full 1.69B-token Chinchilla runs were not executed here; the full-run targets in the sidebar below are illustrative projections.</p>",
+                "<p>Watching training loss sink proves backprop works, not that Dragon generalized. Separating real learning from verbatim memorization requires two strict rules built into <code>scripts/dragon_train.py</code>: a <b>paper-level 90/10 holdout split before BPE merges</b> (193 train docs vs. 21 unseen validation docs, never random slices inside one concatenated text file) and <b>Bits Per Byte (BPB)</b>. Comparing tokenizers by raw nats is like comparing cars by miles per tank when tank sizes differ; <code>BPB = (val_ce ÷ ln 2) ÷ (Bytes ÷ Tokens)</code> normalizes every vocabulary onto bits per raw UTF-8 byte so <code>2.40 nats</code> at <code>3.60 B/tok</code> (<b>0.962 BPB</b>) beats <code>2.30 nats</code> at <code>3.25 B/tok</code> (<b>1.021 BPB</b>).</p>",
+                "<p>Instead of hand-waving what healthy, diverging, and memorizing runs look like, we ran and committed <b>three live <code>hatchling</code> (4.76M) runs</b> plus the <b><code>dragon-8gb</code> (85.71M) dry-run</b> directly from <code>scripts/dragon_train.py</code> on Apple Silicon MPS (<code>seed=42</code>, <code>corpus/abstracts.txt</code>). In the <b>healthy baseline</b> (<a href=\"../../data/dragon/hatchling_baseline.json\"><code>hatchling_baseline.json</code></a>, 200 steps, 24.1 s, 33.9k tok/s), held-out <code>val_bpb</code> drops monotonically <b>3.534 → 2.404 → 2.117 → 1.998 → 1.923</b> with zero non-finite steps, turning step-0 byte noise into coherent ML-abstract phrasing by step 200 (<i>\"We introduce ju-scale language model, and training tokens in the position... In this paper, we provide...\"</i>).</p>",
+                "<p>Now contrast the two failure manifests side by side. Pushing LR 40×/80× too high (<a href=\"../../data/dragon/hatchling_lr_explosion.json\"><code>hatchling_lr_explosion.json</code></a>, <code>muon_lr=0.8, adam_lr=0.08</code>) blows up step 10—<code>train_loss</code> jumps to <b>11.46</b> and <code>val_bpb</code> spikes <b>3.534 → 6.390</b> while samples dissolve into single-letter fragments (<i>\"s fl s f LLMat LLM d chDl2...\"</i>). Starving diversity to just 8 papers (<a href=\"../../data/dragon/hatchling_memorization.json\"><code>hatchling_memorization.json</code></a>, <code>--max-docs 8</code>, 3,475 train tokens, 120 steps ≈ 141 epochs) collapses <code>train_loss</code> from <b>7.68 → 0.13</b> while held-out <code>val_bpb</code> bends into a textbook memorization U-curve—<b>4.471 → 3.633 (step 30) → 3.769 → 3.899 → 3.991 (step 120)</b>—as outputs start parroting author rosters and bibliography fragments (<i>\"Huang, scal- key, Zhu, Ming Zhang, MT-bot Arena... Ruihang Yang...\"</i>). Inspect all synced specs and manifests: <a href=\"../../data/dragon/dragon_specs.json\"><code>dragon_specs.json</code></a> and <a href=\"../../data/dragon/dragon_8gb_dryrun.json\"><code>dragon_8gb_dryrun.json</code></a>.</p>",
+                "<p><b>Running Dragon (and open-weight models) in Ollama &amp; OpenCode:</b> <code>scripts/dragon_train.py</code> saves raw PyTorch <code>checkpoint.pt</code> weights for a base next-token predictor—not yet chat- or tool-tuned for agentic coding (see <a href=\"../post-training-and-personal-llms/\">Post-training &amp; Personal LLMs</a> for the SFT and RLVR stages needed before a model can act as a coding agent). To serve your own pretrained checkpoint in <b>Ollama</b>, export to Hugging Face Safetensors (Llama-compatible config/weights), convert to GGUF via <a href=\"https://github.com/ggml-org/llama.cpp\"><code>llama.cpp</code></a> (<code>convert_hf_to_gguf.py</code>), write a <code>Modelfile</code> (<code>FROM ./dragon-85m.gguf</code>), and run <code>ollama create dragon-85m -f Modelfile &amp;&amp; ollama run dragon-85m</code> (<a href=\"https://github.com/ollama/ollama/blob/main/docs/import.md\">Ollama import guide ↗</a>). To wire local Ollama models—either your own post-trained weights or an open-weight coding model—into <b>OpenCode</b>, serve with <code>OLLAMA_CONTEXT_LENGTH=32768 ollama serve</code> (or <code>ollama launch opencode</code>) and point <code>~/.config/opencode/opencode.json</code> at <code>http://localhost:11434/v1</code> (<a href=\"https://opencode.ai/docs/providers/\">OpenCode providers docs ↗</a>; full copy-paste snippet below).</p>",
+            ],
+            context=[
+                "<p>Following <a href=\"#ref-2309.14322\">Wortsman et al.</a> and <a href=\"#ref-2501.00656\">OLMo 2</a>, pair held-out <code>val_bpb</code> with pre-clip grad norm and sample generation at every <code>--eval-every</code> checkpoint. A single-step blip that recovers within 20 steps is usually an ugly table or hex block; sustained divergence like <code>hatchling_lr_explosion.json</code> calls for resuming the last clean checkpoint (<code>--resume</code>) at 0.5–0.75× learning rate and checking <code>qk_norm</code> and gradient clipping (<code>1.0</code>). Memorization U-curves like <code>hatchling_memorization.json</code> mirror the repetition penalty <a href=\"#ref-2107.06499\">Lee et al.</a> documented—fix them with more unique Stage-1 data, not more epochs.</p>",
+                "<p>A decade of public algorithmic progress (<a href=\"#ref-2403.05812\">Epoch AI</a>: ~3×/year effective compute multiplier across 2012–2023) is what makes an 85.7M GQA + SwiGLU + QK-Norm + Hybrid Muon + WSD stack viable on a single 8 GB card. Full 1.71B-token Chinchilla runs were not executed for this guide; every full-scale <code>dragon-8gb</code> duration and end-of-Stage-2 BPB range is explicitly labeled as a projection alongside our measured Hatchling manifests.</p>",
             ],
             formula="BPB = (val_ce ÷ ln 2) ÷ (UTF-8 Bytes ÷ Tokens)   &nbsp;·&nbsp;   Untrained ceiling = log₂(V) ÷ (Bytes/tok)",
             aside=(
-                "Diagnostic checklist: illustrative loss curves to watch for",
+                "Reproduce all 4 committed manifests + Ollama GGUF import & OpenCode config",
                 [
-                    "<b>1. Healthy WSD Dragon (Stage 1 → Stage 2, illustrative pattern):</b> <code>val_ce</code> on the 21 held-out papers drops steadily through Stage 1; during a well-tuned 10% WSD cooldown at 3.27 epochs on the 193 train papers, held-out BPB typically steps down another <b>~0.10–0.22 BPB</b> while prompts like <i>\"Under the Chinchilla scaling law, doubling model parameters at fixed compute\"</i> produce coherent domain text.",
-                    "<b>2. Papers-only memorizer (no Stage 1, 30+ epochs, illustrative pattern):</b> <code>train_BPB</code> sinks toward <code>&lt;0.30</code> while <code>val_BPB</code> on the 21 unseen papers stalls and bends upward. Prompts from the 193 train papers autocomplete verbatim, while prompts from the 21 val papers dissolve into citation noise.",
-                    "<b>3. Attention or logit spike:</b> Grad norm jumps past <code>10×</code> median and stays high, pushing <code>val_ce</code> toward <code>ln(V) ≈ 9.70</code> or <code>NaN</code>. Verify <code>qk_norm=True</code>, <code>z_loss_weight=1e-4</code>, <code>clip_grad_norm_(1.0)</code>, and FP32 AdamW <code>eps=1e-8</code>.",
-                    "<b>4. Run it yourself in a clean virtualenv (PyTorch MPS &amp; CUDA).</b> Flags include <code>--corpus</code>, <code>--preset</code>, <code>--optimizer</code>, <code>--steps</code>, <code>--batch-size</code>, <code>--grad-accum</code>, <code>--seq-len</code>, <code>--seed</code>, <code>--out-dir</code>, <code>--prompt</code>, <code>--dry-run</code>, and <code>--metrics-out</code>.<pre><code>uv venv dragon-venv &amp;&amp; uv pip install --python dragon-venv/bin/python torch numpy\n"
-                    "dragon-venv/bin/python scripts/dragon_train.py --corpus corpus/abstracts.txt --preset hatchling --optimizer muon --steps 200\n"
-                    "dragon-venv/bin/python scripts/dragon_train.py --corpus corpus/abstracts.txt --preset dragon-8gb --dry-run</code></pre>",
-                    "<b>5. Using open-weight models in OpenCode (and why Dragon 85M stops at pretraining).</b> An 85M base model trained from scratch predicts next tokens; it has no instruction tuning, tool-calling grammar, or 32K repo context, so it will not replace a coding agent. Once you want to run a post-trained open-weight coding model (such as Qwen3, DeepSeek, GLM-4.5, or Llama 3) locally inside <b>OpenCode</b>, serve it over an OpenAI-compatible endpoint with <b>Ollama</b> (<code>OLLAMA_CONTEXT_LENGTH=32768 ollama serve</code>, or <code>ollama launch opencode</code>) or <b>vLLM</b>, and point <code>~/.config/opencode/opencode.json</code> at it:<pre><code>{\n"
+                    "<b>1. Run all four committed experiments verbatim</b> in a clean Python virtualenv with only <code>torch</code> and <code>numpy</code>:",
+                    "<pre><code>uv venv dragon-venv &amp;&amp; uv pip install --python dragon-venv/bin/python torch numpy\n\n"
+                    "# 1. Canonical dragon-8gb VRAM envelope dry-run (2.09 GB BF16 / 2.27 GB FP32)\n"
+                    "dragon-venv/bin/python scripts/dragon_train.py --preset dragon-8gb --corpus corpus/abstracts.txt \\\n"
+                    "  --dry-run --manifest-out runs/dragon_8gb_dryrun.json\n\n"
+                    "# 2. Measured Hatchling baseline (200 steps, 24.1 s, val_bpb 3.534 -&gt; 1.923)\n"
+                    "dragon-venv/bin/python scripts/dragon_train.py --preset hatchling --corpus corpus/abstracts.txt \\\n"
+                    "  --steps 200 --eval-every 50 --optimizer muon --seed 42 --manifest-out runs/hatchling_baseline.json\n\n"
+                    "# 3. Measured high-LR explosion (step 10 spike to val_bpb 6.390)\n"
+                    "dragon-venv/bin/python scripts/dragon_train.py --preset hatchling --corpus corpus/abstracts.txt \\\n"
+                    "  --steps 40 --eval-every 10 --optimizer muon --muon-lr 0.8 --adam-lr 0.08 --seed 42 \\\n"
+                    "  --manifest-out runs/hatchling_lr_explosion.json\n\n"
+                    "# 4. Measured 8-doc memorization U-curve (train_loss 7.68 -&gt; 0.13; val_bpb 4.471 -&gt; 3.633 -&gt; 3.991)\n"
+                    "dragon-venv/bin/python scripts/dragon_train.py --preset hatchling --corpus corpus/abstracts.txt \\\n"
+                    "  --max-docs 8 --steps 120 --eval-every 30 --optimizer muon --seed 42 \\\n"
+                    "  --manifest-out runs/hatchling_memorization.json</code></pre>",
+                    "<b>2. Import a custom Dragon checkpoint into Ollama (Safetensors → GGUF → Modelfile):</b> after exporting your PyTorch <code>checkpoint.pt</code> into a Hugging Face Llama-compatible Safetensors directory (<code>config.json</code> + <code>model.safetensors</code> + <code>tokenizer.json</code>), convert to GGUF with <a href=\"https://github.com/ggml-org/llama.cpp\"><code>llama.cpp</code></a> and register it with Ollama (<a href=\"https://github.com/ollama/ollama/blob/main/docs/import.md\">docs/import.md ↗</a>):",
+                    "<pre><code># Convert HF Safetensors directory to GGUF\n"
+                    "python3 llama.cpp/convert_hf_to_gguf.py ./dragon-85m-hf --outfile ./dragon-85m.gguf --outtype bf16\n\n"
+                    "# Create Modelfile and import into Ollama\n"
+                    "printf 'FROM ./dragon-85m.gguf\\n' &gt; Modelfile\n"
+                    "ollama create dragon-85m -f Modelfile\n"
+                    "ollama run dragon-85m \"We introduce \"</code></pre>",
+                    "<b>3. Wire local Ollama into OpenCode:</b> remember that an 85.7M base checkpoint only completes raw text—for tool calling and repo editing in OpenCode, finish <a href=\"../post-training-and-personal-llms/\">SFT/RLVR post-training</a> or serve a post-trained open-weight coding model (e.g., <code>qwen3:8b</code>) with a 32K context window via <code>OLLAMA_CONTEXT_LENGTH=32768 ollama serve</code> (or <code>ollama launch opencode</code>) and save <code>~/.config/opencode/opencode.json</code> (<a href=\"https://opencode.ai/docs/providers/\">OpenCode providers docs ↗</a>):",
+                    "<pre><code>{\n"
                     "  \"$schema\": \"https://opencode.ai/config.json\",\n"
                     "  \"provider\": {\n"
                     "    \"local\": {\n"
                     "      \"npm\": \"@ai-sdk/openai-compatible\",\n"
                     "      \"name\": \"Ollama (local)\",\n"
                     "      \"options\": { \"baseURL\": \"http://localhost:11434/v1\", \"apiKey\": \"ollama\" },\n"
-                    "      \"models\": { \"qwen3:8b\": { \"name\": \"Qwen3 8B Local\" } }\n"
+                    "      \"models\": {\n"
+                    "        \"qwen3:8b\": { \"name\": \"Qwen3 8B Local\" },\n"
+                    "        \"dragon-85m\": { \"name\": \"Dragon 85M (base completion)\" }\n"
+                    "      }\n"
                     "    }\n"
                     "  },\n"
                     "  \"model\": \"local/qwen3:8b\"\n"
-                    "}</code></pre>Raise <code>OLLAMA_CONTEXT_LENGTH</code> to at least <code>16384</code>–<code>32768</code> so OpenCode can hold repository files and tool traces without truncating at Ollama's 4K default.",
+                    "}</code></pre>",
                 ],
             ),
             sidebar=(
-                "Illustrative held-out 21-paper BPB projections (~2.0 MB UTF-8; not measured full runs)",
+                "Measured committed Hatchling manifests vs. projected dragon-8gb full run",
                 [
-                    ("Step 0 (analytical uniform init, V=16k)", "<code>val_ce ≈ ln(16,384) = 9.70 nats</code> → <b>3.89 BPB</b> at 3.60 B/tok (exact mathematical baseline)."),
-                    ("Hatchling 42M (20.7M smoke, projected)", "<code>val_ce ~4.3 nats</code> → <b>~1.72 BPB</b> (illustrative sanity-check range; not measured at 42M)."),
-                    ("Dragon 85M (end Stage 1, projected)", "<code>val_ce ~2.7 nats</code> → <b>~1.07 BPB</b> (illustrative 1.52B-token target before paper cooldown)."),
-                    ("Dragon 85M (post WSD Stage 2, projected)", "<code>val_ce ~2.25–2.40 nats</code> → <b>~0.90–0.96 BPB</b> (illustrative full-run projection; measured runs in this repo are the 200-step Hatchling and 2-step dragon-8gb checks above)."),
+                    ("hatchling_baseline.json (measured)", "4.76M Muon, 200 steps in <b>24.1 s</b>: <code>val_bpb</code> <b>3.534 → 1.923</b>, <code>train_loss</code> 7.67 → 3.51 (40.2 MB ckpt)."),
+                    ("hatchling_lr_explosion.json (measured)", "4.76M Muon @ <code>0.8/0.08</code> LR: step-10 spike <code>val_bpb</code> <b>3.534 → 6.390</b>, <code>train_loss</code> 11.46."),
+                    ("hatchling_memorization.json (measured)", "4.76M on 8 docs (120 steps): <code>train_loss</code> <b>7.68 → 0.13</b> while <code>val_bpb</code> U-curves <b>4.471 → 3.633 → 3.991</b>."),
+                    ("dragon_8gb_dryrun.json (verified)", "85.71M <code>dragon-8gb</code>: <b>2.09 GB BF16</b> / <b>2.27 GB FP32</b> (<code>fits_8gb_bf16: true</code>)."),
+                    ("dragon-8gb 1.71B full run (projected)", "Not executed: analytical step-0 ceiling <b>3.89 BPB</b> (<code>ln 16,384 / (ln 2 · 3.60)</code>); illustrative Stage-2 target <b>~0.90–1.05 BPB</b>."),
                 ],
             ),
             legend=[
@@ -575,11 +607,11 @@ guide = dict(
             ],
             presets=[
                 ("Lower CE trap (2.30 nat, 3.25 B/t, 24 ep)", [2.30, 3.25, 24]),
-                ("Dragon 85M WSD sweet spot (4 ep)", [2.40, 3.60, 4]),
+                ("Dragon WSD sweet spot (4 ep)", [2.40, 3.60, 4]),
                 ("Strong Dragon (2.10 nat, 3.60 B/t)", [2.10, 3.60, 4]),
                 ("Early checkpoint (4.20 nat, 1 ep)", [4.20, 3.60, 1]),
             ],
-            limits="BPB conversion (val_ce / ln 2) / (bytes/tok) is exact for any byte-complete tokenizer on the same UTF-8 text. Curves illustrate train/val split behavior on a ~5.17M-token train set with and without Stage-1 replay. <b>Check:</b> at 2.40 nats and 3.60 B/tok, BPB is 0.962 bits/byte. Click 'Lower CE trap' (2.30 nats, 3.25 B/tok) to see BPB worsen to 1.021 despite lower raw cross-entropy.",
+            limits="BPB conversion (val_ce / ln 2) / (bytes/tok) is exact for any byte-complete tokenizer on the same UTF-8 text. The curves below illustrate train/val dynamics (compare against the measured U-curve in hatchling_memorization.json). <b>Check:</b> at 2.40 nats and 3.60 B/tok, BPB is 0.962 bits/byte. Click 'Lower CE trap' (2.30 nats, 3.25 B/tok) to see BPB worsen to 1.021 despite lower raw cross-entropy.",
             lab_spec=dict(
                 key="dragon_eval",
                 inputs=["ce_nats", "bpt", "epochs"],
@@ -588,7 +620,6 @@ guide = dict(
                     "bpb = (ce_nats / Math.LN2) / bpt",
                     "bits_per_token = ce_nats / Math.LN2",
                     "perplexity = Math.exp(ce_nats)",
-                    # Qualitative curve functions over e in [1..40] for the SVG plot:
                     "train_bpb(e) = 0.22 + 1.25 * Math.pow(e, -0.48)",
                     "val_bpb_wsd(e) = 0.88 + 0.65 * Math.pow(e, -0.55) + 0.0025 * Math.max(0, e - 8)",
                     "val_bpb_papers_only(e) = 1.08 + 0.55 * Math.pow(e, -0.45) + 0.018 * Math.pow(Math.max(0, e - 5), 1.15)",
@@ -598,19 +629,19 @@ guide = dict(
             ),
         ),
     ],
-    takeaway="Fitting Dragon inside 8.0 GB comes down to budgeting every tensor pool against the hardware limit. Pair a tied 16,384-entry uint16 vocabulary with Hybrid Muon on the 2D hidden matrices, then apply selective checkpointing and chunked cross-entropy logits to hold peak VRAM near 2.0–3.2 GB. Accumulate micro-batches into a 131K-token global step and run Stage 1 on open text before a 3.27-epoch WSD cooldown on the 193 training papers. Score every checkpoint in bits per byte on the 21 unseen papers.",
+    takeaway="Fitting Dragon (85.71M) inside 8.0 GB comes down to accounting for every tensor pool inside one reproducible trainer (scripts/dragon_train.py). Pair a tied 16,384-entry uint16 vocabulary (12.2% of weights) with Hybrid Muon on the 75.20M 2D hidden matrices, block checkpointing, and checkpointed 256-token chunked cross-entropy to hold peak VRAM at 2.09 GB BF16 (2.27 GB FP32) with 0.80 GB runtime overhead budgeted up front. Accumulate micro-batches into a 65K–131K global step, pretrain Stage 1 on open text before a ~3.3-epoch WSD cooldown on the 193 training papers, and verify learning—not memorization—with held-out Bits Per Byte manifests.",
     quiz=[
         (
-            "All 214 full papers total ~5.73M tokens. How many full passes would an 85M Dragon need to hit Chinchilla's 20×N (1.69B tokens) using ONLY those 214 papers?",
-            ["~4 passes", "~30 passes", "~295 passes"],
+            "All 214 full papers total ~5.73M tokens. Roughly how many full passes would canonical dragon-8gb (85.71M) need to hit Chinchilla's 20×N (1.71B tokens) using ONLY those 214 papers?",
+            ["~4 passes", "~30 passes", "~299 passes"],
             2,
-            "1,691M ÷ 5.73M ≈ 295 passes—about 74× past Muennighoff's 4-epoch knee. That is why Dragon trains on an open Stage-1 corpus and saves the 193 train papers for a 3.27-epoch WSD cooldown.",
+            "1,714M ÷ 5.73M ≈ 299 passes—about 75× past Muennighoff's 4-epoch knee. That is why Dragon pretrains Stage 1 on an open corpus and saves the 193 train papers for a ~3.3-epoch WSD cooldown.",
         ),
         (
-            "You drop B_micro from 4 to 2 to save activation VRAM, while raising grad_accum from 32 to 64 (S = 1,024). What happens to the global batch size per optimizer step?",
+            "You drop B_micro from 4 to 2 to halve activation VRAM, while raising grad_accum from 32 to 64 (S = 1,024). What happens to the global batch size per optimizer step?",
             ["It halves to 65,536 tokens", "It stays identical at 131,072 tokens", "It doubles to 262,144 tokens"],
             1,
-            "B_glob = B_micro × grad_accum × S = 2 × 64 × 1,024 = 131,072 tokens—identical to 4 × 32 × 1,024 while cutting micro-batch activation memory in half.",
+            "B_glob = B_micro × grad_accum × S = 2 × 64 × 1,024 = 131,072 tokens—identical to 4 × 32 × 1,024 while cutting micro-batch activations from 183 MB to 91 MB.",
         ),
         (
             "Tokenizer A (3.60 B/tok) scores 2.40 nats on the 21 held-out papers. Tokenizer B (3.25 B/tok) scores 2.30 nats on those same papers. Which model predicts them better?",
@@ -622,55 +653,55 @@ guide = dict(
     timeline=[
         ("2015–19", "BPE & AdamW Foundations (1508.07909, 1711.05101)", "Subword BPE made compact vocabularies practical. Decoupled weight decay (AdamW) became the standard 16 B/param workhorse."),
         ("2022", "Chinchilla, FlashAttention & Selective Checkpointing (2203.15556, 2205.14135, 2205.05198)", "Three papers reshaped small-GPU training in one year: 20×N token scaling, O(S) IO-aware exact attention, and surgical activation recompute."),
-        ("2023", "Data-Constrained Scaling & High-Density Textbooks (2305.16264, 2306.11644, 2309.14322)", "Muennighoff measured the 4-epoch wall. Phi textbooks showed data quality beats raw size. Wortsman mapped QK-Norm and z-loss stability rules."),
-        ("2024", "WSD, Open Corpora, Vocab Scaling & Liger Kernels (2404.06395, 2406.17557, 2407.13623, 2410.10989)", "MiniCPM and Hägele spread WSD annealing. FineWeb-Edu and Dolma opened base data. Tao proved small models want small vocabs, and Liger Kernel chunked CE."),
+        ("2023", "Data-Constrained Scaling & High-Density Textbooks (2305.16264, 2306.11644, 2309.14322)", "Muennighoff measured the 4-epoch wall. Phi textbooks showed data quality beats raw size. Wortsman mapped QK-Norm and logit stability rules."),
+        ("2024", "WSD, Open Corpora, Vocab Scaling & Liger Kernels (2404.06395, 2406.17557, 2407.13623, 2410.10989)", "MiniCPM and Hägele spread WSD annealing. FineWeb-Edu and Dolma opened base data. Tao proved small models want small vocabs, and Liger Kernel popularized chunked CE."),
         ("2025", "Muon Hybrid & Data-Centric Small Models (2502.16982, 2505.02222, 2502.02737, 2501.00656)", "Moonlight and Essential AI scaled Hybrid Muon (12 B/p on 2D matrices). SmolLM2 and OLMo 2 showed staged curricula lift sub-2B models."),
-        ("2026", "Single-Card 8 GB Modern Recipes (open-pretrain)", "RMSNorm, RoPE, GQA, QK-Norm, SwiGLU, Flash SDPA, 16K uint16 BPE, Hybrid Muon, chunked CE, and WSD fit a full 85M stack under 3.2 GB VRAM."),
+        ("2026", "Single-Card 8 GB Modern Recipes (scripts/dragon_train.py)", "RMSNorm, RoPE, GQA, QK-Norm, SwiGLU, Flash SDPA, 16K uint16 BPE, Hybrid Muon, block ckpt, 256-tok chunked CE, and WSD fit an 85.71M stack in 2.09 GB BF16."),
     ],
     open_questions=[
         ("What clean synthetic recipe can expand 214 papers without model collapse?", "Rewriting proofs, equations, and Q&A from the 214 papers can grow 5.73M tokens by 5–10×. Unchecked synthetic loops still risk flattening rare notation and spreading math bugs."),
         ("Does Muon's ~1.5–2× step edge over AdamW hold during Stage-2 annealing?", "Muon's orthogonal updates shine on the stable plateau. Momentum resets and LR coupling during short domain cooldowns remain open at sub-150M scale."),
-        ("Should an 85M Dragon spend compute on Multi-Token Prediction (MTP) or next-token loss?", "DeepSeek-V3 proved MTP works at 671B scale. At 85M weights, an extra head fights for scarce hidden width—making BPB tests on 8 GB GPUs a sharp weekend project."),
-        ("How small can a domain model shrink before broad Stage-1 data stops helping?", "Below 30M weights, tight capacity forces a harder trade between broad fluency and sharp ML focus. Mapping the Pareto curve from 15M to 124M stays open."),
+        ("Should an 85.7M Dragon spend compute on Multi-Token Prediction (MTP) or next-token loss?", "DeepSeek-V3 proved MTP works at 671B scale. At 85.7M weights, an extra head fights for scarce hidden width—making BPB tests on 8 GB GPUs a sharp weekend project."),
+        ("How small can a domain model shrink before broad Stage-1 data stops helping?", "Below 30M weights, tight capacity forces a harder trade between broad fluency and sharp ML focus. Mapping the Pareto curve from 4.76M Hatchling to 124M Elder stays open."),
     ],
     debates=[
         dict(
             title="Should a small domain LLM train on pure domain text, or pretrain broadly and anneal?",
             claim_a=(
                 "Pure Domain / Textbook-First",
-                "Inspired by Textbooks Are All You Need (2306.11644), this camp argues an 85M model cannot spare weights on web chatter. Spend every weight on clean technical prose, math, and code.",
+                "Inspired by Textbooks Are All You Need (2306.11644), this camp argues an 85.7M model cannot spare weights on web chatter. Spend every weight on clean technical prose, math, and code.",
             ),
             claim_b=(
                 "Broad Open Stage 1 + WSD Domain Annealing",
-                "Citing Muennighoff et al. (2305.16264), MiniCPM (2404.06395), and Ibrahim et al. (2403.08763), this camp notes 214 papers hold just 5.73M tokens. Pure paper training forces 295 epochs and memorization without a 1B+ base like FineWeb-Edu (2406.17557).",
+                "Citing Muennighoff et al. (2305.16264), MiniCPM (2404.06395), and Ibrahim et al. (2403.08763), this camp notes 214 papers hold just 5.73M tokens. Pure paper training forces ~299 epochs and memorization—as demonstrated live in hatchling_memorization.json—without a 1B+ base like FineWeb-Edu (2406.17557).",
             ),
-            verdict="At 5.73M paper tokens, pure domain training loses on held-out BPB. Broad Stage-1 text (FineWeb-Edu or Dolma) plus a 3–4 epoch WSD cooldown wins.",
+            verdict="At 5.73M paper tokens, pure domain training loses on held-out BPB. Broad Stage-1 text (FineWeb-Edu or Dolma) plus a ~3.3-epoch WSD cooldown wins.",
             aids=["2306.11644", "2305.16264", "2404.06395", "2406.17557"],
         ),
         dict(
             title="On an 8 GB GPU, shrink the vocab to 16K or keep a standard 50K–128K tokenizer?",
             claim_a=(
                 "Lean 8K–16K Domain-Matched uint16 BPE",
-                "Tao et al. (2407.13623) and Dagan et al. (2402.01035) show small models get better loss per FLOP from small vocabs. At 85M scale, V = 16,384 keeps embeddings under 15%, stays uint16, and cuts logit VRAM 3–8×.",
+                "Tao et al. (2407.13623) and Dagan et al. (2402.01035) show small models get better loss per FLOP from small vocabs. On dragon-8gb (d=640), V = 16,384 keeps embeddings at 12.2%, stays uint16, and cuts unchunked logit VRAM 3–8×.",
             ),
             claim_b=(
                 "Standard 50K–128K Shared Tokenizer",
                 "Reusing GPT-2 50K or Llama 3 128K keeps eval pipelines uniform. It also allows logit distillation from larger teachers and tighter compression on code or non-English text.",
             ),
-            verdict="Unless you distill logits from a fixed teacher, a 16,384 uint16 domain BPE wins on 8 GB cards. If you keep V ≥ 50K, chunked CE (2410.10989) is mandatory.",
+            verdict="Unless you distill logits from a fixed teacher, a 16,384 uint16 domain BPE wins on 8 GB cards. If you keep V ≥ 50K, checkpointed chunked CE (2410.10989) is mandatory.",
             aids=["2407.13623", "2402.01035", "2410.10989"],
         ),
         dict(
             title="Is Hybrid Muon worth the extra code over AdamW at 42M–124M scale?",
             claim_a=(
                 "Hybrid Muon (2D Hidden) + AdamW (Emb/Norms)",
-                "Moonlight (2502.16982) and Essential AI (2505.02222) show Muon drops second moments on 85% of Dragon's weights, saving 288 MB. It widens critical batch size and hits target loss in fewer tokens with tiny Newton-Schulz cost.",
+                "Moonlight (2502.16982) and Essential AI (2505.02222) show Muon drops second moments on 87.7% of dragon-8gb's weights, saving 301 MB. It widens critical batch size and hits target loss in fewer tokens with minimal Newton-Schulz overhead.",
             ),
             claim_b=(
                 "Pure AdamW + Standard Cosine/WSD",
                 "AdamW (1711.05101) has ten years of tuning rules and one LR instead of two. Native fused CUDA kernels also narrow wall-clock gaps at small micro-batches.",
             ),
-            verdict="With open-pretrain's tuned builder (muon_lr = 0.02, adam_lr = 6e-4, scale 0.2·√max(m,n)), Muon earns its VRAM and loss edge. Keep AdamW as your clean A/B baseline.",
+            verdict="With scripts/dragon_train.py's tuned split (muon_lr = 0.02, adam_lr = 6e-4, scale 0.2·√max(m,n)), Muon earns its 301 MB and loss edge. Keep --optimizer adamw as your clean A/B baseline.",
             aids=["2502.16982", "2505.02222", "1711.05101"],
         ),
     ],
@@ -700,10 +731,11 @@ guide = dict(
         "2107.06499",
     ],
     verified_date="2026-12-23",
-    check="Verified 214-paper CC0 abstract counts, scaled 214-paper full-text totals, and OpenLLM parameter counts (42.61M, 84.56M, 123.88M, 254.45M). Checked 8.0 GB VRAM math, attention-inclusive 18.6h Chinchilla throughput in both hero simulator and dragon_loop lab, Muennighoff saturation, BPB invariance, checkpointed chunked CE, two-stage --stop-at / --allow-data-change resume, short live MPS smoke runs (200-step Hatchling and 2-step dragon-8gb), and all 23 arXiv IDs against papers.json. Full 1.69B-token validation scores are labeled as illustrative projections.",
+    check="Unified 100% with scripts/dragon_train.py and runs/dragon_specs.json across all 5 presets (4.76M hatchling, 42.48M hatchling-42m, 85.71M dragon-8gb, 123.88M elder-124m, 254.45M trap-250m) and 0.80 GB runtime overhead. Verified modeled VRAM (2.09 GB BF16 / 2.27 GB FP32 canonical dragon-8gb; 9.00 GB elder-124m AdamW OOM), projected 16.3 h Chinchilla @ 15 TF/s (clearly labeled projected/not executed), 4 committed JSON manifests (dragon_8gb_dryrun, hatchling_baseline, hatchling_lr_explosion, hatchling_memorization), and all 23 arXiv IDs against papers.json.",
     revisions=[
+        ("2026-12-23", "Unified every preset, VRAM slab, formula, CLI command, and diagnostic manifest around one canonical trainer (scripts/dragon_train.py) and runs/dragon_specs.json: updated title to 'How to Pretrain Your Dragon (an LLM)', added 3-tuple evidence badges on index facts, switched to exact dragon-8gb numbers (85.71M, 2.09 GB BF16 / 2.27 GB FP32, 0.80 GB overhead, 16.3 h projected @ 15 TF/s), added a pre-reveal prediction check on Part 3 and progressive-disclosure context drawers across all 5 parts, and linked the 4 real committed run manifests in Part 5."),
         ("2026-12-23", "Upgraded under /guides/how-to-pretrain-your-dragon/ with an architecture pipeline diagram in the hero blueprint plus dual-panel conceptual visuals for gradient accumulation and Bits-Per-Byte unit conversion."),
-        ("2026-12-23", "Verification corrections: added --stop-at 11610 and --allow-data-change to the Stage-2 WSD resume recipe; wrapped the Part 3 chunked cross-entropy example in torch.utils.checkpoint so it holds the 67 MB peak; included attention FLOPs (12·L·d·S) in the Dragon hero simulator so its 18.6h estimate matches the guide; labeled full-run held-out validation BPB figures as illustrative projections; and clarified FP32 vs. BF16 VRAM accounting and MPS memory sampling in scripts/dragon_train.py."),
+        ("2026-12-23", "Verification corrections: added --stop-at and corpus-change flags to the Stage-2 WSD resume recipe; wrapped chunked cross-entropy in torch.utils.checkpoint; labeled full-run held-out validation BPB figures as projections; and clarified FP32 vs. BF16 VRAM accounting and MPS memory sampling in scripts/dragon_train.py."),
         ("2026-12-23", "Updated all corpus counts, splits, quiz numbers, dragon_corpus lab presets, and live MPS benchmarks to the 214-paper catalog across 23 verified citations, and tightened prose for readability."),
     ],
 )

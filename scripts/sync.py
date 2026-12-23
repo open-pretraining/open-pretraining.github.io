@@ -33,4 +33,11 @@ for name in ("abstracts.txt", "abstracts.jsonl"):
     shutil.copyfile(library / "corpus" / name, root / name)
 shutil.copyfile(library / "assets" / "open-pretrain.svg", root / "assets" / "mark.svg")
 
+runs_dir = library / "runs"
+if runs_dir.is_dir():
+    dragon_data = root / "data" / "dragon"
+    dragon_data.mkdir(parents=True, exist_ok=True)
+    for json_path in sorted(runs_dir.glob("*.json")):
+        shutil.copyfile(json_path, dragon_data / json_path.name)
+
 subprocess.run([sys.executable, str(root / "scripts/build_series.py")], check=True)

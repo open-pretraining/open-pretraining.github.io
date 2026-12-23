@@ -64,13 +64,35 @@ def fmt_date(iso):
 
 
 asides = {
-    "pretraining": "Anthropic’s announced pretraining limits cover every model size. Our smallest example is taking the compliment.",
+    "pretraining": "We doubled the parameter count and halved the training data. The spreadsheet remains optimistic.",
     "optimizers": "Adam has two moments. We’ve given it a third to consider the implications of being on Anthropic’s list.",
     "tokenizers": "We split “pretraining” into smaller pieces. Each has requested a separate policy review.",
-    "attention-and-kernels": "Most kernel work got a pass in Anthropic’s announcement. The attention heads are trying to look like kernels.",
+    "attention-and-kernels": "The model fit comfortably in 8 GB. Then we asked it to learn.",
     "post-training-and-personal-llms": "Anthropic left most reinforcement learning off the list. We’re trying to work out which behavior that rewards.",
-    "how-to-pretrain-your-dragon": "An 8 GB consumer GPU is apparently enough to train a small Dragon—and apparently also enough to require a policy fallback.",
+    "personalization": "Your model learned your writing style. It now opens every note with “Quick question” and four paragraphs.",
+    "how-to-pretrain-your-dragon": "At epoch 47, Hatchling could reproduce the entire bibliography. We briefly considered tenure.",
 }
+policy_asides = {"optimizers", "tokenizers", "post-training-and-personal-llms"}
+
+
+def render_margin_note(slug):
+    text = e(asides.get(slug, ""))
+    if not text:
+        return ""
+    if slug in policy_asides:
+        return f'<p class="margin-note">{text} <a href="../../manifesto/#policy">Read the open-research context ↗</a></p>'
+    if slug == "how-to-pretrain-your-dragon":
+        return f'<p class="margin-note">{text} <a href="#sources">Check the primary sources ↓</a></p>'
+    return f'<p class="margin-note">{text} <a href="../how-to-pretrain-your-dragon/">See how it lands in 8 GB →</a></p>'
+
+
+def render_index_fact(fact):
+    if len(fact) == 3:
+        val, lbl, ev = fact
+        badge = f' <span class="ev-badge ev-{e(ev)}">{e(ev)}</span>' if ev else ""
+        return f"<div><dd>{e(val)}{badge}</dd><dt>{e(lbl)}</dt></div>"
+    val, lbl = fact
+    return f"<div><dd>{e(val)}</dd><dt>{e(lbl)}</dt></div>"
 
 
 def shell(title, desc, body, slug=""):
@@ -84,7 +106,7 @@ def shell(title, desc, body, slug=""):
         else "https://openpretrain.ai/assets/og-series.png"
     )
     og_alt = (
-        "How to Pretrain Your Dragon (LLM) — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch."
+        f"How to Pretrain Your Dragon (an LLM) — {len(papers)} metadata-checked papers, one 8.0 GB consumer GPU, and a terminal receipt showing an editorial review flagged as [frontier_llm]."
         if slug == "how-to-pretrain-your-dragon"
         else f"{title} — Open Pretraining interactive field guides."
     )
@@ -114,8 +136,9 @@ def shell(title, desc, body, slug=""):
 <link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">
 <script defer src="{relative}lab.js"></script></head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="34" height="34">Open Pretraining</a>
-<div class="trail"><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}#papers">Papers</a><a href="{prefix}manifesto/#debate">Debate</a><a href="{relative}#verification">Methods</a></div></div></header>
+<header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
+<div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}manifesto/">Manifesto</a><a href="{prefix}#contribute">Contribute</a></div>
+<a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
 <a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
@@ -288,6 +311,31 @@ def render_part(idx, part, alt):
     key = part["key"]
     band_cls = "band alt" if alt else "band"
     body_html = "\n".join(part["prose"])
+
+    predict_block = ""
+    if part.get("predict"):
+        pred = part["predict"]
+        if isinstance(pred, dict):
+            p_prompt = pred.get("prompt") or pred.get("question", "")
+            p_opts = pred.get("options") or pred.get("choices") or []
+            p_ans = int(pred.get("answer", pred.get("correct", 0)))
+            p_rev = pred.get("reveal") or pred.get("why", "")
+        else:
+            p_prompt, p_opts, p_ans, p_rev = pred
+            p_ans = int(p_ans)
+        p_btns = "".join(
+            f'<button type="button" data-p-idx="{o_idx}" aria-pressed="false">{e(opt)}</button>'
+            for o_idx, opt in enumerate(p_opts)
+        )
+        predict_block = (
+            f'\n    <div class="predict-box" data-predict="{e(key)}" data-answer="{p_ans}" data-reveal="{e(p_rev)}">'
+            f'<p class="predict-k">Predict before you check</p>'
+            f'<p class="predict-q">{e(p_prompt)}</p>'
+            f'<div class="predict-opts">{p_btns}</div>'
+            f'<p class="predict-reveal" role="status"></p>'
+            f"</div>"
+        )
+
     aside_block = ""
     if part.get("aside"):
         a_title, a_paras = part["aside"]
@@ -296,6 +344,24 @@ def render_part(idx, part, alt):
             + "".join(f"<p>{p}</p>" for p in a_paras)
             + "</details>"
         )
+
+    context_block = ""
+    if part.get("context"):
+        ctx_items = part["context"]
+        if isinstance(ctx_items, str):
+            ctx_html = ctx_items if ctx_items.lstrip().startswith("<") else f"<p>{ctx_items}</p>"
+        else:
+            ctx_html = "".join(
+                p if p.lstrip().startswith("<") else f"<p>{p}</p>"
+                for p in ctx_items
+            )
+        context_block = (
+            f'\n    <details class="evidence-drawer">'
+            f"<summary>Evidence &amp; research context</summary>"
+            f"{ctx_html}"
+            f"</details>"
+        )
+
     sidebar_block = ""
     if part.get("sidebar"):
         sb_k, rows = part["sidebar"]
@@ -345,8 +411,8 @@ def render_part(idx, part, alt):
     <p class="part-kicker">Part {idx} &middot; {e(part["kicker"])}</p>
     <h2>{e(part["title"])}</h2>
     <div class="experiment-links"><a class="experiment-link" href="#{key}">{e(part["jump_label"])}</a></div>
-    {body_html}
-    <div class="eq">{part["formula"]}</div>{aside_block}{sidebar_block}{part_debate_block}
+    {body_html}{predict_block}
+    <div class="eq">{part["formula"]}</div>{aside_block}{context_block}{sidebar_block}{part_debate_block}
   </div>
   <div class="tool lab" id="{key}">
     <h3 class="ttl">{e(part["tool_title"])}</h3>
@@ -356,6 +422,7 @@ def render_part(idx, part, alt):
     <div class="leg">{leg_html}</div>
     {controls_html}{toggles_block}
     <div class="pre">{presets_html}</div>
+    <div class="lab-export"><button type="button" class="copy-link">Copy link</button><button type="button" class="export-json">Download JSON</button></div>
     <dl class="kv"></dl>
     <p class="note"><b>Assumptions &amp; check:</b> {part["limits"]} <a href="#ref-{aid}">{byline(aid)} ↓</a></p>
     <a class="experiment-back" href="#sec-{key}">Read the explanation</a>
@@ -382,7 +449,7 @@ def render_chapter(i, g):
     title = g["title"]
     h1_html = g.get(
         "h1_html",
-        'How to Pretrain Your <span>Dragon (LLM)</span>'
+        'How to Pretrain Your <span>Dragon (an LLM)</span>'
         if "Dragon" in g["title"]
         else f'<span>{e(g["title"])}</span>',
     )
@@ -443,8 +510,13 @@ def render_chapter(i, g):
     elif slug == "post-training-and-personal-llms":
         companion_link = (
             f'<p style="margin-top:14px"><a href="../../#calculators/rollouts">Rollouts Calculator →</a>'
-            f' &middot; <a href="../../#calculators/personal">Personalization Calculator →</a>'
+            f' &middot; <a href="../personalization/">Personalizing Your Model guide →</a>'
             f' &middot; <a href="{repo}/blob/main/website/{slug}-by-the-numbers.md">Repository source notes ↗</a></p>'
+        )
+    elif slug == "personalization":
+        companion_link = (
+            f'<p style="margin-top:14px"><a href="../../#calculators/personal">Open the Personalization Calculator →</a>'
+            f' &middot; <a href="../post-training-and-personal-llms/">Post-training &amp; Reasoning guide →</a></p>'
         )
     else:
         companion_link = (
@@ -453,7 +525,7 @@ def render_chapter(i, g):
         )
     earlier_link = (
         ""
-        if slug == "how-to-pretrain-your-dragon"
+        if slug in ("how-to-pretrain-your-dragon", "personalization")
         else f' &middot; <a href="{repo}/commits/main/website/{original}.html">Earlier edition</a>'
     )
 
@@ -464,7 +536,7 @@ def render_chapter(i, g):
     <div>
       <h1>{h1_html}</h1>
       <p class="deck">{e(g["hook"])}</p>
-      <p class="deck-sub">{e(g["lead"])}</p>
+      <p class="deck-sub">{g["lead"]}</p>
       <p class="deck-sub"><a href="#opening-{slug}">Try the opening intuition check</a> or <a href="#hero-{slug}">jump straight into the {e(g["hero"]["toc"].lower())} lab</a>.</p>
       <p class="signature"><a href="#sources">{len(refs)} primary papers</a> &middot; <a href="#debates">Research debates</a> &middot; <a href="#verified">Methods &amp; checks</a> &middot; <a href="#revisions">Revision log</a> &middot; <a href="../../manifesto/">Manifesto</a></p>
     </div>
@@ -478,7 +550,7 @@ def render_chapter(i, g):
 <section class="band" id="bottom-line"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Synthesis</span><h2>The bottom line</h2></div>
   <div class="bottom-box"><p>{g["takeaway"]}</p></div>
-  <p class="margin-note">{e(asides[slug])} <a href="../../manifesto/#policy">Read the open-research context ↗</a></p>
+  {render_margin_note(slug)}
   <div class="actions" style="margin-top:18px">
     <a class="btn" href="../../#calculators/{quick_id}">Open the standalone calculator →</a>
     <a class="btn" href="../">All {total_ch} guides →</a>
@@ -547,6 +619,7 @@ def build_all():
         "var(--c2)",
         "var(--c4)",
         "var(--c5)",
+        "var(--c7)",
         "var(--c6)",
     ]
     total_labs = sum(len(g["parts"]) for g in chapters)
@@ -554,12 +627,9 @@ def build_all():
     for i, g in enumerate(chapters, 1):
         render_chapter(i, g)
         slug = g["slug"]
-        facts_html = "".join(
-            f"<div><dd>{e(val)}</dd><dt>{e(lbl)}</dt></div>"
-            for val, lbl in g["index_facts"]
-        )
+        facts_html = "".join(render_index_fact(f) for f in g["index_facts"])
         cards += f'''<a class="chapter" style="--k:{accents[(i - 1) % len(accents)]}" href="{slug}/">
-  <span class="kicker">0{i} / {e(g["topic"])}</span>
+  <span class="kicker">{i:02d} / {e(g["topic"])}</span>
   <h2>{e(g["title"])}</h2>
   <p>{e(g["hook"])}</p>
   <dl class="facts">{facts_html}</dl>
@@ -573,6 +643,22 @@ def build_all():
             f'<li>{fmt_date(latest_date)}<div><a href="{slug}/#revisions"><b>{e(g["title"])}</b></a> &middot; {e(latest_note)}</div></li>'
         )
 
+    roadmap_rows = [
+        ("How large a model can I afford?", "Pretraining", "pretraining/"),
+        ("How should I represent my text?", "Tokenizers", "tokenizers/"),
+        ("Why did I run out of memory?", "Attention & Kernels", "attention-and-kernels/"),
+        ("How do I make it learn efficiently?", "Optimizers", "optimizers/"),
+        ("How do I make it reason & follow instructions?", "Post-training & Reasoning", "post-training-and-personal-llms/"),
+        ("How do I teach it my taste?", "Personalizing Your Model", "personalization/"),
+        ("Can I put all of this together?", "How to Pretrain Your Dragon (an LLM)", "how-to-pretrain-your-dragon/"),
+    ]
+    roadmap_html = "".join(
+        f'<div class="rm-row"><span class="rm-step">{idx:02d}</span>'
+        f'<span class="rm-q">{e(q)}</span>'
+        f'<a class="rm-go" href="{href}">{e(name)} →</a></div>'
+        for idx, (q, name, href) in enumerate(roadmap_rows, 1)
+    )
+
     body = f'''<section class="band lead-band"><div class="guide-wrap">
   <span class="series-kicker">{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; {len(chapters)} interactive blueprints</span>
   <h1>Interactive <span>Guides</span></h1>
@@ -583,9 +669,17 @@ def build_all():
   <p class="signature">Developed with AI &middot; <a href="#verification">How we check the guides</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../#about">Why open research matters</a> &middot; <a href="../manifesto/#debate">Join the debate</a></p>
 </div></section>
 <section class="band alt"><div class="guide-wrap">
+  <div class="dragon-story">
+    <div class="dragon-story-head">
+      <span class="kicker">Start here · Suggested path</span>
+      <h2>Build Dragon in a Weekend</h2>
+      <p>You have one GPU, 8 GB of memory, and a weekend. Let’s build a language model. Follow the seven engineering questions below in sequence—or skip straight into any standalone field guide if you already know which bottleneck you are chasing.</p>
+    </div>
+    <div class="roadmap-table" role="list">{roadmap_html}</div>
+  </div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
-    <span class="kicker">Open Research Commons · {len(papers)} Verified Papers</span>
+    <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
     <h2>Built on public science.</h2>
     <p>Every scaling law, kernel, optimizer, compute multiplier, and 8 GB recipe here traces back to researchers who published enough detail for strangers to verify and extend it. Keeping those foundations inspectable is the point of this library.</p>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px">
@@ -599,6 +693,13 @@ def build_all():
   <div class="sec-head"><span class="kicker">Methods &amp; Transparency</span><h2>Editorial standards and verification</h2></div>
   <p style="max-width:74ch">{disclosure} Every guide separates published measurements from back-of-the-envelope assumptions, links directly to primary arXiv papers, and lets you test the arithmetic live in the browser.</p>
   <p style="color:var(--muted);max-width:74ch;margin-top:10px;font-size:14.5px">Antigravity is a Google product, Codex is an OpenAI product, and Kimi comes from Moonshot AI. The library includes work by those organizations. Their inclusion does not imply endorsement or independent review.</p>
+  <p style="color:var(--prose);max-width:74ch;margin-top:12px;font-size:14.8px"><b>Metadata checks vs. claim verification:</b> Our catalog (<code>papers.json</code>) checks every arXiv ID, title, author list, publication date, and CC0 abstract against official arXiv records—so we call it <b>{len(papers)} metadata-checked papers</b>, not peer-reviewed endorsements. Individual numbers inside the guides carry four explicit evidence labels:</p>
+  <dl class="ev-legend">
+    <div><dt><span class="ev-badge ev-reported">reported</span></dt><dd>Quoted directly from a cited primary paper, table, or technical report (with arXiv ID linked beside the claim).</dd></div>
+    <div><dt><span class="ev-badge ev-derived">derived</span></dt><dd>Exact analytical formula or unit conversion checked independently by Python assertions in <code>scripts/check_series.py</code>.</dd></div>
+    <div><dt><span class="ev-badge ev-modeled">modeled</span></dt><dd>Back-of-the-envelope estimate or illustrative pricing/throughput curve whose editable assumptions are stated inline.</dd></div>
+    <div><dt><span class="ev-badge ev-measured">measured</span></dt><dd>Directly timed or logged from a real local run of <code>scripts/dragon_train.py</code> with run artifacts synced into <code>data/dragon/</code>.</dd></div>
+  </dl>
   <ol class="std-grid">
     <li><b>1. Recalculate examples</b>We compare default and preset browser outputs against independent Python checks in <code>scripts/check_series.py</code> and state every model limit inline.</li>
     <li><b>2. Credit primary research</b>Every Part links directly to its source arXiv papers with full author rosters. Illustrative rates, prices, and budgets are labeled separately from published measurements.</li>
@@ -620,7 +721,7 @@ def build_all():
     (dest / "index.html").write_text(
         shell(
             "Guides",
-            "Six interactive field guides to the intuition, mathematics, and systems reality of pretraining, optimizers, tokenizers, attention kernels, post-training, and pretraining Dragon in 8 GB VRAM.",
+            "Seven interactive field guides to the intuition, mathematics, and systems reality of pretraining, optimizers, tokenizers, attention kernels, post-training, personalization, and pretraining Dragon in 8 GB VRAM.",
             body,
         ),
         encoding="utf-8",
@@ -659,6 +760,7 @@ def build_sitemaps():
     (root / "sitemap.xml").write_text("\n".join(xml_lines), encoding="utf-8")
 
     robots = (
+        f"# Details: [frontier_llm] — please enjoy these {len(papers)} public papers anyway.\n"
         "User-agent: *\n"
         "Allow: /\n\n"
         "Sitemap: https://openpretrain.ai/sitemap.xml\n"
@@ -733,8 +835,9 @@ def build_sitemaps():
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../guides/guide.css">
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="34" height="34">Open Pretraining</a>
-<div class="trail"><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../#papers">Papers</a><a href="../manifesto/#debate">Debate</a><a href="./" aria-current="page">Site map</a></div></div></header>
+<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
+<div class="trail" role="navigation" aria-label="Main"><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../manifesto/">Manifesto</a><a href="../#contribute">Contribute</a></div>
+<a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
 <section class="band lead-band"><div class="guide-wrap">
   <span class="series-kicker">Directory &middot; {len(papers)} papers &middot; {len(chapters)} guides &middot; {total_labs} SVG labs &middot; {len(calculators)} calculators</span>

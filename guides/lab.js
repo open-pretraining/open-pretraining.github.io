@@ -89,10 +89,15 @@
       ["68.4%", "262,144 tok", "Four independent attempts lift oracle coverage to 68.4% at 4× the rollout tokens."],
       ["90.0%", "524,288 tok", "Eight attempts reach 90% coverage—if and only if your verifier can spot the right trace."],
     ],
+    personalization: [
+      ["~90% top-1 collapse", "1 shared RM", "Standard RLHF averages everyone into one generic voice—90% of prompts collapse to a single majority-vote winner under persona prompts (2409.20296)."],
+      ["Winning-Only beats W+L", "No training (prompt cost)", "On Llama-3-8B-Instruct, showing only winning examples outperforms winning+losing in-context, though retrieval and extra prompt tokens still cost inference compute."],
+      ["~50% collapse / 40–84 MB", "Illustrative $2–$15", "Fitting a small personal weight proxy or rank-16 QLoRA adapter moves weights directly toward your taste; verify on blind held-out A/B pairs."],
+    ],
     "how-to-pretrain-your-dragon": [
-      ["8.50 GB", "−0.50 GB (OOM!)", "Naive 124M AdamW without checkpointing (B=8, S=1024, V=50k) blows past 8.0 GB on step 1."],
-      ["3.15 GB", "+4.85 GB free", "Dragon 85M with tied 16K uint16 vocab, Hybrid Muon, and selective checkpointing fits with room to spare."],
-      ["2.51 GB", "+5.49 GB free", "Hatchling 42M leaves 5.5 GB free and finishes a full Chinchilla run in ~5 hours on an 8 GB card."],
+      ["9.00 GB", "−1.00 GB (OOM!)", "Elder 124M (V=50,304) in AdamW without checkpointing or chunked CE (B=8, S=1024) hits 9.00 GB BF16 on step 1 (8.66 GB with Muon)."],
+      ["2.09 GB", "+5.91 GB free", "Canonical dragon-8gb (85.71M, V=16,384, B=4, S=1024) with Hybrid Muon, checkpointing, and 256-tok chunked CE fits in 2.09 GB BF16 (2.27 GB FP32)."],
+      ["1.63 GB", "+6.37 GB free", "hatchling-42m (42.48M, B=8, S=1024) fits in 1.63 GB BF16 (~4.0 h projected Chinchilla @ 15 TF/s); laptop hatchling (4.76M) runs in ~24 s."],
     ],
   };
 
@@ -576,12 +581,107 @@
       svg.innerHTML = s;
     },
 
+    personalization(el, state) {
+      const p1 = state.p1 || "terse";
+      const p2 = state.p2 || "direct";
+      const p3 = state.p3 || "skeptic";
+      const alpha = Math.max(0.05, Math.min(1.0, (Number(state.slider) || 5) / 100));
+      const sharp = (1.0 - alpha) / 0.95;
+
+      const raw = [0.1, 0.1, 0.1, 0.1];
+      if (p1 === "terse") { raw[0] += 0.48; raw[1] += 0.18; }
+      else { raw[3] += 0.46; raw[0] += 0.04; }
+      if (p2 === "direct") { raw[1] += 0.44; raw[0] += 0.16; }
+      else { raw[3] += 0.40; raw[2] += 0.10; }
+      if (p3 === "skeptic") { raw[2] += 0.52; raw[1] += 0.12; }
+      else { raw[3] += 0.28; raw[0] += 0.18; }
+
+      const rawSum = raw.reduce((a, b) => a + b, 0) || 1;
+      const w = raw.map((v) => sharp * (v / rawSum) + (1 - sharp) * 0.25);
+
+      const AXES = [
+        ["Conciseness", "#7baaf0"],
+        ["Directness", "#53c99b"],
+        ["Skepticism", "#f39c4b"],
+        ["Warmth & Flow", "#b695f8"],
+      ];
+      const CANDIDATES = [
+        { nm: "Terse Engineer", short: "Terse Eng.", prof: [96, 94, 66, 36], col: "#7baaf0" },
+        { nm: "Socratic Mentor", short: "Socratic", prof: [52, 66, 60, 96], col: "#b695f8" },
+        { nm: "Skeptical Reviewer", short: "Skeptical", prof: [74, 80, 97, 42], col: "#f39c4b" },
+        { nm: "Balanced Assistant [Pop. Avg]", short: "Balanced [Pop]", prof: [76, 76, 75, 77], col: "#53c99b" },
+      ];
+
+      const scored = CANDIDATES.map((c) => {
+        const myScore = c.prof.reduce((acc, sVal, idx) => acc + w[idx] * sVal, 0);
+        const popScore = c.prof.reduce((acc, sVal) => acc + 0.25 * sVal, 0);
+        return { ...c, myScore, popScore };
+      });
+      const popOrder = [...scored].sort((a, b) => b.popScore - a.popScore);
+      popOrder.forEach((c, idx) => { c.popRank = idx + 1; });
+      const ranked = [...scored].sort((a, b) => b.myScore - a.myScore);
+      ranked.forEach((c, idx) => { c.myRank = idx + 1; c.delta = c.popRank - c.myRank; });
+
+      const winner = ranked[0];
+      const popAvgRow = ranked.find((c) => c.nm.includes("Pop. Avg")) || ranked[ranked.length - 1];
+      const margin = winner.myScore - popAvgRow.myScore;
+
+      el.querySelector(".hero-big").textContent = winner.short;
+      el.querySelector(".hero-lab-caption").textContent =
+        `#1 at ${fmtFix(winner.myScore, 1)}/100 (${margin >= 0 ? "+" : "−"}${fmtFix(Math.abs(margin), 1)} vs. Balanced Pop. Avg) · Dirichlet α = ${fmtFix(alpha, 2)}`;
+      el.querySelector(".hero-sub").textContent =
+        `Your 3 picks (${p1}, ${p2}, ${p3}) at α=${fmtFix(alpha, 2)} weight Conciseness ${Math.round(w[0] * 100)}%, Directness ${Math.round(w[1] * 100)}%, Skepticism ${Math.round(w[2] * 100)}%, Warmth ${Math.round(w[3] * 100)}%. ${winner.delta > 0 ? `${winner.nm} jumped +${winner.delta} rank${winner.delta > 1 ? "s" : ""} over the population average.` : "Near-flat α pulls rankings back toward the generic population average."}`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520, narrow = W < 440, px = narrow ? 10 : 16, bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="17" style="fill:#7baaf0;stroke:none;font:600 ${narrow ? 9.5 : 11}px JetBrains Mono,monospace">PERSONAL WEIGHT VECTOR w &middot; α = ${fmtFix(alpha, 2)}</text>`;
+      s += `<text x="${W - px}" y="17" text-anchor="end" style="fill:#53c99b;stroke:none;font:700 ${narrow ? 9.5 : 11}px JetBrains Mono,monospace">#1: ${esc(winner.short.toUpperCase())}</text>`;
+
+      // Panel 1: 4-axis personal weight vector w vs 25% population average
+      const lblW = narrow ? 92 : 114, barX = px + lblW, barW = Math.max(80, bw - lblW - 44);
+      const xPop = barX + (0.25 / 0.65) * barW;
+      s += `<text x="${px}" y="37" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9 : 10}px JetBrains Mono,monospace">1. TASTE WEIGHTS w_b (DASHED = 25% POP. AVG)</text>`;
+      AXES.forEach(([nm, col], i) => {
+        const yy = 46 + i * 26;
+        const pct = w[i] * 100;
+        const fillW = Math.min(barW, (w[i] / 0.65) * barW);
+        s += `<text x="${px}" y="${yy + 13}" style="fill:#d6e0f0;stroke:none;font:500 ${narrow ? 10 : 11}px Inter,sans-serif">${nm}</text>`;
+        s += `<rect x="${barX.toFixed(1)}" y="${yy + 2}" width="${barW.toFixed(1)}" height="15" rx="4" fill="#131e30"/>`;
+        s += `<rect x="${barX.toFixed(1)}" y="${yy + 2}" width="${Math.max(4, fillW).toFixed(1)}" height="15" rx="4" fill="${col}"/>`;
+        s += `<text x="${W - px}" y="${yy + 13}" text-anchor="end" style="fill:${col};stroke:none;font:700 10.5px JetBrains Mono,monospace">${Math.round(pct)}%</text>`;
+      });
+      s += `<line x1="${xPop.toFixed(1)}" x2="${xPop.toFixed(1)}" y1="44" y2="148" stroke="#e8eef7" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.72"/>`;
+
+      // Panel 2: Live Ranked Candidate Models R(c) = Σ w_b * score_b(c)
+      const p2Y = 172;
+      s += `<line x1="${px}" x2="${W - px}" y1="${p2Y - 12}" y2="${p2Y - 12}" stroke="#243854"/>`;
+      s += `<text x="${px}" y="${p2Y + 2}" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9 : 10}px JetBrains Mono,monospace">2. RANKED CANDIDATES R(c) = Σ w_b · s_b(c)</text>`;
+      ranked.forEach((c, idx) => {
+        const ry = p2Y + 14 + idx * 38;
+        const isTop = idx === 0;
+        const scoreW = Math.max(10, (c.myScore / 100) * bw);
+        const deltaTxt =
+          c.delta > 0
+            ? `↑ +${c.delta} vs. Pop`
+            : c.delta < 0
+              ? `↓ ${c.delta} vs. Pop`
+              : `= Pop #${c.popRank}`;
+        s += `<text x="${px}" y="${ry + 11}" style="fill:${isTop ? "#ffffff" : "#b6c5dc"};stroke:none;font:${isTop ? 700 : 500} ${narrow ? 10 : 11}px Inter,sans-serif">#${idx + 1} ${esc(narrow ? c.short : c.nm)}</text>`;
+        s += `<text x="${W - px}" y="${ry + 11}" text-anchor="end" style="fill:${isTop ? "#53c99b" : "#9eb0cc"};stroke:none;font:700 ${narrow ? 9.5 : 10.5}px JetBrains Mono,monospace">${fmtFix(c.myScore, 1)} &middot; ${deltaTxt}</text>`;
+        s += `<rect x="${px}" y="${ry + 16}" width="${bw.toFixed(1)}" height="12" rx="4" fill="#131e30"/>`;
+        s += `<rect x="${px}" y="${ry + 16}" width="${scoreW.toFixed(1)}" height="12" rx="4" fill="${isTop ? "#53c99b" : c.col}" opacity="${isTop ? 1 : 0.62}"/>`;
+      });
+      svg.innerHTML = s;
+    },
+
     "how-to-pretrain-your-dragon"(el, state) {
+      // Exact presets & analytical BF16 estimator from open-pretrain/scripts/dragon_train.py (runs/dragon_specs.json)
       const CHASSIS = {
-        hatchling42: { nm: "42M Hatchling", short: "42M", N: 42612736, muonN: 34209792, linearN: 42598400, L: 12, d: 512, V: 16384 },
-        dragon85: { nm: "85M Dragon", short: "85M", N: 84562176, muonN: 71958528, linearN: 84541440, L: 12, d: 768, V: 16384 },
-        elder124: { nm: "124M Elder", short: "124M", N: 123883776, muonN: 85229568, linearN: 123863040, L: 12, d: 768, V: 50304 },
-        trap250: { nm: "250M OOM Trap", short: "250M", N: 254450944, muonN: 202899456, linearN: 254410752, L: 18, d: 1024, V: 50304 },
+        hatchling42: { nm: "42.5M Hatchling-42M", short: "42.5M", N: 42479360, muonN: 34078720, L: 10, d: 512, dFf: 1792, V: 16384 },
+        dragon85: { nm: "85.7M Dragon-8GB", short: "85.7M", N: 85705856, muonN: 75202560, L: 12, d: 640, dFf: 2752, V: 16384 },
+        elder124: { nm: "123.9M Elder-124M", short: "124M", N: 123883776, muonN: 85229568, L: 12, d: 768, dFf: 2400, V: 50304 },
+        trap250: { nm: "254.5M OOM Trap", short: "254M", N: 254450944, muonN: 202899456, L: 18, d: 1024, dFf: 2816, V: 50304 },
       };
       const S = state.slider, B = 8;
       const isMuon = state.opt === "muon", isSel = state.ckpt === "sel";
@@ -589,13 +689,12 @@
         const ch = CHASSIS[ck];
         const adamN = ch.N - ch.muonN;
         const staticGb = isMuon ? (ch.muonN * 12 + adamN * 16) / 1e9 : (ch.N * 16) / 1e9;
-        const actGb = isSel ? (ch.L * B * S * ch.d * 2 + 34 * B * S * ch.d) / 1e9 : (ch.L * 34 * B * S * ch.d) / 1e9;
+        const layerAct = (B * S * (10 * ch.d + 3 * ch.dFf) * 2) / 1e9;
+        const actGb = isSel ? (ch.L * B * S * ch.d * 2) / 1e9 + layerAct : ch.L * layerAct;
         const logitsGb = (B * S * ch.V * 8) / 1e9;
-        const ovhGb = 0.65;
+        const ovhGb = 0.80;
         const peakGb = staticGb + actGb + logitsGb + ovhGb;
-        const flopsPerTok = 6 * ch.linearN + 12 * ch.L * ch.d * S;
-        const effFlopsPerTok = flopsPerTok * (isSel ? 1.15 : 1.0);
-        const tokPerSec = 18e12 / effFlopsPerTok;
+        const tokPerSec = 15e12 / (6 * ch.N);
         const chinHrs = (20 * ch.N) / tokPerSec / 3600;
         return { ch, staticGb, actGb, logitsGb, ovhGb, peakGb, tokPerSec, chinHrs, oom: peakGb > 8.0 };
       };
@@ -604,10 +703,10 @@
       el.querySelector(".hero-big").textContent = `${fmtFix(cur.peakGb, 2)} GB`;
       el.querySelector(".hero-lab-caption").textContent =
         cur.oom
-          ? `OOM by +${fmtFix(cur.peakGb - 8.0, 2)} GB past 8.0 GB wall · ${fmt(cur.tokPerSec / 1000, 1)}k tok/s`
-          : `FITS inside 8.0 GB (+${fmtFix(8.0 - cur.peakGb, 2)} GB free) · ${fmt(cur.tokPerSec / 1000, 1)}k tok/s (~${fmtFix(cur.chinHrs, 1)}h Chinchilla)`;
+          ? `OOM by +${fmtFix(cur.peakGb - 8.0, 2)} GB past 8.0 GB wall (modeled BF16, B=${B}, unchunked CE) · ${fmt(cur.tokPerSec / 1000, 1)}k tok/s`
+          : `FITS 8.0 GB (+${fmtFix(8.0 - cur.peakGb, 2)} GB free · modeled BF16, B=${B}, unchunked CE) · ${fmtFix(cur.chinHrs, 1)}h projected Chinchilla`;
       el.querySelector(".hero-sub").textContent =
-        `${cur.ch.nm} (${fmt(cur.ch.N / 1e6, 1)}M params, B=${B}, S=${S}): ${fmtFix(cur.staticGb, 2)} GB static + ${fmtFix(cur.actGb, 2)} GB activations + ${fmtFix(cur.logitsGb, 2)} GB unchunked logits + 0.65 GB runtime.`;
+        `${cur.ch.nm} (${fmt(cur.ch.N / 1e6, 2)}M params, B=${B}, S=${S}, unchunked CE): ${fmtFix(cur.staticGb, 2)} GB static + ${fmtFix(cur.actGb, 2)} GB activations + ${fmtFix(cur.logitsGb, 2)} GB logits + 0.80 GB runtime. Canonical dragon_train.py (B=4, chunked CE=256) drops dragon-8gb to 2.09 GB BF16.`;
 
       const svg = el.querySelector(".hero-svg");
       const W = svg.clientWidth || 520, narrow = W < 440, px = narrow ? 10 : 16, bw = W - px * 2;
@@ -645,9 +744,9 @@
       s += `<text x="${Math.min(W - px, xWall - 5).toFixed(1)}" y="${y1 + bh + 15}" text-anchor="end" style="fill:#e06678;stroke:none;font:700 9.5px JetBrains Mono,monospace">8.0 GB CEILING</text>`;
 
       const y2 = 186;
-      const tShare = Math.min(1, cur.tokPerSec / 60000);
-      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">2. Modeled throughput @ 18 TF/s sustained (${fmt(cur.tokPerSec / 1000, 1)}k tok/s)</text>`;
-      s += `<text x="${W - px}" y="${y2 - 7}" text-anchor="end" style="fill:#f39c4b;stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">~${fmtFix(cur.chinHrs, 1)}h Chinchilla</text>`;
+      const tShare = Math.min(1, cur.tokPerSec / 65000);
+      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">2. Projected throughput @ 15 TF/s BF16 (${fmt(cur.tokPerSec / 1000, 1)}k tok/s)</text>`;
+      s += `<text x="${W - px}" y="${y2 - 7}" text-anchor="end" style="fill:#f39c4b;stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">${fmtFix(cur.chinHrs, 1)}h projected</text>`;
       s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="22" rx="5" fill="#141f31" stroke="#283d5c"/>`;
       s += `<rect x="${px}" y="${y2}" width="${Math.max(12, tShare * bw).toFixed(1)}" height="22" rx="5" fill="#53c99b"/>`;
 
@@ -1853,32 +1952,169 @@
       };
     },
 
-    personal(svg, [nEx, niche]) {
-      const persona = () => 52 + 2.5 * (1 - niche / 12);
-      const icl = (x) => 56 + 13 * (1 - Math.exp(-x / 18)) - 0.5 * Math.max(0, niche - 6);
-      const dirichlet = (x) => 54 + (16 + niche * 0.7) * (1 - Math.exp(-x / 65));
-      const dpo = (x) => 51 + (22 + niche * 1.4) * (1 - Math.exp(-x / 135));
-      const vP = persona(nEx), vI = icl(nEx), vR = dirichlet(nEx), vD = dpo(nEx);
-      const best = Math.max(vI, vR, vD);
-      const winner = best === vD ? "QLoRA + DPO / GAP-DPO" : best === vR ? "Dirichlet reward routing" : "Winning-Only ICL";
-      const c = chart(svg, { x0: 10, x1: 500, y0: 48, y1: 92, xt: [10, 100, 200, 350, 500], xl: (v) => v + " ex", yt: [50, 60, 70, 80, 90], yl: (v) => v + "%", ml: 42, mr: 16, mt: 20, mb: 28 });
+    personal(svg, [pairs, nModels], toggles) {
+      const winOnly = (toggles || {}).winonly !== false;
+      const iclWin = (p) => 14.5 * (1 - Math.exp(-p / 60));
+      const iclWL = (p) => 10.5 * (1 - Math.exp(-p / 60));
+      const basisFactor = 1 - Math.exp(-nModels / 4.0);
+      const rmProxy = (p) => (4.0 + 18.0 * basisFactor) * (1 - Math.exp(-p / 140));
+      const dpoLift = (p) => (6.0 + 24.0 * basisFactor) * (1 - Math.exp(-p / 280));
+      const curIcl = winOnly ? iclWin(pairs) : iclWL(pairs);
+      const curRm = rmProxy(pairs);
+      const curDpo = dpoLift(pairs);
+      const best = Math.max(curIcl, curRm, curDpo);
+      const winner = best === curDpo ? "Personal Proxy + QLoRA DPO" : best === curRm ? "Multi-RM Proxy Reranking" : (winOnly ? "Winning-Only ICL" : "Win+Lose ICL");
+
+      const c = chart(svg, { x0: 50, x1: 2000, y0: 0, y1: 34, xt: [50, 500, 1000, 1500, 2000], xl: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : String(v)), yt: [0, 10, 20, 30], yl: (v) => "+" + v + " pt", ml: 46, mr: 16, mt: 20, mb: 28 });
       let s = c.s;
-      [[persona, C.ochre, "4 3", 1.8], [icl, C.violet, "", 2.2], [dirichlet, C.navy, "", 2.4], [dpo, C.emerald, "", 2.8]].forEach(([fn, col, dash, w]) => {
-        const pts = [];
-        for (let x = 10; x <= 500; x += 10) pts.push([x, fn(x)]);
-        s += `<path d="${pth(pts, c.X, c.Y)}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
-      });
-      const cx = c.X(nEx);
-      s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(48)}" stroke="${C.muted}" stroke-dasharray="2 3"/>`;
-      [[vI, C.violet], [vR, C.navy], [vD, C.emerald]].forEach(([val, col]) => { s += `<circle cx="${cx.toFixed(1)}" cy="${c.Y(val).toFixed(1)}" r="5" fill="${col}" stroke="#fff" stroke-width="1.4"/>`; });
-      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Illustrative personal win-rate (%) vs. number of user choices</text>`;
+      const pWin = [], pWL = [], pRm = [], pDpo = [];
+      for (let x = 50; x <= 2000; x += 50) {
+        pWin.push([x, iclWin(x)]);
+        pWL.push([x, iclWL(x)]);
+        pRm.push([x, rmProxy(x)]);
+        pDpo.push([x, dpoLift(x)]);
+      }
+      s += `<path d="${pth(pWL, c.X, c.Y)}" fill="none" stroke="${C.crimson}" stroke-width="${winOnly ? 1.5 : 2.5}" stroke-dasharray="4 3" opacity="${winOnly ? 0.55 : 1}"/>`;
+      s += `<path d="${pth(pWin, c.X, c.Y)}" fill="none" stroke="${C.violet}" stroke-width="${winOnly ? 2.4 : 1.5}" opacity="${winOnly ? 1 : 0.55}"/>`;
+      s += `<path d="${pth(pRm, c.X, c.Y)}" fill="none" stroke="${C.navy}" stroke-width="2.2"/>`;
+      s += `<path d="${pth(pDpo, c.X, c.Y)}" fill="none" stroke="${C.emerald}" stroke-width="2.8"/>`;
+      const cx = c.X(pairs);
+      s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(0)}" stroke="${C.muted}" stroke-dasharray="2 3"/>`;
+      s += `<circle cx="${cx.toFixed(1)}" cy="${c.Y(curIcl).toFixed(1)}" r="4.8" fill="${winOnly ? C.violet : C.crimson}" stroke="#fff" stroke-width="1.4"/>`;
+      s += `<circle cx="${cx.toFixed(1)}" cy="${c.Y(curRm).toFixed(1)}" r="4.8" fill="${C.navy}" stroke="#fff" stroke-width="1.4"/>`;
+      s += `<circle cx="${cx.toFixed(1)}" cy="${c.Y(curDpo).toFixed(1)}" r="5.8" fill="${C.emerald}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Modeled alignment lift (+pts over pop. RM) vs. pairs (${nModels} basis RMs)</text>`;
       svg.innerHTML = s;
 
       return {
-        readout: `${fmtFix(best, 1)}% win-rate`, value: best,
-        tag: `best strategy here: ${winner}`, tagCls: "ok",
-        insight: `With ${nEx} personal choices and taste distinctiveness ${niche}/10, ${winner} leads (+${fmtFix(best - vP, 1)} pts over generic persona prompting).`,
-        kv: [["Winning-Only ICL", `${fmtFix(vI, 1)}%`], ["Dirichlet routing", `${fmtFix(vR, 1)}%`], ["QLoRA + DPO", `${fmtFix(vD, 1)}%`], ["Persona baseline", `${fmtFix(vP, 1)}%`]],
+        readout: `+${fmtFix(curDpo, 1)} pts`, value: curDpo,
+        tag: `leader here: ${winner} (${winOnly ? "Winning-Only" : "Win+Lose"} ICL = +${fmtFix(curIcl, 1)} pts)`,
+        tagCls: curDpo >= curIcl ? "ok" : "amber",
+        insight: `With ${fmt(pairs, 0)} personal pairs and ${nModels} open reward models, Proxy + QLoRA DPO reaches +${fmtFix(curDpo, 1)} pts over a shared RM vs. +${fmtFix(curRm, 1)} pts for linear reranking and +${fmtFix(curIcl, 1)} pts for ${winOnly ? "Winning-Only" : "Win+Lose"} ICL.`,
+        kv: [["Proxy + DPO lift", `+${fmtFix(curDpo, 1)} pts`], ["Multi-RM rerank", `+${fmtFix(curRm, 1)} pts`], [winOnly ? "Winning-Only ICL" : "Win+Lose ICL", `+${fmtFix(curIcl, 1)} pts`], ["Recommended tier", winner]],
+      };
+    },
+
+    personal_diversity(svg, [alpha, K]) {
+      const divPct = (a, k) => {
+        if (k < 5) return 0;
+        const poolFactor = (k - 4) / (k - 4 + 2.4);
+        const spread = Math.exp(-1.6 * (a - 0.05));
+        return Math.min(98, 96.0 * poolFactor * spread);
+      };
+      const collapsePct = (a, k) => {
+        const base = 50 + 40 * (1 - Math.exp(-2.2 * (a - 0.05)));
+        const kAdj = Math.max(-8, Math.min(28, (8 - k) * 4.5));
+        return Math.max(25, Math.min(98, base + kAdj));
+      };
+      const curDiv = divPct(alpha, K);
+      const curCol = collapsePct(alpha, K);
+
+      const c = chart(svg, { x0: 0.05, x1: 1.0, y0: 0, y1: 100, xt: [0.05, 0.25, 0.5, 0.75, 1.0], xl: (v) => v.toFixed(2), yt: [0, 25, 50, 75, 100], yl: (v) => v + "%", ml: 44, mr: 16, mt: 20, mb: 28 });
+      let s = c.s;
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${c.Y(90).toFixed(1)}" y2="${c.Y(90).toFixed(1)}" stroke="${C.ochre}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 4).toFixed(1)}" y="${(c.Y(90) - 4).toFixed(1)}" text-anchor="end" style="fill:${C.ochre};font-size:9.5px;font-weight:600">PersonaHub ~90% collapse</text>`;
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${c.Y(50).toFixed(1)}" y2="${c.Y(50).toFixed(1)}" stroke="${C.navy}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 4).toFixed(1)}" y="${(c.Y(50) - 4).toFixed(1)}" text-anchor="end" style="fill:${C.navy};font-size:9.5px;font-weight:600">PersonalLLM ~50% (α=0.05)</text>`;
+      const pDiv = [], pCol = [];
+      for (let a = 0.05; a <= 1.001; a += 0.025) {
+        const aa = Math.min(1, a);
+        pDiv.push([aa, divPct(aa, K)]);
+        pCol.push([aa, collapsePct(aa, K)]);
+      }
+      s += `<path d="${pth(pCol, c.X, c.Y)}" fill="none" stroke="${C.crimson}" stroke-width="2.4"/>`;
+      s += `<path d="${pth(pDiv, c.X, c.Y)}" fill="none" stroke="${C.emerald}" stroke-width="2.8"/>`;
+      s += `<circle cx="${c.X(alpha).toFixed(1)}" cy="${c.Y(curCol).toFixed(1)}" r="5" fill="${C.crimson}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<circle cx="${c.X(alpha).toFixed(1)}" cy="${c.Y(curDiv).toFixed(1)}" r="6" fill="${curDiv >= 45 ? C.emerald : C.ochre}" stroke="#fff" stroke-width="1.6"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">≥5 distinct winners (emerald) vs. top-1 collapse (crimson) across α (K=${K})</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmtFix(curDiv, 1)}% diverse`, value: curDiv,
+        tag: K < 5 ? `K=${K} < 5 models cannot yield 5 distinct winners` : curDiv >= 45 ? `strong diversity (~${fmtFix(curCol, 0)}% top-1 collapse)` : `collapsing toward majority average (~${fmtFix(curCol, 0)}% top-1)`,
+        tagCls: curDiv >= 45 ? "ok" : "warn",
+        insight: `At Dirichlet α=${fmtFix(alpha, 2)} across K=${K} candidate models, ${fmtFix(curDiv, 1)}% of prompts produce ≥5 distinct winners and top-1 collapse sits near ${fmtFix(curCol, 0)}% (PersonalLLM reports ~60% / ~50% at α=0.05, K=8 vs. ~30% / ~90% under PersonaHub prompts).`,
+        kv: [["≥5 distinct winners", `${fmtFix(curDiv, 1)}%`], ["Top-1 collapse", `~${fmtFix(curCol, 0)}%`], ["Candidate pool K", `${K} models`], ["Dirichlet α", fmtFix(alpha, 2)]],
+      };
+    },
+
+    personal_cost(svg, [pairs, dailyQ], toggles) {
+      const qlora = (toggles || {}).qlora !== false;
+      const trainHrs = 0.5 + (pairs / 500) * 1.0;
+      const trainUsd = 1.8 + (pairs / 500) * 2.2; // illustrative $2-$15 envelope (1x 24 GB GPU + sweeps)
+      const baseServe = (q) => ((q * 30 * 1400) / 1e6) * 0.25;
+      const adapterCost = (q) => trainUsd + baseServe(q);
+      const iclCost = (q) => baseServe(q) + ((q * 30 * 2000) / 1e6) * 1.0;
+      const bonCost = (q) => 0.5 + ((q * 30 * (1000 + 8 * 400)) / 1e6) * 0.6;
+      const curAdapter = adapterCost(dailyQ);
+      const curIcl = iclCost(dailyQ);
+      const curBon = bonCost(dailyQ);
+      const activeUsd = qlora ? curAdapter : curIcl;
+      const qCross = trainUsd / 0.06;
+
+      const maxY = Math.max(15, Math.ceil(Math.max(adapterCost(500), iclCost(500), bonCost(500)) * 1.08));
+      const c = chart(svg, { x0: 10, x1: 500, y0: 0, y1: maxY, xt: [10, 100, 200, 350, 500], xl: (v) => v + "/d", yt: [0, Math.round(maxY / 3), Math.round((2 * maxY) / 3), maxY], yl: (v) => "$" + v, ml: 44, mr: 16, mt: 20, mb: 28 });
+      let s = c.s;
+      const pAd = [], pIc = [], pBo = [];
+      for (let q = 10; q <= 500; q += 10) { pAd.push([q, adapterCost(q)]); pIc.push([q, iclCost(q)]); pBo.push([q, bonCost(q)]); }
+      s += `<path d="${pth(pBo, c.X, c.Y)}" fill="none" stroke="${C.ochre}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<path d="${pth(pIc, c.X, c.Y)}" fill="none" stroke="${C.violet}" stroke-width="${qlora ? 2.2 : 3.0}"/>`;
+      s += `<path d="${pth(pAd, c.X, c.Y)}" fill="none" stroke="${C.emerald}" stroke-width="${qlora ? 3.0 : 2.2}"/>`;
+      if (qCross >= 10 && qCross <= 500) {
+        s += `<line x1="${c.X(qCross).toFixed(1)}" x2="${c.X(qCross).toFixed(1)}" y1="${c.m.t}" y2="${c.Y(0)}" stroke="${C.navy}" stroke-dasharray="3 3"/>`;
+        s += `<text x="${(c.X(qCross) + (qCross > 350 ? -6 : 6)).toFixed(1)}" y="${(c.m.t + 14).toFixed(1)}" text-anchor="${qCross > 350 ? "end" : "start"}" class="k" style="fill:${C.navy};font-size:9.8px">Break-even ~${fmt(qCross, 0)} q/d</text>`;
+      }
+      s += `<circle cx="${c.X(dailyQ).toFixed(1)}" cy="${c.Y(curIcl).toFixed(1)}" r="${qlora ? 4.5 : 6}" fill="${C.violet}" stroke="#fff" stroke-width="1.4"/>`;
+      s += `<circle cx="${c.X(dailyQ).toFixed(1)}" cy="${c.Y(curAdapter).toFixed(1)}" r="${qlora ? 6 : 4.5}" fill="${C.emerald}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Illustrative 30-day USD vs. daily queries (${qlora ? "QLoRA DPO selected" : "Winning-Only ICL selected"})</text>`;
+      svg.innerHTML = s;
+
+      const cheaper = curAdapter <= curIcl;
+      return {
+        readout: fmtUsd(activeUsd), value: activeUsd,
+        tag: cheaper ? `QLoRA DPO saves ${fmtUsd(curIcl - curAdapter)}/30d vs. ICL (${fmtUsd(curIcl)})` : `Winning-Only ICL saves ${fmtUsd(curAdapter - curIcl)}/30d vs. QLoRA (${fmtUsd(curAdapter)})`,
+        tagCls: (qlora && cheaper) || (!qlora && !cheaper) ? "ok" : "amber",
+        insight: `One-time QLoRA DPO on ${fmt(pairs, 0)} pairs costs an illustrative ${fmtUsd(trainUsd)} (~${fmtFix(trainHrs, 1)}h raw GPU + prep/sweeps) plus ${fmtUsd(baseServe(dailyQ))} serving; Winning-Only ICL avoids training yet bills +2k prompt tokens/query (${fmtUsd(curIcl)}/30d; Best-of-8 = ${fmtUsd(curBon)}/30d).`,
+        kv: [["30-day QLoRA DPO", fmtUsd(curAdapter)], ["30-day Win-Only ICL", fmtUsd(curIcl)], ["30-day Best-of-8", fmtUsd(curBon)], ["Crossover volume", `${fmt(qCross, 0)} q/day`]],
+      };
+    },
+
+    personal_eval(svg, [n, pPct]) {
+      const z = 1.96, p = pPct / 100;
+      const wilson = (nn, pp) => {
+        const denom = 1 + (z * z) / nn;
+        const center = (pp + (z * z) / (2 * nn)) / denom;
+        const margin = (z * Math.sqrt((pp * (1 - pp)) / nn + (z * z) / (4 * nn * nn))) / denom;
+        return { lo: (center - margin) * 100, hi: (center + margin) * 100 };
+      };
+      const cur = wilson(n, p);
+      const beatsCoin = cur.lo > 50.0;
+
+      const c = chart(svg, { x0: 20, x1: 200, y0: 35, y1: 95, xt: [20, 50, 100, 150, 200], xl: (v) => "n=" + v, yt: [40, 50, 65, 80, 95], yl: (v) => v + "%", ml: 42, mr: 16, mt: 20, mb: 28 });
+      let s = c.s;
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${c.Y(50).toFixed(1)}" y2="${c.Y(50).toFixed(1)}" stroke="${C.crimson}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 4).toFixed(1)}" y="${(c.Y(50) - 5).toFixed(1)}" text-anchor="end" class="k" style="fill:${C.crimson};font-size:9.8px">50% coin-flip floor</text>`;
+      const pLo = [], pHi = [];
+      for (let nn = 20; nn <= 200; nn += 5) {
+        const w = wilson(nn, p);
+        pLo.push([nn, Math.max(35, w.lo)]);
+        pHi.push([nn, Math.min(95, w.hi)]);
+      }
+      const bandPts = [...pHi, ...[...pLo].reverse()];
+      s += `<path d="${pth(bandPts, c.X, c.Y)}Z" fill="${C.emerald}" opacity="0.12"/>`;
+      s += `<path d="${pth(pHi, c.X, c.Y)}" fill="none" stroke="${C.navy}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      s += `<path d="${pth(pLo, c.X, c.Y)}" fill="none" stroke="${C.emerald}" stroke-width="2.8"/>`;
+      s += `<line x1="${c.X(n).toFixed(1)}" x2="${c.X(n).toFixed(1)}" y1="${c.Y(cur.hi).toFixed(1)}" y2="${c.Y(cur.lo).toFixed(1)}" stroke="${C.ink}" stroke-width="1.6"/>`;
+      s += `<circle cx="${c.X(n).toFixed(1)}" cy="${c.Y(cur.lo).toFixed(1)}" r="5.8" fill="${beatsCoin ? C.emerald : C.crimson}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Exact 95% Wilson CI for observed ${pPct}% win rate across n blind A/B pairs</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmtFix(cur.lo, 1)}% LCB`, value: cur.lo,
+        tag: beatsCoin ? `beats 50% coin flip (+${fmtFix(cur.lo - 50, 1)} pt 95% lower bound)` : `noise risk! 95% CI dips below 50% (${fmtFix(cur.lo, 1)}%)`,
+        tagCls: beatsCoin ? "ok" : "warn",
+        insight: `A ${pPct}% win rate on n=${n} blind held-out A/B pairs yields a 95% Wilson interval of [${fmtFix(cur.lo, 1)}%, ${fmtFix(cur.hi, 1)}%]. ${beatsCoin ? "Lower bound clears 50%." : "Collect more held-out pairs before trusting this checkpoint."}`,
+        kv: [["95% lower bound", `${fmtFix(cur.lo, 1)}%`], ["95% upper bound", `${fmtFix(cur.hi, 1)}%`], ["Observed wins", `${Math.round((n * pPct) / 100)} / ${n}`], ["Beats 50%?", beatsCoin ? "Yes (p < 0.05)" : "Not yet"]],
       };
     },
 
@@ -1994,23 +2230,25 @@
     },
 
     dragon_vram(svg, [B, S, vK], toggles) {
+      // Exact BF16 estimator from open-pretrain/scripts/dragon_train.py (dragon-8gb: L=12, d=640, d_ff=2752, overhead=0.80 GB, chunkCE=256)
       const muon = toggles.muon !== false, ckpt = toggles.ckpt !== false, chunkCe = toggles.chunk_ce !== false;
-      const V = vK * 1024, L = 12, d = 768, muonN = 71958528, normsN = 20736, embN = V * d, adamN = embN + normsN;
+      const V = vK * 1024, L = 12, d = 640, dFf = 2752, muonN = 75202560, normsN = 17536, embN = V * d, adamN = embN + normsN;
       const staticGb = muon ? (muonN * 12 + adamN * 16) / 1e9 : ((muonN + adamN) * 16) / 1e9;
-      const actGb = ckpt ? (L * B * S * d * 2 + 34 * B * S * d) / 1e9 : (L * 34 * B * S * d) / 1e9;
-      const logitRows = chunkCe ? Math.min(B * S, 512) : B * S;
-      const logitsGb = (logitRows * V * 8) / 1e9;
-      const ovhGb = 0.65;
+      const layerAct = (B * S * (10 * d + 3 * dFf) * 2) / 1e9;
+      const actGb = ckpt ? (L * B * S * d * 2) / 1e9 + layerAct : L * layerAct;
+      const logitRows = chunkCe ? Math.min(B * S, 256) : B * S;
+      const logitsGb = (2 * logitRows * V * 4) / 1e9;
+      const ovhGb = 0.80;
       const peakGb = staticGb + actGb + logitsGb + ovhGb;
       const oom = peakGb > 8.0;
 
       const W = svg.clientWidth || 460, px = 12, bw = W - px * 2, cap = Math.max(9.0, peakGb * 1.08);
       let s = "";
-      s += `<text x="${px}" y="18" class="k" style="font-size:11px">8.0 GB VRAM Ledger (Dragon 85M, B=${B}, S=${S}, V=${vK}K)</text>`;
+      s += `<text x="${px}" y="18" class="k" style="font-size:11px">8.0 GB VRAM Ledger (dragon-8gb 85.7M, B=${B}, S=${S}, V=${vK}K, BF16)</text>`;
       const y1 = 30, bh = 38;
       s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="${C.track}"/>`;
       let xOff = px;
-      [[staticGb, C.navy, "Static"], [actGb, C.emerald, "Act"], [logitsGb, C.violet, "Logits"], [ovhGb, C.ochre, "CUDA"]].forEach(([val, col, lbl]) => {
+      [[staticGb, C.navy, "Static"], [actGb, C.emerald, "Act"], [logitsGb, C.violet, "Logits"], [ovhGb, C.ochre, "Runtime"]].forEach(([val, col, lbl]) => {
         const sw = Math.max(3, (val / cap) * bw);
         s += `<rect x="${xOff.toFixed(1)}" y="${y1}" width="${Math.max(2, sw - 1.5).toFixed(1)}" height="${bh}" rx="4" fill="${col}"/>`;
         if (sw > 44) s += `<text x="${(xOff + sw / 2).toFixed(1)}" y="${y1 + 23}" text-anchor="middle" style="fill:#fff;stroke:none;font:700 10px JetBrains Mono,monospace">${lbl}</text>`;
@@ -2020,7 +2258,7 @@
       s += `<line x1="${xWall.toFixed(1)}" x2="${xWall.toFixed(1)}" y1="${y1 - 6}" y2="${y1 + bh + 18}" stroke="${C.crimson}" stroke-width="2.2" stroke-dasharray="4 3"/>`;
       s += `<text x="${(xWall - 4).toFixed(1)}" y="${y1 + bh + 16}" text-anchor="end" class="k" style="fill:${C.crimson};font-size:10px">8.0 GB OOM WALL</text>`;
 
-      [["1. Static state (" + (muon ? "Hybrid Muon" : "AdamW") + ")", staticGb, C.navy], ["2. Activations (" + (ckpt ? "Selective ckpt" : "Uncheckpointed") + ")", actGb, C.emerald], ["3. Logits + CE (" + (chunkCe ? "Chunked 512" : "Unchunked [B,S,V]") + ")", logitsGb, C.violet], ["4. CUDA + allocator overhead", ovhGb, C.ochre]].forEach(([lbl, val, col], i) => {
+      [["1. Static state (" + (muon ? "Hybrid Muon" : "AdamW") + ")", staticGb, C.navy], ["2. Activations (" + (ckpt ? "Block ckpt" : "Uncheckpointed") + ")", actGb, C.emerald], ["3. Logits + CE (" + (chunkCe ? "Chunked 256" : "Unchunked [B,S,V]") + ")", logitsGb, C.violet], ["4. CUDA/MPS runtime overhead", ovhGb, C.ochre]].forEach(([lbl, val, col], i) => {
         const yy = 114 + i * 38;
         s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 11px Inter,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${yy}" text-anchor="end" style="fill:${col};stroke:none;font:700 11px JetBrains Mono,monospace">${fmtFix(val, 2)} GB</text>`;
@@ -2031,21 +2269,22 @@
 
       return {
         readout: `${fmtFix(peakGb, 2)} GB`, value: peakGb,
-        tag: oom ? `OOM! exceeds 8.0 GB by +${fmtFix(peakGb - 8.0, 2)} GB` : `fits cleanly (+${fmtFix(8.0 - peakGb, 2)} GB headroom)`,
+        tag: oom ? `OOM! exceeds 8.0 GB by +${fmtFix(peakGb - 8.0, 2)} GB` : `fits cleanly (+${fmtFix(8.0 - peakGb, 2)} GB headroom, BF16 modeled)`,
         tagCls: oom ? "warn" : "ok",
-        insight: `Toggle Hybrid Muon, Selective Checkpointing, or Chunked CE off to see which component blows past 8.0 GB first.`,
+        insight: `Exact estimate_vram_gb() model from scripts/dragon_train.py (0.80 GB runtime overhead, 256-tok chunked CE). Toggle Muon, Checkpointing, or Chunked CE off to trigger OOM.`,
         kv: [["Static state", `${fmtFix(staticGb, 2)} GB`], ["Activations", `${fmtFix(actGb, 2)} GB`], ["Logits + CE", `${fmtFix(logitsGb, 2)} GB`], ["8 GB headroom", `${oom ? "−" : "+"}${fmtFix(Math.abs(8.0 - peakGb), 2)} GB`]],
       };
     },
 
     dragon_loop(svg, [B, accum, tfS]) {
-      const S = 1024, dChin = 1691243520, effFlopsTok = 0.6205e9 * 1.15;
+      // Exact dragon-8gb Chinchilla projection from runs/dragon_specs.json (N=85,705,856; 20N=1.7141B; 6N=514.2M FLOPs/tok)
+      const S = 1024, N = 85705856, dChin = 20 * N, flopsTok = 6 * N;
       const tokPerStep = B * accum * S;
       const totalSteps = Math.ceil(dChin / tokPerStep);
-      const tokPerSec = (tfS * 1e12) / effFlopsTok;
+      const tokPerSec = (tfS * 1e12) / flopsTok;
       const stepSec = tokPerStep / tokPerSec;
       const chinHrs = dChin / tokPerSec / 3600;
-      const actMb = (12 * B * S * 768 * 2 + 34 * B * S * 768) / 1e6;
+      const actMb = (12 * B * S * 640 * 2 + B * S * (10 * 640 + 3 * 2752) * 2) / 1e6;
       const W = svg.clientWidth || 460, H = svg.clientHeight || 348, px = 12, bw = W - px * 2;
       let s = "";
 
@@ -2059,12 +2298,12 @@
       const xStep = px + bw - 76;
       s += `<rect x="${xStep.toFixed(1)}" y="24" width="76" height="32" rx="5" fill="${C.navy}"/>`;
       s += `<text x="${(xStep + 38).toFixed(1)}" y="44" text-anchor="middle" style="fill:#fff;stroke:none;font:700 9.5px JetBrains Mono,monospace">1 STEP</text>`;
-      s += `<text x="${px}" y="70" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">Summing gradients in place averages all ${accum} micro-batches mathematically identically to a ${accum}-GPU cluster.</text>`;
+      s += `<text x="${px}" y="70" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">Summing gradients in place averages all ${accum} micro-batches identically to a ${accum}-GPU cluster.</text>`;
 
       // Panel B (bottom): Two-stage WSD curve
       const ml = 42, mr = 16, mt = 104, mb = 26;
       const X = (v) => ml + (v / 100) * (W - ml - mr), Y = (v) => H - mb - (v / 1.15) * (H - mt - mb);
-      s += `<text x="${ml}" y="94" class="k" style="font-size:10.5px">2. Dragon 85M WSD schedule · ${fmtFix(stepSec, 2)} s/step · ${fmtFix(chinHrs, 1)}h Chinchilla</text>`;
+      s += `<text x="${ml}" y="94" class="k" style="font-size:10.5px">2. dragon-8gb WSD schedule · ${fmtFix(stepSec, 2)} s/step · ${fmtFix(chinHrs, 1)}h projected Chinchilla</text>`;
       [0, 0.5, 1.0].forEach((yv) => { s += `<line class="g" x1="${ml}" x2="${W - mr}" y1="${Y(yv).toFixed(1)}" y2="${Y(yv).toFixed(1)}"/><text x="${ml - 6}" y="${(Y(yv) + 3.5).toFixed(1)}" text-anchor="end">${Math.round(yv * 100)}%</text>`; });
       [0, 25, 50, 75, 90, 100].forEach((xv) => s += `<text x="${X(xv).toFixed(1)}" y="${H - mb + 15}" text-anchor="middle">${xv}%</text>`);
       s += `<rect x="${X(3).toFixed(1)}" y="${mt}" width="${(X(90) - X(3)).toFixed(1)}" height="${H - mb - mt}" fill="${C.emerald}" opacity=".09"/>`;
@@ -2081,10 +2320,10 @@
 
       return {
         readout: `${fmt(tokPerStep, 0)} tok/step`, value: tokPerStep,
-        tag: `${fmtFix(chinHrs, 1)}h Chinchilla @ ${tfS} TF/s (act ${fmt(actMb, 0)} MB)`,
+        tag: `${fmtFix(chinHrs, 1)}h projected Chinchilla @ ${tfS} TF/s (act ${fmt(actMb, 0)} MB)`,
         tagCls: tokPerStep >= 65536 ? "ok" : "warn",
-        insight: `Micro-batch ${B} × ${accum} accum steps × 1,024 = ${fmt(tokPerStep, 0)} global tokens/step (${fmt(totalSteps, 0)} total steps; Stage-2 paper cooldown takes ${fmtFix(0.1 * chinHrs, 1)}h).`,
-        kv: [["Global batch", `${fmt(tokPerStep, 0)} tok`], ["Total steps", fmt(totalSteps, 0)], ["Throughput", `${fmtFix(tokPerSec / 1000, 1)}k tok/s`], ["Micro-batch act", `${fmt(actMb, 0)} MB`]],
+        insight: `Micro-batch ${B} × ${accum} accum steps × 1,024 = ${fmt(tokPerStep, 0)} global tokens/step (${fmt(totalSteps, 0)} total steps; projected Stage-2 cooldown ${fmtFix(0.1 * chinHrs, 1)}h).`,
+        kv: [["Global batch", `${fmt(tokPerStep, 0)} tok`], ["Total steps", fmt(totalSteps, 0)], ["Projected rate", `${fmtFix(tokPerSec / 1000, 1)}k tok/s`], ["Micro-batch act", `${fmt(actMb, 0)} MB`]],
       };
     },
 
@@ -2137,6 +2376,8 @@
     },
   };
 
+  const urlParams = new URLSearchParams(location.search);
+
   for (const lab of document.querySelectorAll(".tool.lab")) {
     const fn = LABS[lab.id];
     if (!fn) continue;
@@ -2148,12 +2389,58 @@
     const insight = lab.querySelector(".insight");
     const kvEl = lab.querySelector(".kv");
     const presets = [...lab.querySelectorAll("[data-preset]")];
+    let lastRes = null;
 
     const getToggles = () => {
       const obj = {};
       toggleBtns.forEach((b) => { obj[b.dataset.toggle] = b.getAttribute("aria-pressed") === "true"; });
       return obj;
     };
+
+    const buildShareUrl = () => {
+      const u = new URL(location.href);
+      u.search = "";
+      u.searchParams.set("lab", lab.id);
+      u.searchParams.set("v", fields.map((f) => f.value).join(","));
+      if (toggleBtns.length) {
+        u.searchParams.set(
+          "t",
+          toggleBtns.map((b) => `${b.dataset.toggle}:${b.getAttribute("aria-pressed") === "true" ? 1 : 0}`).join(","),
+        );
+      }
+      u.hash = lab.id;
+      return u.toString();
+    };
+
+    // Restore shared scenario from ?lab=<key>&v=...&t=... on page load
+    if (urlParams.get("lab") === lab.id) {
+      const vParam = urlParams.get("v");
+      if (vParam) {
+        const vals = vParam.split(",");
+        fields.forEach((f, i) => {
+          if (vals[i] !== undefined) {
+            const num = Number(vals[i]);
+            const lo = Number(f.min), hi = Number(f.max);
+            if (Number.isFinite(num)) {
+              f.value = String(Math.min(hi, Math.max(lo, num)));
+            }
+          }
+        });
+      }
+      const tParam = urlParams.get("t");
+      if (tParam) {
+        const tMap = {};
+        tParam.split(",").forEach((pair) => {
+          const [tk, tv] = pair.split(":");
+          if (tk) tMap[tk] = tv === "1" || tv === "true";
+        });
+        toggleBtns.forEach((b) => {
+          if (b.dataset.toggle in tMap) {
+            b.setAttribute("aria-pressed", tMap[b.dataset.toggle] ? "true" : "false");
+          }
+        });
+      }
+    }
 
     const update = () => {
       fields.forEach((f) => {
@@ -2164,6 +2451,7 @@
         }
       });
       const res = fn(svg, fields.map((f) => f.valueAsNumber), getToggles());
+      lastRes = res;
       readout.textContent = res.readout;
       readout.dataset.value = res.value;
       if (tag) {
@@ -2205,8 +2493,103 @@
       };
     }
 
+    const copyBtn = lab.querySelector(".copy-link");
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const shareUrl = buildShareUrl();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+          } else {
+            throw new Error("no clipboard api");
+          }
+        } catch {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = shareUrl;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch {
+            // graceful no-op in restricted contexts
+          }
+        }
+        copyBtn.textContent = "Copied link";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = "Copy link";
+          copyBtn.classList.remove("copied");
+        }, 1800);
+      };
+    }
+
+    const exportBtn = lab.querySelector(".export-json");
+    if (exportBtn) {
+      exportBtn.onclick = () => {
+        const inputs = {};
+        fields.forEach((f) => {
+          const lbl = f.parentElement.querySelector("label")?.textContent?.trim() || f.id;
+          const out = f.parentElement.querySelector("output")?.textContent?.trim() || f.value;
+          inputs[lbl] = { value: f.valueAsNumber, unit: f.dataset.unit || "", formatted: out };
+        });
+        const metrics = {};
+        if (lastRes && Array.isArray(lastRes.kv)) {
+          lastRes.kv.forEach(([k, v]) => { metrics[k] = v; });
+        }
+        const payload = {
+          lab: lab.id,
+          title: lab.querySelector(".ttl")?.textContent?.trim() || lab.id,
+          inputs,
+          toggles: getToggles(),
+          readout: lastRes?.readout || "",
+          tag: lastRes?.tag || "",
+          insight: lastRes?.insight || "",
+          metrics,
+          url: buildShareUrl(),
+          exported_at: new Date().toISOString(),
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = `${lab.id}-scenario.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(href), 500);
+      };
+    }
+
     if (svg && "ResizeObserver" in window) new ResizeObserver(update).observe(svg);
     update();
+  }
+
+  /* =====================================================================
+     3B. PRE-REVEAL PREDICTION PROMPTS
+     ===================================================================== */
+  for (const box of document.querySelectorAll("[data-predict]")) {
+    const btns = [...box.querySelectorAll("[data-p-idx]")];
+    const revealEl = box.querySelector(".predict-reveal");
+    const correct = Number(box.dataset.answer);
+    btns.forEach((btn, idx) => {
+      btn.onclick = () => {
+        btns.forEach((b, k) => {
+          b.setAttribute("aria-pressed", k === idx ? "true" : "false");
+          b.classList.toggle("chosen", k === idx);
+          b.classList.toggle("correct", k === correct);
+          b.classList.toggle("wrong", k === idx && k !== correct);
+        });
+        if (revealEl) {
+          const prefix = idx === correct ? "Spot on. " : `Closest answer: ${btns[correct]?.textContent || ""}. `;
+          revealEl.textContent = prefix + (box.dataset.reveal || "");
+          revealEl.classList.add("shown");
+        }
+      };
+    });
   }
 
   /* =====================================================================

@@ -97,6 +97,13 @@ footer {
 }
 header {
   border-bottom: 1px solid var(--line);
+  padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+}
+header .wrap {
+  width: 100%;
+  max-width: 1192px;
+  margin: 0 auto;
 }
 .top,
 .bottom,
@@ -120,13 +127,14 @@ h2,
   align-items: center;
 }
 .top {
-  height: 76px;
+  height: 68px;
   justify-content: space-between;
+  gap: 12px 24px;
 }
 .brand {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.75px;
+  letter-spacing: -0.025em;
   gap: 10px;
   color: var(--text);
   white-space: nowrap;
@@ -135,15 +143,17 @@ h2,
   color: var(--blue);
 }
 .brand img {
+  width: 36px;
+  height: 36px;
   margin-left: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   display: block;
 }
 nav {
-  gap: 26px;
+  gap: 24px;
   font-size: 14px;
-  font-weight: 650;
-  margin-right: 2%;
+  font-weight: 600;
+  margin-right: 0;
 }
 nav a {
   white-space: nowrap;

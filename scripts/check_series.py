@@ -1,6 +1,7 @@
 """Exercise the published HTML and independently check default and preset results."""
 
 from math import exp, isclose, log, sqrt
+import json
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -29,14 +30,25 @@ def _dragon_vocab_emb_share(V, d, tied=True):
 
 
 def _dragon_vram_peak(B, S, vK, muon=True, ckpt=True, chunk_ce=True):
-    V, L, d = vK * 1024, 12, 768
-    muonN, normsN, embN = 71958528, 20736, V * d
+    # Exact BF16 estimator matching open-pretrain/scripts/dragon_train.py (dragon-8gb)
+    V, L, d, d_ff = vK * 1024, 12, 640, 2752
+    muonN, normsN, embN = 75202560, 17536, V * d
     adamN = embN + normsN
     static_gb = (muonN * 12 + adamN * 16) / 1e9 if muon else ((muonN + adamN) * 16) / 1e9
-    act_gb = (L * B * S * d * 2 + 34 * B * S * d) / 1e9 if ckpt else (L * 34 * B * S * d) / 1e9
-    logit_rows = min(B * S, 512) if chunk_ce else B * S
-    logits_gb = (logit_rows * V * 8) / 1e9
-    return static_gb + act_gb + logits_gb + 0.65
+    layer_act = (B * S * (10 * d + 3 * d_ff) * 2) / 1e9
+    act_gb = (L * B * S * d * 2) / 1e9 + layer_act if ckpt else L * layer_act
+    logit_rows = min(B * S, 256) if chunk_ce else B * S
+    logits_gb = (2 * logit_rows * V * 4) / 1e9
+    return static_gb + act_gb + logits_gb + 0.80
+
+
+def _wilson_lo(n, p_pct):
+    z = 1.96
+    p = p_pct / 100.0
+    denom = 1.0 + (z * z) / n
+    center = (p + (z * z) / (2.0 * n)) / denom
+    margin = (z * sqrt((p * (1.0 - p)) / n + (z * z) / (4.0 * n * n))) / denom
+    return (center - margin) * 100.0
 
 
 expected = {
@@ -64,19 +76,34 @@ expected = {
     "window": (65 * 1024.0, 185 * 1024.0),
     "kernels": ((16 * 1024 * 128000 * 8) / 1e9, (32 * 1024 * 256000 * 8) / 1e9),
     "roofline": (3.35, 214.4),
-    # Post-training & Personal LLMs
+    # Post-training & Reasoning
     "rollouts": (262144.0, 524288.0),
     "odds": (25.0, (1 - 0.75**8) * 100),
     "adapter": (131072.0, 524288.0),
-    "personal": (None, None),  # checked for monotonicity & non-NaN below
     "testtime": (_testtime_cents(1800, 1), _testtime_cents(15800, 1)),
-    # How to Pretrain Your Dragon
+    # Personalizing Your Model
+    "personal": (None, None),  # checked for monotonicity & non-NaN below
+    "personal_diversity": (60.0, 29.2051),
+    "personal_cost": (4.525, 8.3),
+    "personal_eval": (_wilson_lo(50, 65), _wilson_lo(100, 70)),
+    # How to Pretrain Your Dragon (an LLM)
     "dragon_corpus": ((20 * 85.0) / (5.73 + 1500.0), (20 * 45.0) / 0.09),
     "dragon_vocab": (_dragon_vocab_emb_share(16384, 768), _dragon_vocab_emb_share(128000, 768)),
     "dragon_vram": (_dragon_vram_peak(4, 1024, 16), _dragon_vram_peak(16, 2048, 56)),
     "dragon_loop": (float(4 * 16 * 1024), float(2 * 64 * 1024)),
     "dragon_eval": ((2.4 / log(2)) / 3.6, (2.3 / log(2)) / 3.25),
 }
+
+# Cross-check canonical Dragon VRAM formula directly against synced dragon_specs.json
+_repo_root = Path(__file__).resolve().parents[1]
+_specs_path = _repo_root / "data" / "dragon" / "dragon_specs.json"
+if _specs_path.exists():
+    _specs = json.loads(_specs_path.read_text(encoding="utf-8"))
+    _canon_bf16 = _specs["vram_scenarios"]["dragon_8gb_canonical_muon"]["bf16"]["total_est_gb"]
+    assert isclose(_dragon_vram_peak(4, 1024, 16), _canon_bf16, rel_tol=1e-3), (
+        _dragon_vram_peak(4, 1024, 16),
+        _canon_bf16,
+    )
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
@@ -87,7 +114,7 @@ with sync_playwright() as pw:
     page.goto(base)
     page.click('nav a[href="guides/"]')
     urls = page.locator("a.chapter").evaluate_all("links=>links.map(a=>a.href)")
-    assert len(urls) == 6, urls
+    assert len(urls) == 7, urls
     # Verify legacy /by-the-numbers/ redirects cleanly to /guides/
     page.goto(base + "by-the-numbers/optimizers/")
     page.wait_for_url("**/guides/optimizers/**")
@@ -95,8 +122,9 @@ with sync_playwright() as pw:
     repo_root = Path(__file__).resolve().parents[1]
     sm_root = ET.fromstring((repo_root / "sitemap.xml").read_text(encoding="utf-8"))
     sm_locs = [el.text for el in sm_root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
-    assert len(sm_locs) == 10, sm_locs
+    assert len(sm_locs) == 11, sm_locs
     assert "https://openpretrain.ai/guides/" in sm_locs
+    assert "https://openpretrain.ai/guides/personalization/" in sm_locs
     assert "https://openpretrain.ai/sitemap/" in sm_locs
     assert "Sitemap: https://openpretrain.ai/sitemap.xml" in (repo_root / "robots.txt").read_text(encoding="utf-8")
 
@@ -136,11 +164,21 @@ with sync_playwright() as pw:
             assert hero_svg.evaluate("el => el.children.length > 0"), url
             if url.endswith("/how-to-pretrain-your-dragon/"):
                 hero_cap = page.locator("[data-hero] .hero-lab-caption").inner_text()
-                assert "18.6h Chinchilla" in hero_cap, hero_cap
+                assert "16.3h projected" in hero_cap, hero_cap
             for btn in page.locator("[data-hero] [data-hg]").all():
                 btn.click()
                 assert "NaN" not in page.locator("[data-hero]").inner_text()
                 assert "Infinity" not in page.locator("[data-hero]").inner_text()
+
+            # Exercise pre-reveal prediction cards
+            for pred in page.locator("[data-predict]").all():
+                p_btns = pred.locator("[data-p-idx]")
+                assert p_btns.count() >= 2, url
+                p_ans = int(pred.get_attribute("data-answer"))
+                p_btns.nth((p_ans + 1) % p_btns.count()).click()
+                assert pred.locator(".predict-reveal.shown").count() == 1, url
+                p_btns.nth(p_ans).click()
+                assert pred.locator(".predict-reveal").inner_text().startswith("Spot on."), url
 
             # Exercise all deep SVG labs
             for lab in page.locator(".tool.lab").all():
@@ -149,6 +187,8 @@ with sync_playwright() as pw:
                 start, trial = expected[key]
                 value = lab.locator(".readout")
                 assert lab.locator(".lab-svg").evaluate("el => el.children.length > 0"), key
+                assert lab.locator(".copy-link").count() == 1, key
+                assert lab.locator(".export-json").count() == 1, key
                 v0 = float(value.get_attribute("data-value"))
                 if start is not None:
                     assert isclose(v0, start, rel_tol=1e-4), (key, v0, start)
@@ -188,7 +228,7 @@ with sync_playwright() as pw:
         assert seen == set(expected), (seen, set(expected))
         assert not errors, errors
         print(
-            "All 30 SVG labs, 6 heroes, 6 opening micro-labs, debates, quizzes, layout & anchors passed at",
+            f"All {len(expected)} SVG labs, 7 heroes, 7 opening micro-labs, predictions, debates, quizzes, layout & anchors passed at",
             width,
             flush=True,
         )

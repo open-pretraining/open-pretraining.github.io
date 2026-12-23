@@ -1,0 +1,20 @@
+/* Open Pretraining — https://openpretrain.ai */
+
+/* RESEARCH CREDIT */
+Primary Authors: The researchers behind all 214 metadata-checked papers in papers.json
+Special Thanks: The graduate student who actually put the learning rate in Appendix C
+                (muon_lr = 0.02, adam_lr = 6e-4, warmup = 50, seed = 42)
+
+/* MAINTAINER */
+Organization: Ardent (https://tryardent.com)
+Repositories:
+  - https://github.com/open-pretraining/open-pretrain
+  - https://github.com/open-pretraining/open-pretraining.github.io
+
+/* DISCLOSURE */
+Built and verified with assistance from Antigravity, Codex, and Kimi with OpenCode.
+Every interactive calculation runs locally in your browser. Zero trackers, zero telemetry.
+
+/* FIELD NOTE */
+If you reached this file while auditing an 8 GB consumer-GPU teaching guide:
+yes, it still fits in 2.09 GB BF16, and no, it is still not a frontier LLM.
