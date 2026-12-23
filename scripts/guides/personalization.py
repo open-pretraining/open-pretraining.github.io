@@ -10,11 +10,16 @@ guide = dict(
     read_min=4,
     hook="Standard alignment averages thousands of human raters into one polite middle-of-the-road voice. How do you teach a model your taste when two answers are equally smart and reasonable people disagree?",
     summary="Why average-human RLHF feels bland, what PersonalLLM actually proved about persona collapse and Winning-Only ICL, decoding the personal reward vector, and testing a blind held-out A/B workflow honestly.",
-    lead="Math has one right answer; writing voice, brevity, and candor do not. Feel your own taste vector form in a live Taste Studio, separate reported research findings from workflows worth testing, decode the personal reward equation, and step straight into the papers.",
+    lead="You score 13 wins out of 20 blind replies (65%) and celebrate — until you realize a completely dumb 50/50 coin hits 13/20 purely by luck about one time in eight. Build your own taste profile live, flip real coins against your eyes, and separate published findings from workflows worth testing.",
+    hero_stats=[
+        ("~90% → ~50%", "PersonalLLM collapse rate: persona prompts vs. sparse taste mixtures"),
+        ("1 in 8", "Odds a fair 50/50 coin hits ≥ 13/20 (65%) purely by chance"),
+        ("50–100 pairs", "Blind held-out A/B checks needed so a 65%–70% win clears chance"),
+    ],
     index_facts=[
-        ("~90% vs. ~50%", "PersonalLLM top-1 collapse: persona prompts vs. sparse taste mixtures"),
-        ("Winning-Only", "beats Winning+Losing in-context on Llama-3-8B-Instruct (less bad-style copying)"),
-        ("n ≥ 50–100", "blind held-out A/B pairs needed so a 65%–70% win clears a coin flip"),
+        ("~90% vs. ~50%", "persona prompt vs. mixture collapse"),
+        ("Winning-Only", "beats Win+Lose in-context (Llama-3-8B)"),
+        ("n ≥ 50–100", "blind A/B pairs to beat coin luck"),
     ],
     index_cta="Build your taste profile & step into the papers",
     starter_anchor="toy-pers_taste",
@@ -133,6 +138,12 @@ guide = dict(
                 "Need verifiable math or code reasoning instead?",
                 "When answers can be checked by a compiler or proof rather than subjective taste, head over to <a href=\"../post-training-and-personal-llms/\">How Post-Training &amp; Reasoning Work →</a>.",
             ),
+            workbench=dict(
+                id="wb_personal",
+                summary="By the Numbers: ICL prompt cost vs. Best-of-N vs. QLoRA DPO",
+                kicker="By the Numbers Workbench · Illustrative Cost Crossover",
+                sub="Slide monthly usage to see where recurring in-context prompt tokens cross a one-time QLoRA DPO fine-tune.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -245,11 +256,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rebuilt in the Floor-0-to-Paper Elevator format: Taste Studio lobby toy, explicit separation of PersonalLLM findings vs. blind A/B workflow with Wilson confidence toy, color-coded personal reward vector decoder, honest 3-rung workflow ladder (noting per-turn prompt-token cost on ICL), and guided 4-paper bridge.",
-        ),
-        (
-            "2026-12-23",
-            "Launched standalone Personalizing Your Model guide split out from Post-training & Reasoning.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math, coin-flip simulator, and cost-crossover workbench.",
         ),
     ],
 )

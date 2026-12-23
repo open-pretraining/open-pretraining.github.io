@@ -142,6 +142,15 @@
       let N = 1.0; // billions
 
       body.innerHTML = `
+        <div class="el-pred">
+          <p class="el-pred-k">Predict before you slide</p>
+          <p class="el-pred-q">Hold compute fixed (<code>C = 6ND</code>) and <b>double</b> model size <code>N</code>. Does tokens-per-parameter (<code>D/N</code>) drop by <b>2×</b> or <b>4×</b>?</p>
+          <div class="tbtn-row">
+            <button type="button" class="tbtn" data-ssp="0" aria-pressed="false">Drops 2× (halved)</button>
+            <button type="button" class="tbtn" data-ssp="1" aria-pressed="false">Drops 4× (quartered!)</button>
+          </div>
+          <p class="el-pred-fb" data-ss-fb role="status"></p>
+        </div>
         <div class="tbtn-row" data-ss-presets>
           <button type="button" class="tbtn" data-n="0.5" aria-pressed="false">0.5B (Overtrained 80:1)</button>
           <button type="button" class="tbtn" data-n="1.0" aria-pressed="true">1.0B (Chinchilla 20:1)</button>
@@ -161,6 +170,18 @@
         <div class="el-stats" data-ss-stats></div>
         <p class="el-note-dark" data-ss-note></p>
       `;
+
+      const ssPredBtns = [...body.querySelectorAll("[data-ssp]")];
+      const ssFb = body.querySelector("[data-ss-fb]");
+      ssPredBtns.forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.ssp);
+          ssPredBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === idx ? "true" : "false"));
+          ssFb.innerHTML =
+            (idx === 1 ? "Spot on — it drops 4×! " : "Surprise — it actually drops 4×! ") +
+            "Doubling <code>N</code> forces <code>D</code> to halve, so <code>D / N</code> shrinks by <code>(1/2) / 2 = 1/4</code>. Slide from 1.0B to 2.0B below and watch 20:1 plunge to 5:1.";
+        };
+      });
 
       const slider = body.querySelector("[data-ss-slider]");
       const outEl = body.querySelector("[data-ss-out]");
@@ -799,6 +820,7 @@
     attn_sticky(body) {
       let q1 = 2.0;
       let q2 = 0.2;
+      let scaledOn = true;
       const KEYS = [
         { word: "animal", k: [2, 0], col: "#53C99B", tag: "living thing" },
         { word: "street", k: [0, 2], col: "#F39C4B", tag: "place" },
@@ -810,6 +832,10 @@
           <button type="button" class="tbtn" data-q="2.0,0.2" aria-pressed="true">"too tired" → living thing</button>
           <button type="button" class="tbtn" data-q="0.2,2.0" aria-pressed="false">"too wide" → place</button>
           <button type="button" class="tbtn" data-q="1.0,1.0" aria-pressed="false">Split 50/50</button>
+        </div>
+        <div class="tbtn-row" data-as-scale>
+          <button type="button" class="tbtn" data-sc="1" aria-pressed="true">✓ Divide by √dₖ (calmed)</button>
+          <button type="button" class="tbtn" data-sc="0" aria-pressed="false">✕ Drop √dₖ at dₖ = 128 (spiky!)</button>
         </div>
         <div class="slider-grid">
           <div class="sl-box">
@@ -832,6 +858,7 @@
       `;
 
       const preBtns = [...body.querySelectorAll("[data-as-pre] [data-q]")];
+      const scBtns = [...body.querySelectorAll("[data-as-scale] [data-sc]")];
       const s1 = body.querySelector("[data-q1]");
       const s2 = body.querySelector("[data-q2]");
       const o1 = body.querySelector("[data-q1-out]");
@@ -846,10 +873,14 @@
           const [a, c] = b.dataset.q.split(",").map(Number);
           b.setAttribute("aria-pressed", Math.abs(a - q1) < 0.05 && Math.abs(c - q2) < 0.05 ? "true" : "false");
         });
+        scBtns.forEach((b) =>
+          b.setAttribute("aria-pressed", (b.dataset.sc === "1") === scaledOn ? "true" : "false"),
+        );
 
-        const invSqrt2 = 1 / Math.SQRT2;
+        // In a real 128-dim head, unscaled dot products grow ~sqrt(128/2) = 8x wider than our 2D toy
+        const scaleMult = scaledOn ? 1 / Math.SQRT2 : Math.sqrt(64) / Math.SQRT2;
         const dots = KEYS.map((item) => item.k[0] * q1 + item.k[1] * q2);
-        const scaled = dots.map((d) => d * invSqrt2);
+        const scaled = dots.map((d) => d * scaleMult);
         const maxS = Math.max(...scaled);
         const exps = scaled.map((x) => Math.exp(x - maxS));
         const sumE = exps.reduce((a, b) => a + b, 0);
@@ -860,14 +891,23 @@
           return `<div class="sl-box" style="gap:5px;padding:9px 11px">
             <div class="sl-head">
               <span style="font:700 13px/1.2 JetBrains Mono,monospace;color:#FFFFFF">${esc(item.word)} <span style="color:#8FA4C2;font-weight:500">= [${item.k[0]}, ${item.k[1]}]</span></span>
-              <span style="font:600 12px/1.2 JetBrains Mono,monospace;color:${item.col}">q·k = ${fmtFix(dots[i], 2)} → <b>${fmtFix(pct, 1)}%</b></span>
+              <span style="font:600 12px/1.2 JetBrains Mono,monospace;color:${item.col}">score = ${fmtFix(scaled[i], 2)} → <b>${fmtFix(pct, 1)}%</b></span>
             </div>
             <div class="wb-track"><div class="wb-fill" style="width:${clamp(pct, 2, 100).toFixed(1)}%;background:${item.col}"></div></div>
           </div>`;
         }).join("");
 
-        noteEl.innerHTML = `Query <code>q = [${fmtFix(q1, 1)}, ${fmtFix(q2, 1)}]</code>. Dot products are scaled by <code>1/√2</code> and passed through <code>softmax</code> so the weights always sum to <b>100%</b>.`;
+        noteEl.innerHTML = scaledOn
+          ? `Query <code>q = [${fmtFix(q1, 1)}, ${fmtFix(q2, 1)}]</code>. Dividing by <code>√dₖ</code> keeps scores calm so <code>softmax</code> blends context smoothly and gradients stay alive.`
+          : `<b>Without <code>÷ √dₖ</code> at <code>dₖ = 128</code>:</b> raw dot products inflate ~8× wider, slamming <code>softmax</code> into a near-100% winner-take-all spike where gradients vanish!`;
       };
+
+      scBtns.forEach((b) => {
+        b.onclick = () => {
+          scaledOn = b.dataset.sc === "1";
+          render();
+        };
+      });
 
       s1.addEventListener("input", () => {
         q1 = s1.valueAsNumber;
@@ -902,6 +942,15 @@
       let timer = null;
 
       body.innerHTML = `
+        <div class="el-pred">
+          <p class="el-pred-k">Predict before you test</p>
+          <p class="el-pred-q">AdamW cruises straight down the <code>0°</code> canyon. Now rotate the <b>exact same canyon 45°</b> without making it steeper — does AdamW stay straight?</p>
+          <div class="tbtn-row">
+            <button type="button" class="tbtn" data-ovp="0" aria-pressed="false">Yes — same shape, same path</button>
+            <button type="button" class="tbtn" data-ovp="1" aria-pressed="false">No — diagonal coupling trips it up</button>
+          </div>
+          <p class="el-pred-fb" data-ov-fb role="status"></p>
+        </div>
         <div class="tbtn-row">
           <button type="button" class="tbtn" data-rot="0" aria-pressed="false">0° Axis-aligned</button>
           <button type="button" class="tbtn" data-rot="45" aria-pressed="true">45° Rotated canyon</button>
@@ -918,6 +967,18 @@
         <div class="el-stats" data-ov-stats></div>
         <p class="el-note-dark" data-ov-note></p>
       `;
+
+      const ovPredBtns = [...body.querySelectorAll("[data-ovp]")];
+      const ovFb = body.querySelector("[data-ov-fb]");
+      ovPredBtns.forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.ovp);
+          ovPredBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === idx ? "true" : "false"));
+          ovFb.innerHTML =
+            (idx === 1 ? "Spot on — rotating breaks AdamW! " : "Surprise — rotating trips AdamW up! ") +
+            "Because AdamW scales each coordinate independently, twisting the valley 45° couples <code>x</code> and <code>y</code>. Click <b>AdamW</b> then <b>Muon</b> at 45° to compare.";
+        };
+      });
 
       const rotBtns = [...body.querySelectorAll("[data-rot]")];
       const optBtns = [...body.querySelectorAll("[data-opt]")];
@@ -1324,6 +1385,11 @@
       let kTries = 4;
 
       body.innerHTML = `
+        <div class="tbtn-row" data-gr-pre>
+          <button type="button" class="tbtn" data-grp="1,0,0,0" aria-pressed="true">1 / 4 right (Goldilocks)</button>
+          <button type="button" class="tbtn" data-grp="0,0,0,0" aria-pressed="false">All 4 wrong (σ = 0!)</button>
+          <button type="button" class="tbtn" data-grp="1,1,1,1" aria-pressed="false">All 4 right (σ = 0!)</button>
+        </div>
         <div class="el-grpo-grid" data-gr-cards></div>
         <div class="el-stats" data-gr-stats></div>
         <div class="sl-box">
@@ -1338,6 +1404,7 @@
         <p class="el-note-dark" data-gr-note></p>
       `;
 
+      const grPreBtns = [...body.querySelectorAll("[data-grp]")];
       const cardsEl = body.querySelector("[data-gr-cards]");
       const statsEl = body.querySelector("[data-gr-stats]");
       const kSlider = body.querySelector("[data-gr-k]");
@@ -1345,6 +1412,19 @@
       const kBar = body.querySelector("[data-gr-bar]");
       const oddsEl = body.querySelector("[data-gr-odds]");
       const noteEl = body.querySelector("[data-gr-note]");
+
+      const syncPre = () => {
+        const cur = rewards.join(",");
+        grPreBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.grp === cur ? "true" : "false"));
+      };
+      grPreBtns.forEach((b) => {
+        b.onclick = () => {
+          const vals = b.dataset.grp.split(",").map(Number);
+          vals.forEach((v, i) => (rewards[i] = v));
+          syncPre();
+          render();
+        };
+      });
 
       const render = () => {
         const n = rewards.length;
@@ -1374,6 +1454,7 @@
           btn.onclick = () => {
             const i = Number(btn.dataset.ri);
             rewards[i] = rewards[i] ? 0 : 1;
+            syncPre();
             render();
           };
         });
@@ -1604,6 +1685,12 @@
           <svg viewBox="0 0 480 126" role="img" aria-label="95 percent Wilson confidence interval compared with 50 percent coin flip line" data-pc-svg></svg>
         </div>
         <div class="el-stats" data-pc-stats></div>
+        <div class="sl-box">
+          <div class="tbtn-row">
+            <button type="button" class="tbtn tbtn-play" data-pc-flip>🪙 Flip 20 fair coins (50/50 luck test)</button>
+          </div>
+          <p class="el-note-dark" data-pc-sim>Click to simulate 20 blind choices from a completely random 50/50 coin — pure luck hits 13/20 (65%) about 1 time in 8!</p>
+        </div>
         <p class="el-note-dark" data-pc-note></p>
       `;
 
@@ -1614,6 +1701,28 @@
       const pOut = body.querySelector("[data-pc-pout]");
       const svg = body.querySelector("[data-pc-svg]");
       const statsEl = body.querySelector("[data-pc-stats]");
+      const flipBtn = body.querySelector("[data-pc-flip]");
+      const simEl = body.querySelector("[data-pc-sim]");
+      let simTrials = 0;
+      let simFalseWins = 0;
+      flipBtn.onclick = () => {
+        let heads = 0;
+        let dots = "";
+        for (let i = 0; i < 20; i++) {
+          const h = Math.random() < 0.5;
+          if (h) heads++;
+          dots += `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 2px;background:${h ? "#53C99B" : "#30486B"}"></span>`;
+        }
+        simTrials++;
+        const fooled = heads >= 13;
+        if (fooled) simFalseWins++;
+        simEl.innerHTML =
+          `${dots}<br><b>Random coin got ${heads}/20 (${heads * 5}%)</b> ` +
+          (fooled
+            ? `<span style="color:#F07184">— looks like a 65%+ "win" purely by chance!</span>`
+            : `— hovering near 50%.`) +
+          ` <span style="color:#8FA4C2">(Fake ≥65% wins so far: ${simFalseWins}/${simTrials})</span>`;
+      };
       const noteEl = body.querySelector("[data-pc-note]");
 
       const render = () => {
@@ -1699,12 +1808,274 @@
     },
   };
 
-  /* Mount every elevator toy present on the page */
+  /* =====================================================================
+     1B. SIX "MEET THE MODELS" FLOOR-3 QUANTITATIVE WORKBENCHES
+     ===================================================================== */
+  const WORKBENCHES = {
+    wb_pretrain(body) {
+      const CAST = [
+        { nm: "Dragon (85.7M)", N: 0.0857, D: 1.71, gpu: "1× RTX 4090 (15 TF/s est.)", tf: 15, hrUsd: 0.45, note: "Canonical 8 GB Chinchilla 20:1 target from dragon_train.py." },
+        { nm: "Chinchilla (70B)", N: 70, D: 1400, gpu: "256× H100 @ 35% MFU", tf: 256 * 346, hrUsd: 256 * 2.5, note: "Hoffmann et al. (2022) compute-optimal 20:1 reference." },
+        { nm: "Llama 3 (8B)", N: 8, D: 15000, gpu: "256× H100 @ 35% MFU", tf: 256 * 346, hrUsd: 256 * 2.5, note: "1,875 tokens/param (~94× Chinchilla) to make serving cheap." },
+        { nm: "DeepSeek-V3 (37B act.)", N: 37, D: 14800, gpu: "2048× H800 (reported 2.788M H800-h)", tf: 2048 * 280, hrUsd: 2048 * 2.0, note: "671B total MoE, 37B active per token → 6 × 37B × 14.8T FLOPs." },
+      ];
+      let idx = 0;
+      body.innerHTML = `
+        <div class="tbtn-row" data-wbp-cast></div>
+        <div class="el-stats" data-wbp-stats></div>
+        <p class="el-note-dark" data-wbp-note></p>
+      `;
+      const castEl = body.querySelector("[data-wbp-cast]");
+      const statsEl = body.querySelector("[data-wbp-stats]");
+      const noteEl = body.querySelector("[data-wbp-note]");
+      const render = () => {
+        const m = CAST[idx];
+        const flops = 6 * m.N * 1e9 * m.D * 1e9;
+        const ratio = m.D / m.N;
+        const hrs = flops / (m.tf * 1e12 * 3600);
+        const exp = Math.floor(Math.log10(flops));
+        const mant = flops / Math.pow(10, exp);
+        const books = (m.D * 1e9) / 1e5; // ~100k tokens per paperback novel
+        castEl.innerHTML = CAST.map((c, i) => `<button type="button" class="tbtn" data-ci="${i}" aria-pressed="${i === idx ? "true" : "false"}">${esc(c.nm)}</button>`).join("");
+        castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
+        statsEl.innerHTML = `
+          <div class="el-stat sky"><span>Compute (6ND)</span><b>${fmtFix(mant, 2)} × 10<sup>${exp}</sup></b></div>
+          <div class="el-stat ${ratio <= 25 ? "ok" : "warn"}"><span>Tokens / Active Param</span><b>${fmt(ratio, ratio < 50 ? 1 : 0)} : 1</b></div>
+          <div class="el-stat"><span>Novel Equivalent</span><b>${books >= 1e6 ? fmtFix(books / 1e6, 1) + "M novels" : fmt(books, 0) + " novels"}</b></div>
+          <div class="el-stat ok"><span>Est. Wall Time</span><b>${hrs < 48 ? fmtFix(hrs, 1) + " h" : fmtFix(hrs / 24, 1) + " days"}</b></div>
+        `;
+        noteEl.innerHTML = `<b>${esc(m.nm)}</b> (${esc(m.gpu)}): ${esc(m.note)} <span style="color:#8FA4C2">(Modeled estimate; 1 novel ≈ 100k tokens.)</span>`;
+      };
+      render();
+    },
+
+    wb_optimizers(body) {
+      const CAST = [
+        { nm: "Dragon (85.7M)", totalM: 85.71, twoDFrac: 0.877 },
+        { nm: "Llama 3 (8B)", totalM: 8030, twoDFrac: 0.935 },
+        { nm: "70B Dense", totalM: 70600, twoDFrac: 0.985 },
+      ];
+      let idx = 0;
+      body.innerHTML = `
+        <div class="tbtn-row" data-wbo-cast></div>
+        <div class="el-stats" data-wbo-stats></div>
+        <p class="el-note-dark" data-wbo-note></p>
+      `;
+      const castEl = body.querySelector("[data-wbo-cast]");
+      const statsEl = body.querySelector("[data-wbo-stats]");
+      const noteEl = body.querySelector("[data-wbo-note]");
+      const render = () => {
+        const m = CAST[idx];
+        const adamGb = (m.totalM * 1e6 * 16) / 1e9; // BF16 w (2) + grad (2) + FP32 master (4) + m (4) + v (4)
+        const muonGb = (m.totalM * 1e6 * (m.twoDFrac * 12 + (1 - m.twoDFrac) * 16)) / 1e9;
+        const savedGb = adamGb - muonGb;
+        const pct = (savedGb / adamGb) * 100;
+        castEl.innerHTML = CAST.map((c, i) => `<button type="button" class="tbtn" data-ci="${i}" aria-pressed="${i === idx ? "true" : "false"}">${esc(c.nm)}</button>`).join("");
+        castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
+        statsEl.innerHTML = `
+          <div class="el-stat warn"><span>Pure AdamW (16 B/p)</span><b>${fmtFix(adamGb, adamGb < 5 ? 2 : 1)} GB</b></div>
+          <div class="el-stat ok"><span>Hybrid Muon (~12 B/p 2D)</span><b>${fmtFix(muonGb, muonGb < 5 ? 2 : 1)} GB</b></div>
+          <div class="el-stat sky"><span>Static VRAM Saved</span><b>${fmtFix(savedGb, savedGb < 5 ? 2 : 1)} GB (−${fmtFix(pct, 1)}%)</b></div>
+        `;
+        noteEl.innerHTML = `<b>${esc(m.nm)}:</b> Dropping AdamW’s second-moment buffer <code>v</code> on ${(m.twoDFrac * 100).toFixed(1)}% 2D hidden weights frees <b>${fmtFix(savedGb, savedGb < 5 ? 2 : 1)} GB</b> of static GPU memory before activations even begin.`;
+      };
+      render();
+    },
+
+    wb_tokenizers(body) {
+      const CAST = [
+        { nm: "Dragon (16k)", V: 16384, d: 640, totalM: 85.71, tied: true, fert: 1.0 },
+        { nm: "GPT-2 (50k)", V: 50257, d: 768, totalM: 124.4, tied: true, fert: 2.3 },
+        { nm: "Llama 3 (128k)", V: 128256, d: 4096, totalM: 8030, tied: false, fert: 1.45 },
+        { nm: "Gemma 2 (256k)", V: 256000, d: 2304, totalM: 2610, tied: true, fert: 1.15 },
+      ];
+      let idx = 0;
+      body.innerHTML = `
+        <div class="tbtn-row" data-wbt-cast></div>
+        <div class="el-stats" data-wbt-stats></div>
+        <p class="el-note-dark" data-wbt-note></p>
+      `;
+      const castEl = body.querySelector("[data-wbt-cast]");
+      const statsEl = body.querySelector("[data-wbt-stats]");
+      const noteEl = body.querySelector("[data-wbt-note]");
+      const render = () => {
+        const m = CAST[idx];
+        const embM = ((m.tied ? 1 : 2) * m.V * m.d) / 1e6;
+        const share = (embM / m.totalM) * 100;
+        const dtype = m.V <= 65536 ? "uint16 (2 B)" : "uint32 (4 B)";
+        const attnTax = m.fert * m.fert;
+        castEl.innerHTML = CAST.map((c, i) => `<button type="button" class="tbtn" data-ci="${i}" aria-pressed="${i === idx ? "true" : "false"}">${esc(c.nm)}</button>`).join("");
+        castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
+        statsEl.innerHTML = `
+          <div class="el-stat sky"><span>Embedding Share</span><b>${fmtFix(share, 1)}% (${fmtFix(embM, 1)}M)</b></div>
+          <div class="el-stat ${m.V <= 65536 ? "ok" : "warn"}"><span>Shard Width</span><b>${dtype}</b></div>
+          <div class="el-stat ${attnTax > 3 ? "bad" : "ok"}"><span>Non-Latin Prefill Tax</span><b>${fmtFix(attnTax, 2)}× (k²)</b></div>
+        `;
+        noteEl.innerHTML = `<b>${esc(m.nm)}:</b> With <code>V = ${fmt(m.V, 0)}</code> and width <code>d = ${m.d}</code> (${m.tied ? "tied" : "untied"}), the vocabulary table accounts for <b>${fmtFix(share, 1)}%</b> of total weights.`;
+      };
+      render();
+    },
+
+    wb_attention(body) {
+      const CAST = [
+        { nm: "GPT-2 (124M MHA)", L: 12, kvH: 12, dh: 64, mla: false, wGb: 0.25 },
+        { nm: "Llama 3 (8B GQA 4:1)", L: 32, kvH: 8, dh: 128, mla: false, wGb: 16.0 },
+        { nm: "Llama 3 (70B GQA 8:1)", L: 80, kvH: 8, dh: 128, mla: false, wGb: 140.0 },
+        { nm: "DeepSeek-V3 (MLA)", L: 61, kvH: 1, dh: 576, mla: true, wGb: 671.0 },
+      ];
+      let idx = 1;
+      let ctxK = 32;
+      body.innerHTML = `
+        <div class="tbtn-row" data-wba-cast></div>
+        <div class="sl-box">
+          <div class="sl-head">
+            <label for="ewb-attn-ctx">Context length (S)</label>
+            <output for="ewb-attn-ctx" data-wba-out>32k tokens</output>
+          </div>
+          <input id="ewb-attn-ctx" type="range" min="4" max="128" step="4" value="32" data-wba-sl>
+        </div>
+        <div class="el-stats" data-wba-stats></div>
+        <p class="el-note-dark" data-wba-note></p>
+      `;
+      const castEl = body.querySelector("[data-wba-cast]");
+      const sl = body.querySelector("[data-wba-sl]");
+      const outEl = body.querySelector("[data-wba-out]");
+      const statsEl = body.querySelector("[data-wba-stats]");
+      const noteEl = body.querySelector("[data-wba-note]");
+      const render = () => {
+        const m = CAST[idx];
+        const S = ctxK * 1024;
+        // BF16 KV cache: 2 * L * kvH * dh * 2 bytes (or MLA compressed latent ~1 * L * 576 * 2 bytes)
+        const bytesPerTok = m.mla ? m.L * m.dh * 2 : 2 * m.L * m.kvH * m.dh * 2;
+        const kvGb = (bytesPerTok * S) / 1e9;
+        // H100 SXM HBM3 bandwidth ~3.35 TB/s; ceiling tokens/s per single stream reading weights + KV
+        const streamReadGb = m.wGb + kvGb;
+        const maxTokS = 3350 / streamReadGb;
+        outEl.textContent = `${ctxK}k tokens`;
+        castEl.innerHTML = CAST.map((c, i) => `<button type="button" class="tbtn" data-ci="${i}" aria-pressed="${i === idx ? "true" : "false"}">${esc(c.nm)}</button>`).join("");
+        castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
+        statsEl.innerHTML = `
+          <div class="el-stat sky"><span>KV Cache (BF16)</span><b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b></div>
+          <div class="el-stat ok"><span>Per Token</span><b>${fmt(bytesPerTok / 1024, 1)} KB</b></div>
+          <div class="el-stat warn"><span>H100 BW Ceiling</span><b>${fmt(maxTokS, 0)} tok/s</b></div>
+        `;
+        noteEl.innerHTML = `<b>${esc(m.nm)} @ ${ctxK}k context:</b> One conversation holds <b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b> of BF16 KV cache (${fmt(bytesPerTok / 1024, 1)} KB per token). Notice how DeepSeek-V3’s MLA latent cache is smaller than Llama 3 8B’s despite 80× more total weights!`;
+      };
+      sl.addEventListener("input", () => { ctxK = sl.valueAsNumber; render(); });
+      render();
+    },
+
+    wb_post(body) {
+      let rank = 16;
+      let thinkK = 2;
+      body.innerHTML = `
+        <div class="slider-grid">
+          <div class="sl-box">
+            <div class="sl-head">
+              <label for="ewb-post-r">LoRA rank (r) on 8B model</label>
+              <output for="ewb-post-r" data-wbpo-rout>r = 16</output>
+            </div>
+            <input id="ewb-post-r" type="range" min="4" max="64" step="4" value="16" data-wbpo-r>
+          </div>
+          <div class="sl-box">
+            <div class="sl-head">
+              <label for="ewb-post-t">Scratchpad tokens (k)</label>
+              <output for="ewb-post-t" data-wbpo-tout>2k tokens</output>
+            </div>
+            <input id="ewb-post-t" type="range" min="1" max="16" step="1" value="2" data-wbpo-t>
+          </div>
+        </div>
+        <div class="el-stats" data-wbpo-stats></div>
+        <p class="el-note-dark" data-wbpo-note></p>
+      `;
+      const rSl = body.querySelector("[data-wbpo-r]");
+      const tSl = body.querySelector("[data-wbpo-t]");
+      const rOut = body.querySelector("[data-wbpo-rout]");
+      const tOut = body.querySelector("[data-wbpo-tout]");
+      const statsEl = body.querySelector("[data-wbpo-stats]");
+      const noteEl = body.querySelector("[data-wbpo-note]");
+      const render = () => {
+        // 8B Llama-3-like 32 layers, 7 linear projections per layer ~ 2 * 4096 * r * 7 * 32 (approx)
+        const loraM = (32 * 2 * (4 * 4096 + 3 * 9216) * rank) / 1e6;
+        const pct = (loraM / 8030) * 100;
+        // Total KV traffic reading a growing scratchpad of T tokens: 0.5 * T^2 * 131 KB/tok (Llama 3 8B)
+        const T = thinkK * 1024;
+        const kvTrafficGb = (0.5 * T * T * 131072) / 1e9;
+        rOut.textContent = `r = ${rank}`;
+        tOut.textContent = `${thinkK}k tokens`;
+        statsEl.innerHTML = `
+          <div class="el-stat ok"><span>LoRA Trainable</span><b>${fmtFix(loraM, 1)}M (${fmtFix(pct, 2)}%)</b></div>
+          <div class="el-stat sky"><span>Adapter Disk Size</span><b>${fmtFix(loraM * 2, 0)} MB (BF16)</b></div>
+          <div class="el-stat ${kvTrafficGb > 500 ? "warn" : "ok"}"><span>KV Traffic (1 reply)</span><b>${kvTrafficGb >= 1000 ? fmtFix(kvTrafficGb / 1000, 2) + " TB" : fmtFix(kvTrafficGb, 0) + " GB"}</b></div>
+        `;
+        noteEl.innerHTML = `<b>Two orthogonal levers:</b> LoRA rank <code>${rank}</code> touches just <b>${fmtFix(pct, 2)}%</b> of an 8B model, while a <code>${thinkK}k</code>-token scratchpad streams <b>${kvTrafficGb >= 1000 ? fmtFix(kvTrafficGb / 1000, 2) + " TB" : fmtFix(kvTrafficGb, 0) + " GB"}</b> of KV cache traffic (growing as <code>O(T²)</code>).`;
+      };
+      rSl.addEventListener("input", () => { rank = rSl.valueAsNumber; render(); });
+      tSl.addEventListener("input", () => { thinkK = tSl.valueAsNumber; render(); });
+      render();
+    },
+
+    wb_personal(body) {
+      let turns = 1000;
+      body.innerHTML = `
+        <div class="tbtn-row" data-wbpe-pre>
+          <button type="button" class="tbtn" data-t="200" aria-pressed="false">200 turns (casual)</button>
+          <button type="button" class="tbtn" data-t="1000" aria-pressed="true">1,000 turns (daily use)</button>
+          <button type="button" class="tbtn" data-t="10000" aria-pressed="false">10,000 turns (heavy)</button>
+        </div>
+        <div class="sl-box">
+          <div class="sl-head">
+            <label for="ewb-pers-t">Monthly queries using your style</label>
+            <output for="ewb-pers-t" data-wbpe-out>1,000 turns</output>
+          </div>
+          <input id="ewb-pers-t" type="range" min="100" max="10000" step="100" value="1000" data-wbpe-sl>
+        </div>
+        <div class="el-stats" data-wbpe-stats></div>
+        <p class="el-note-dark" data-wbpe-note></p>
+      `;
+      const preBtns = [...body.querySelectorAll("[data-wbpe-pre] [data-t]")];
+      const sl = body.querySelector("[data-wbpe-sl]");
+      const outEl = body.querySelector("[data-wbpe-out]");
+      const statsEl = body.querySelector("[data-wbpe-stats]");
+      const noteEl = body.querySelector("[data-wbpe-note]");
+      const render = () => {
+        // Illustrative cost model: ICL adds ~2,000 prompt tokens @ $1/1M input = $0.002/turn;
+        // Best-of-4 adds ~3 extra 400-tok drafts @ $3/1M output = $0.0036/turn;
+        // QLoRA DPO: ~$6 one-time rental (300-1k pairs on 8B @ 1x GPU) + $0 extra prompt tokens.
+        const iclUsd = turns * 0.002;
+        const bonUsd = turns * 0.004;
+        const dpoUsd = 6.0;
+        outEl.textContent = `${fmt(turns, 0)} turns`;
+        preBtns.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.t) === turns ? "true" : "false"));
+        statsEl.innerHTML = `
+          <div class="el-stat ${iclUsd <= dpoUsd ? "ok" : "warn"}"><span>Winning-Only ICL</span><b>$${fmtFix(iclUsd, 2)}</b></div>
+          <div class="el-stat warn"><span>Best-of-4 Proxy</span><b>$${fmtFix(bonUsd, 2)}</b></div>
+          <div class="el-stat ${dpoUsd < iclUsd ? "ok" : "sky"}"><span>QLoRA DPO (1× run)</span><b>~$${fmtFix(dpoUsd, 2)}</b></div>
+        `;
+        noteEl.innerHTML =
+          iclUsd < dpoUsd
+            ? `<b>ICL wins on cost right now:</b> At ${fmt(turns, 0)} turns, paying extra prompt tokens (~$${fmtFix(iclUsd, 2)}) stays cheaper than even a $6 QLoRA fine-tune—plus you can edit examples instantly.`
+            : `<b>QLoRA DPO pays back past ~3,000 turns:</b> At ${fmt(turns, 0)} turns, recurring ICL prompt tokens ($${fmtFix(iclUsd, 2)}) surpass a one-time ~$6 adapter run. <span style="color:#8FA4C2">(Illustrative cost model: $1/M in, $3/M out.)</span>`;
+      };
+      sl.addEventListener("input", () => { turns = sl.valueAsNumber; render(); });
+      preBtns.forEach((b) => { b.onclick = () => { turns = Number(b.dataset.t); sl.value = String(turns); render(); }; });
+      render();
+    },
+  };
+
+  /* Mount every elevator toy and Floor-3 workbench present on the page */
   for (const card of document.querySelectorAll("[data-etoy]")) {
     const id = card.dataset.etoy;
     const body = card.querySelector(".toy-body");
     if (id && body && typeof TOYS[id] === "function") {
       TOYS[id](body);
+    }
+  }
+  for (const card of document.querySelectorAll("[data-ewb]")) {
+    const id = card.dataset.ewb;
+    const body = card.querySelector(".toy-body");
+    if (id && body && typeof WORKBENCHES[id] === "function") {
+      WORKBENCHES[id](body);
     }
   }
 

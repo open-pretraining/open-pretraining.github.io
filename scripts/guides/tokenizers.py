@@ -10,7 +10,12 @@ guide = dict(
     read_min=4,
     hook="A language model never sees a single letter—only a stream of integer IDs. Add one extra entry to a 65,536-word dictionary and your dataset doubles on disk overnight.",
     summary="An intuitive floor-by-floor guide to tokenization: why models read integer IDs instead of letters, how the 65,537 binary cliff doubles shard storage, why Bits Per Byte exposes lying perplexity scores, and how vocabulary scaling, multilingual fertility, SuperBPE, and byte patches work.",
-    lead="Before a single Transformer layer fires, a tokenizer chops your sentence into numbered chunks. Type your own text in the lobby, cross the 16-bit binary odometer cliff, decode why raw perplexity misleads across dictionaries, and step off ready to read real tokenizer papers.",
+    lead="Your vocabulary holds 65,536 tokens and your training corpus sits neatly in 2 GB on disk. Add one single special token — entry #65,537 — and the exact same text swells to 4 GB overnight.",
+    hero_stats=[
+        ("65,536", "Ceiling of 2-byte uint16 — entry #65,537 doubles raw shard storage"),
+        ("~3.8 B/tok", "Typical English packing; non-Latin scripts often split 2–3× finer"),
+        ("k² tax", "Splitting text into k× more pieces inflates prefill attention by k²"),
+    ],
     index_facts=[
         ("65,536", "max IDs in 2-byte uint16"),
         ("BPB", "fair yardstick across tokenizers"),
@@ -147,6 +152,12 @@ guide = dict(
                 "Why shorter sequences pay off twice",
                 "<p>Because self-attention compares every token with earlier tokens, trimming sequence length by just 20% cuts attention pairs by <code>1 − 0.8² = 36%</code>—for free, without touching a single layer of the network.</p>",
             ),
+            workbench=dict(
+                id="wb_tokenizers",
+                summary="Meet the Tokenizers: compare Dragon, GPT-2, Llama 3 & Gemma 2",
+                kicker="By the Numbers Workbench · Meet the Tokenizers",
+                sub="Inspect embedding-table parameter share, uint16/uint32 shard width, and non-Latin quadratic attention tax on four real vocabularies.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -253,11 +264,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rewrote as a Floor-0-to-Paper Elevator guide: live Floor 0 tokenizer sandbox, 65,537 binary odometer cliff, miles-per-gallon BPB equation decoder, modern vocabulary/fertility/byte-patch twists, and guided paper bridge.",
-        ),
-        (
-            "2026-12-22",
-            "Initial interactive launch covering BPE merges, the 65,536 uint16 boundary, embedding share, BLT patching, and multilingual fertility.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Tokenizers workbench.",
         ),
     ],
 )

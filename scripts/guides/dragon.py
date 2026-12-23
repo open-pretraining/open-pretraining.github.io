@@ -183,6 +183,7 @@ guide = dict(
                 "<p>Why keep <code>corpus/abstracts.txt</code> in the repo if 370 KB cannot feed an 85.7M model? Because it is 100% CC0-clean, fits in Git, and lets <code>scripts/dragon_train.py --preset hatchling</code> exercise the exact same byte-level BPE builder, 90/10 doc split, GQA+SwiGLU forward pass, Hybrid Muon step, and held-out BPB evaluator in 24 seconds on any laptop before you download gigabytes of Stage-1 shards.</p>",
             ],
             formula="Passes = (20 · N) ÷ (U<sub>papers</sub> + U<sub>base</sub>)   &nbsp;·&nbsp;   D<sub>eff</sub> = U + U · R<sub>D</sub>* · (1 − e<sup>−(Passes − 1) / R<sub>D</sub>*</sup>)",
+            formula_tex=r"\begin{gathered}\mathrm{Passes} = \frac{20 N}{U_{\mathrm{papers}} + U_{\mathrm{base}}} \\[6pt] D_{\mathrm{eff}} = U + U \cdot R_D^{*}\!\left(1 - e^{-(\mathrm{Passes}-1)/R_D^{*}}\right)\end{gathered}",
             aside=(
                 "Derivation: sizing Stage-2 WSD annealing to land inside the 4-epoch knee",
                 [
@@ -260,6 +261,7 @@ guide = dict(
                 "<p>For Tensor Core alignment, pad <code>vocab_size</code> to a multiple of <b>64</b> (<code>16,384 = 256 × 64</code>; <code>2,048 = 32 × 64</code>). In <code>scripts/dragon_train.py</code>, IDs <code>0..255</code> are raw UTF-8 bytes, ID <code>256</code> is <code>&lt;|eot|&gt;</code> document boundary, and <code>257..V−1</code> are BPE merges. Packing documents end-to-end with <code>EOT_ID = 256</code> ensures zero padding waste in attention heads.</p>",
             ],
             formula="N<sub>emb</sub> = (1 or 2) · V · d   &nbsp;·&nbsp;   Logits VRAM (GB) = 8 · B · S · V ÷ 10⁹   &nbsp;·&nbsp;   Shard GB = (2 or 4) · D ÷ 10⁹",
+            formula_tex=r"\begin{gathered}N_{\mathrm{emb}} = (1\text{ or }2)\,V d \qquad \mathrm{Shard\ GB} = \frac{(2\text{ or }4)\,D}{10^{9}} \\[6pt] \mathrm{Logits\ GB} = \frac{8 B S V}{10^{9}}\end{gathered}",
             aside=(
                 "Built-in leak-free uint16 BPE in scripts/dragon_train.py (prepare_shards)",
                 [
@@ -356,6 +358,7 @@ guide = dict(
                 "<p>Notice the FP32 vs. BF16 trade-off in <code>runs/dragon_specs.json</code>: on Apple Silicon MPS or CPU (where <code>scripts/dragon_train.py</code> runs FP32 by default), weights (<code>0.34 GB</code>) and grads (<code>0.34 GB</code>) replace BF16 + FP32 master weights (exact same <code>0.69 GB</code> total!), while activations double from <b>0.18 GB → 0.37 GB</b>. Passing <code>--bf16</code> on CUDA enables BF16 autocast and drops canonical <code>dragon-8gb</code> from <b>2.27 GB FP32</b> to <b>2.09 GB BF16</b>. Without Flash SDPA, eager attention's <code>O(S²)</code> score matrices would add gigabytes at <code>S=2,048</code>, making PyTorch's fused <code>F.scaled_dot_product_attention</code> essential.</p>",
             ],
             formula="Peak GB = Static<sub>opt</sub> + Activations<sub>ckpt</sub> + Logits<sub>chunk256</sub> + 0.80 GB<sub>runtime</sub>   ≤   8.0 GB",
+            formula_tex=r"\begin{gathered}\mathrm{Peak\ GB} = \mathrm{Static}_{\mathrm{opt}} + \mathrm{Act}_{\mathrm{ckpt}} + \mathrm{Logits}_{\mathrm{chunk256}} + 0.80\ \mathrm{GB} \\[4pt] \mathrm{Peak\ GB} \le 8.0\ \mathrm{GB}\end{gathered}",
             aside=(
                 "Verify your 8 GB envelope before training: scripts/dragon_train.py --dry-run",
                 [
@@ -454,6 +457,7 @@ guide = dict(
                 "<p>Spec-sheet TFLOPs overstate consumer card speed: an 8 GB RTX 4060 peaks at 30.2 TF/s BF16 with FP32 accumulation and sustains roughly 15–18 TF/s under real memory/recompute overhead, while an RTX 3070 sustains ~15 TF/s and Apple Silicon MPS ~10–12 TF/s. Drag the TF/s slider in the planner to match your measured throughput from a 200-step benchmark.</p>",
             ],
             formula="B<sub>glob</sub> = B<sub>micro</sub> · A<sub>accum</sub> · S   &nbsp;·&nbsp;   WSD<sub>decay</sub>(p) = 0.05 + 0.95 · (1 − √p)   &nbsp;·&nbsp;   Hours<sub>proj</sub> = (20·N · 6·N) ÷ (TF/s · 3,600)",
+            formula_tex=r"\begin{gathered}B_{\mathrm{glob}} = B_{\mathrm{micro}} A_{\mathrm{accum}} S \quad\cdot\quad \mathrm{WSD}(p) = 0.05 + 0.95(1 - \sqrt{p}) \\[6pt] \mathrm{Hours}_{\mathrm{proj}} = \frac{120 N^{2}}{\mathrm{TF/s} \cdot 3600}\end{gathered}",
             aside=(
                 "Canonical two-stage WSD CLI commands using scripts/dragon_train.py",
                 [
@@ -550,6 +554,7 @@ guide = dict(
                 "<p>A decade of public algorithmic progress (<a href=\"#ref-2403.05812\">Epoch AI</a>: ~3×/year effective compute multiplier across 2012–2023) is what makes an 85.7M GQA + SwiGLU + QK-Norm + Hybrid Muon + WSD stack viable on a single 8 GB card. Full 1.71B-token Chinchilla runs were not executed for this guide; every full-scale <code>dragon-8gb</code> duration and end-of-Stage-2 BPB range is explicitly labeled as a projection alongside our measured Hatchling manifests.</p>",
             ],
             formula="BPB = (val_ce ÷ ln 2) ÷ (UTF-8 Bytes ÷ Tokens)   &nbsp;·&nbsp;   Untrained ceiling = log₂(V) ÷ (Bytes/tok)",
+            formula_tex=r"\begin{gathered}\mathrm{BPB} = \frac{\mathcal{L}_{\mathrm{val}} / \ln 2}{\mathrm{Bytes} / \mathrm{Token}} \\[6pt] \mathrm{Untrained\ ceiling} = \frac{\log_2 V}{\mathrm{Bytes} / \mathrm{Token}}\end{gathered}",
             aside=(
                 "Reproduce all 4 committed manifests + Ollama GGUF import & OpenCode config",
                 [
@@ -743,9 +748,6 @@ guide = dict(
     verified_date="2026-12-23",
     check="Unified 100% with scripts/dragon_train.py and runs/dragon_specs.json across all 5 presets (4.76M hatchling, 42.48M hatchling-42m, 85.71M dragon-8gb, 123.88M elder-124m, 254.45M trap-250m) and 0.80 GB runtime overhead. Verified modeled VRAM (2.09 GB BF16 / 2.27 GB FP32 canonical dragon-8gb; 9.00 GB elder-124m AdamW OOM), projected 16.3 h Chinchilla @ 15 TF/s (clearly labeled projected/not executed), 4 committed JSON manifests (dragon_8gb_dryrun, hatchling_baseline, hatchling_lr_explosion, hatchling_memorization), and all 23 arXiv IDs against papers.json.",
     revisions=[
-        ("2026-12-23", "Unified every preset, VRAM slab, formula, CLI command, and diagnostic manifest around one canonical trainer (scripts/dragon_train.py) and runs/dragon_specs.json: updated title to 'How to Pretrain Your Dragon (an LLM)', added 3-tuple evidence badges on index facts, switched to exact dragon-8gb numbers (85.71M, 2.09 GB BF16 / 2.27 GB FP32, 0.80 GB overhead, 16.3 h projected @ 15 TF/s), added a pre-reveal prediction check on Part 3 and progressive-disclosure context drawers across all 5 parts, and linked the 4 real committed run manifests in Part 5."),
-        ("2026-12-23", "Upgraded under /guides/how-to-pretrain-your-dragon/ with an architecture pipeline diagram in the hero blueprint plus dual-panel conceptual visuals for gradient accumulation and Bits-Per-Byte unit conversion."),
-        ("2026-12-23", "Verification corrections: added --stop-at and corpus-change flags to the Stage-2 WSD resume recipe; wrapped chunked cross-entropy in torch.utils.checkpoint; labeled full-run held-out validation BPB figures as projections; and clarified FP32 vs. BF16 VRAM accounting and MPS memory sampling in scripts/dragon_train.py."),
-        ("2026-12-23", "Updated all corpus counts, splits, quiz numbers, dragon_corpus lab presets, and live MPS benchmarks to the 214-paper catalog across 23 verified citations, and tightened prose for readability."),
+        ("2026-12-23", "Active launch edition — unified around canonical scripts/dragon_train.py specs (85.71M dragon-8gb, 2.09 GB BF16, 16.3 h projected), KaTeX formulas, 4 committed run manifests, and Ollama/OpenCode export steps."),
     ],
 )

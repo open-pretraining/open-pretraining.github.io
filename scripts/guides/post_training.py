@@ -10,11 +10,16 @@ guide = dict(
     read_min=5,
     hook="Ask a raw pretrained model “Is 97 prime?” and it might simply continue “Is 98 prime? Is 99 prime?” How do we turn an autocomplete mirror into a careful assistant that checks its own work?",
     summary="From autocomplete mirror to SFT imitation, critic-free GRPO, pass@k odds, low-rank LoRA adapters, and the real trade-off of test-time thinking — an intuitive bridge to modern post-training papers.",
-    lead="Pretraining gives a language model broad knowledge and fluency, not helpfulness or patience. Walk through the three-act shift from raw base model to self-checking reasoner, decode GRPO and LoRA side by side, and step straight into the landmark papers.",
+    lead="Ask a freshly pretrained model “Is 97 prime?” and it may cheerfully continue “Is 98 prime? Is 99 prime?” — because nobody ever told it to answer instead of imitate a worksheet. Watch one prompt cross Base, SFT, and Verifiable RL, then decode GRPO and LoRA.",
+    hero_stats=[
+        ("25% → 90%", "Oracle pass@8 jump across 8 tries when a verifier spots the winner"),
+        ("< 1% weights", "Share LoRA adapts with two thin strips (W₀ + BA) on an 8B model"),
+        ("O(T²) traffic", "How KV-cache memory reads grow as a thinking scratchpad hits T tokens"),
+    ],
     index_facts=[
-        ("Base → SFT → RL", "three acts from raw text continuation to self-checking reasoning"),
-        ("25% → 90%", "oracle pass@8 lift from 8 independent tries (if a verifier spots the winner)"),
-        ("W₀ + B A", "how LoRA adapts behavior with thin strips instead of rewriting billions of weights"),
+        ("Base → SFT → RL", "three acts from mirror to reasoner"),
+        ("25% → 90%", "oracle pass@8 lift with a verifier"),
+        ("W₀ + B A", "LoRA’s low-rank adapter strips"),
     ],
     index_cta="Ride the elevator from autocomplete to GRPO & LoRA",
     starter_anchor="toy-post_stages",
@@ -136,6 +141,12 @@ guide = dict(
                 "What if there is no unit test — just your personal taste?",
                 "Verifiable RL shines when an answer is objectively right or wrong. When two answers are equally smart and you want to teach a model <em>your</em> voice, brevity, or candor, head next to <a href=\"../personalization/\">How to Teach a Model Your Taste →</a>.",
             ),
+            workbench=dict(
+                id="wb_post",
+                summary="By the Numbers: LoRA adapter size vs. scratchpad KV-cache traffic",
+                kicker="By the Numbers Workbench · Adapters & Thinking Compute",
+                sub="Slide LoRA rank and scratchpad length on an 8B model to compare adapter footprint against quadratic KV-cache traffic.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -245,15 +256,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rebuilt in the Floor-0-to-Paper Elevator format: autocomplete-mirror lobby with 3-act comparison toy, GRPO & pass@k toy, color-coded GRPO & LoRA equation decoder, test-time compute trade-off floor, and guided 4-paper bridge.",
-        ),
-        (
-            "2026-12-23",
-            "Refocused on post-training and verifiable reasoning while keeping /guides/post-training-and-personal-llms/ intact and cross-linking to /guides/personalization/.",
-        ),
-        (
-            "2026-12-22",
-            "Initial interactive launch covering RLHF, GRPO, LoRA, and test-time compute.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math and LoRA/thinking-compute workbench.",
         ),
     ],
 )

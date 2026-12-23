@@ -188,10 +188,12 @@ with sync_playwright() as pw:
             else:
                 # === ELEVATOR GUIDE CHECKS ===
                 assert page.locator(".el-stop").count() == 5, url
+                assert page.locator(".el-anchors div").count() == 3, url
                 assert page.locator(".el-floor").count() >= 5, url
-                assert page.locator(".eq-decoder").count() >= 1, url
+                assert page.locator(".eq-decoder .katex").count() >= 1, url
                 assert page.locator(".pb-card").count() >= 3, url
                 assert page.locator(".jg").count() >= 4, url
+                assert page.locator("[data-ewb]").count() == 1, url
 
                 for toy in page.locator("[data-etoy]").all():
                     tid = toy.get_attribute("data-etoy")
@@ -210,6 +212,21 @@ with sync_playwright() as pw:
                             txt = toy.inner_text()
                             assert "NaN" not in txt and "Infinity" not in txt, (tid, bound)
                             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, tid, bound)
+
+                # Open and exercise the Floor 3 By-the-Numbers Workbench drawer
+                wb_drawer = page.locator("details.el-wb-drawer").first
+                wb_drawer.locator("summary").click()
+                wb = wb_drawer.locator("[data-ewb]")
+                for b in wb.locator("button").all():
+                    b.click()
+                    txt = wb.inner_text()
+                    assert "NaN" not in txt and "Infinity" not in txt, ("wb", url, b.inner_text())
+                for field in wb.locator('input[type="range"]').all():
+                    for bound in ("min", "max"):
+                        field.fill(field.get_attribute(bound))
+                        txt = wb.inner_text()
+                        assert "NaN" not in txt and "Infinity" not in txt, ("wb", url, bound)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, url, "wb")
 
             for q in page.locator(".question").all():
                 choices = q.locator("button")

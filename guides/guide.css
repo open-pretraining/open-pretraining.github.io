@@ -4099,9 +4099,43 @@ body.skim-mode #sources {
   font-size: clamp(16.8px, 1.8vw, 19px);
   line-height: 1.62;
   color: var(--prose);
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   max-width: 64ch;
   text-wrap: pretty;
+}
+
+.el-anchors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+.el-anchors div {
+  border-top: 2px solid var(--ink);
+  padding-top: 8px;
+}
+
+.el-anchors dd {
+  margin: 0 0 3px;
+  font: 700 clamp(17px, 2.2vw, 20px)/1.18 var(--font-mono);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.el-anchors dt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .el-anchors {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
 }
 
 .elevator-map {
@@ -5216,6 +5250,85 @@ nav.toc.el-toc .toc-links {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
+}
+
+/* Floor 3 Collapsible By-the-Numbers Workbench Drawer */
+.el-wb-drawer {
+  margin: 20px 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.alt .el-wb-drawer {
+  background: var(--paper);
+}
+
+.el-wb-drawer > summary {
+  cursor: pointer;
+  padding: 13px 16px;
+  font: 600 14.2px/1.38 var(--body);
+  color: var(--navy-t);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  list-style: none;
+}
+
+.el-wb-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.el-wb-drawer > summary::after {
+  content: "Open workbench ↓";
+  margin-left: auto;
+  font: 600 12px/1 var(--font-mono);
+  color: var(--muted);
+}
+
+.el-wb-drawer[open] > summary::after {
+  content: "Close ↑";
+}
+
+.el-wb-drawer > summary:hover {
+  background: var(--soft);
+}
+
+.el-wb-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #FFFFFF;
+  font: 600 10.5px/1.3 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.el-wb-drawer .el-wb-card {
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+/* Dragon KaTeX .eq blocks */
+.eq.eq-latex {
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 14px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.eq.eq-latex .katex-display {
+  margin: 0;
 }
 
 /* Elevator Callout Box */

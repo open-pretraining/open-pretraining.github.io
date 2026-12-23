@@ -549,6 +549,11 @@ def render_part(idx, part, alt):
         if part.get("tldr")
         else ""
     )
+    if part.get("formula_tex"):
+        eq_html = _render_katex_batch([(part["formula_tex"], True)])[0]
+        eq_block = f'<div class="eq eq-latex">{eq_html}</div>'
+    else:
+        eq_block = f'<div class="eq">{part["formula"]}</div>'
     return f'''<section class="{band_cls}" id="sec-{key}"><div class="guide-wrap">
   <div class="part-head">
     <p class="part-kicker">Part {idx} &middot; {e(part["kicker"])}</p>
@@ -559,7 +564,7 @@ def render_part(idx, part, alt):
     <div class="prose-col">
       <div class="prose-body">{body_html}</div>
       <button type="button" class="skim-expand" data-skim-expand>Read full explanation ↓</button>{predict_block}
-      <div class="eq">{part["formula"]}</div>{aside_block}{context_block}{sidebar_block}{part_debate_block}
+      {eq_block}{aside_block}{context_block}{sidebar_block}{part_debate_block}
     </div>
     <div class="tool lab" id="{key}">
       <h3 class="ttl">{e(part["tool_title"])}</h3>
@@ -775,10 +780,11 @@ def render_chapter(i, g):
 </div></section>
 {refs_script}{dragon_runs_script}
 </article>'''
+    use_katex = any(p.get("formula_tex") for p in g["parts"])
     folder = dest / slug
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(
-        shell(title, g["summary"], content, slug), encoding="utf-8"
+        shell(title, g["summary"], content, slug, use_katex=use_katex), encoding="utf-8"
     )
     write_redirect(
         legacy_dest / slug / "index.html",
@@ -1051,12 +1057,29 @@ def render_elevator_chapter(i, g):
             else:
                 callout_html = f'<div class="el-callout"><b>{e(c_title)}</b> {c_body}</div>'
 
+        wb_html = ""
+        if f.get("workbench"):
+            wb = f["workbench"]
+            wb_id = e(wb["id"])
+            wb_summary = e(wb.get("summary") or "By the Numbers Workbench: plug in real models & GPU specs")
+            wb_kicker = e(wb.get("kicker") or "By the Numbers Workbench · Meet the Models")
+            wb_sub = wb.get("sub") or ""
+            wb_html = (
+                f'<details class="el-wb-drawer" id="wb-{wb_id}">'
+                f'<summary><span class="el-wb-pill">By the Numbers</span> {wb_summary}</summary>'
+                f'<div class="toy-card el-wb-card" data-ewb="{wb_id}">'
+                f'<span class="toy-k">{wb_kicker}</span>'
+                f'<p class="toy-sub">{wb_sub}</p>'
+                f'<div class="toy-body"></div>'
+                f"</div></details>"
+            )
+
         alt_cls = " alt" if idx % 2 == 1 else ""
         floors_chunks.append(
             f'<section class="el-floor{alt_cls}" id="{e(fid)}"><div class="el-wrap">'
             f'<span class="floor-badge {e(badge_cls)}">{e(f["badge"])}</span>'
             f'<h2>{e(f["title"])}</h2>'
-            f"{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}"
+            f"{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}{wb_html}"
             f"</div></section>"
         )
     floors_html = "".join(floors_chunks)
@@ -1130,11 +1153,19 @@ def render_elevator_chapter(i, g):
     }
     refs_script = safe_json_script("guide-refs", refs_payload)
 
+    hero_stats_html = ""
+    if g.get("hero_stats"):
+        stat_divs = "".join(
+            f"<div><dd>{val}</dd><dt>{lbl}</dt></div>"
+            for val, lbl in g["hero_stats"]
+        )
+        hero_stats_html = f'\n  <dl class="el-anchors">{stat_divs}</dl>'
+
     content = f'''<article class="el-article">
 <section class="band lead-band el-lead-band" id="top"><div class="el-wrap">
   <p class="series-kicker"><a href="../">← Guides</a> &middot; {i:02d} of {total_ch:02d} &middot; {e(g["topic"])} &middot; ~{read_min} min read &middot; zero prerequisites</p>
   <h1>{h1_html}</h1>
-  <p class="el-lead">{g["lead"]}</p>
+  <p class="el-lead">{g["lead"]}</p>{hero_stats_html}
   <div class="elevator-map" role="navigation" aria-label="Elevator floors">{el_map_html}</div>
 </div></section>
 <noscript><div class="el-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to play with the interactive toys. All prose, equations, and primary paper guides work without it.</div></noscript>
@@ -1331,15 +1362,9 @@ def build_all():
   </details>
 </div></section>
 <section class="band alt" id="corrections"><div class="guide-wrap">
-  <div class="sec-head"><span class="kicker">Change History</span><h2>Public revision log</h2></div>
-  <details class="sidebar-drawer">
-    <summary>View recent guide revisions ({len(chapters) + 1} entries) &amp; commit history</summary>
-    <ul class="corr-list" style="margin-top:10px">
-      {"".join(rev_items)}
-      <li><time datetime="2026-12-22">December 22, 2026</time><div><b>Initial interactive launch</b> &middot; Published the original By the Numbers guides with explicit assumptions, author credits, and reproducible checks.</div></li>
-    </ul>
-  </details>
-  <p style="margin-top:14px;font-size:14.5px"><a href="{site}/commits/main/">Website history ↗</a> &middot; <a href="{repo}/commits/main/">Research history ↗</a> &middot; <a href="{repo}/issues/new">Report a correction ↗</a></p>
+  <div class="sec-head"><span class="kicker">Status &amp; Change Log</span><h2>Public revisions</h2></div>
+  <p style="max-width:70ch"><b>December 2026 · Active launch edition.</b> We are finalizing the 6 Floor-0 Elevator guides, KaTeX equations, By-the-Numbers workbenches, and the canonical 8 GB Dragon capstone. Substantive post-launch factual corrections will be logged here.</p>
+  <p style="margin-top:10px;font-size:14.5px"><a href="{site}/commits/main/">Website commit history ↗</a> &middot; <a href="{repo}/commits/main/">Research commit history ↗</a> &middot; <a href="{repo}/issues/new">Report a correction ↗</a></p>
 </div></section>'''
 
     dest.mkdir(parents=True, exist_ok=True)

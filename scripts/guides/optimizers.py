@@ -10,11 +10,16 @@ guide = dict(
     read_min=5,
     hook="Imagine standing on the steep wall of a narrow canyon in thick fog. Why does walking straight downhill bounce you from wall to wall instead of carrying you along the valley floor?",
     summary="From walking downhill in thick fog to AdamW, Muon’s 5-step Newton-Schulz matrix updates, BF16 master weights, WSD river-valley schedules, and QK-Clip — an intuitive bridge to real optimizer papers.",
-    lead="Training a language model means nudging billions of weights so tomorrow’s guesses miss less than today’s. Start in a foggy 2D canyon with zero math, watch why treating weights as matrices changes the path, decode AdamW and Muon side by side, and walk straight into the primary papers.",
+    lead="At step 1,400 of a trillion-token run, loss is gliding smoothly — then one attention head spikes and turns the whole model into <code>NaN</code>. Start in a foggy 2D canyon with zero math, watch why rotating the valley breaks AdamW, and see how Muon and QK-Clip keep weights moving.",
+    hero_stats=[
+        ("20:1 → 1.09:1", "Singular-value squeeze from 5 matrix multiplies of Newton-Schulz"),
+        ("0.0039", "BF16 rounding dead zone near 1.0 — smaller steps vanish without FP32 masters"),
+        ("~25% less", "Static optimizer memory when Muon drops AdamW’s v buffer on 2D layers"),
+    ],
     index_facts=[
-        ("20:1 → 1.09:1", "5-step Newton-Schulz singular-value compression on diag(1.0, 0.05)"),
-        ("16 → ~12.4 B", "per-weight static state when Muon drops AdamW’s v on 2D layers"),
-        ("√(τ / S_max)", "Kimi K2’s QK-Clip bilinear rescale stopping attention spikes"),
+        ("20:1 → 1.09:1", "5-step Newton-Schulz squeeze"),
+        ("16 → ~12.4 B", "static bytes/weight with Muon"),
+        ("√(τ / S_max)", "QK-Clip attention guardrail"),
     ],
     index_cta="Ride the elevator from the foggy canyon to Muon",
     starter_anchor="toy-opt_valley",
@@ -136,6 +141,12 @@ guide = dict(
                 "Why rectangular layers need one tiny scale factor",
                 r"A semi-orthogonal \(m \times n\) matrix has entry RMS \(1 / \sqrt{\max(m, n)}\), so wide MLP layers and square attention layers would step at different magnitudes under raw Muon. Multiplying updates by \(0.2 \cdot \sqrt{\max(m, n)}\) matches AdamW’s steady ~0.2 update scale so one learning rate transfers cleanly across shapes.",
             ),
+            workbench=dict(
+                id="wb_optimizers",
+                summary="Meet the Runs: compare AdamW vs. Hybrid Muon static GPU memory",
+                kicker="By the Numbers Workbench · Meet the Runs",
+                sub="Compare pure AdamW (16 B/param) against Hybrid Muon (~12 B/param on 2D weights) across real model sizes.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -245,15 +256,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rebuilt in the Floor-0-to-Paper Elevator format: foggy canyon lobby with interactive valley toy, 5-step Newton-Schulz singular-value toy, color-coded AdamW & Muon equation decoder, BF16/WSD/QK-Clip craft cards, and guided 4-paper bridge.",
-        ),
-        (
-            "2026-12-23",
-            "Corrected 5-step quintic Newton-Schulz description to distinguish the ideal polar factor UVᵀ from the actual 5-step compression on diag(1.0, 0.05) → (0.758, 0.698).",
-        ),
-        (
-            "2026-12-22",
-            "Initial interactive launch covering optimizer memory, schedules, and stability.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math and AdamW vs. Muon memory workbench.",
         ),
     ],
 )

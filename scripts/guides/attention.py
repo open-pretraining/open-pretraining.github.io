@@ -10,7 +10,12 @@ guide = dict(
     read_min=5,
     hook="A word like \"it\" or \"bank\" means nothing in isolation—its meaning snaps into focus only by glancing at its neighbors. That glance is just three sticky notes, one famous equation, and a clever desk-versus-warehouse memory trick.",
     summary="An intuitive floor-by-floor guide to Transformer self-attention: why context gives words meaning, how Query/Key/Value sticky notes blend information, how to decode softmax(QKᵀ/√dₖ)V and RoPE, and why modern papers obsess over FlashAttention, KV caches, GQA, and MLA.",
-    lead="Self-attention has one of the most intimidating equations in modern AI, yet its core idea takes thirty seconds to picture. Watch words redirect their gaze in the lobby, play with Query/Key sticky notes, decode every symbol in the famous 2017 formula, and step off ready to read FlashAttention and KV-cache papers.",
+    lead="An 80 GB datacenter GPU carries the math power of a supercomputer — yet while typing a reply word by word, roughly 95% of its math cores sit completely idle waiting on memory. Start with two sentences where one word flips who “it” means, and climb straight to FlashAttention and KV caches.",
+    hero_stats=[
+        ("O(S²) → O(S)", "FlashAttention memory leap by tiling inside fast on-chip SRAM"),
+        ("4× – 8× smaller", "KV-cache shrinkage when GQA lets query heads share one binder"),
+        ("11.3× wider", "How much dot products inflate at head_dim = 128 without ÷ √dₖ"),
+    ],
     index_facts=[
         ("Q · Kᵀ / √dₖ", "how words score relevance"),
         ("O(S²) → O(S)", "FlashAttention memory leap"),
@@ -173,6 +178,12 @@ guide = dict(
                 "Same sticky notes, far less warehouse traffic",
                 "<p>Notice the pattern across FlashAttention 1–4 (<a href=\"#ref-2307.08691\">FA2</a>, <a href=\"#ref-2407.08608\">FA3</a>, <a href=\"#ref-2603.05451\">FA4</a>), GQA, and MLA: the core intuition from Floor 1 never disappears—modern systems work is mostly about moving fewer bytes between the warehouse and the desk.</p>",
             ),
+            workbench=dict(
+                id="wb_attention",
+                summary="Meet the Models: measure real KV-cache GB & H100 bandwidth ceiling",
+                kicker="By the Numbers Workbench · Meet the Models",
+                sub="Compare MHA (GPT-2), GQA (Llama 3 8B/70B), and MLA (DeepSeek-V3) across context lengths from 4k to 128k tokens.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -279,11 +290,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rewrote as a Floor-0-to-Paper Elevator guide: zero-math context arcs on Floor 0, Query/Key/Value sticky-note cards and slider toy on Floor 1, color-coded QKV equation decoder and RoPE clock hands on Floor 2, FlashAttention/KV-cache/GQA/MLA on Floor 3, and guided paper bridge.",
-        ),
-        (
-            "2026-12-22",
-            "Initial interactive launch covering causal attention triangles, FlashAttention 1–4, GQA/MLA KV caches, sliding windows, and GPU rooflines.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Models KV-cache workbench.",
         ),
     ],
 )

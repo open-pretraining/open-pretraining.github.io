@@ -10,7 +10,12 @@ guide = dict(
     read_min=5,
     hook="Play fill-in-the-blank trillions of times, and a model quietly learns grammar, logic, and world facts. Then one simple seesaw decides whether to grow the model's brain or hand it more books.",
     summary="An intuitive floor-by-floor guide to LLM pretraining: why next-word prediction builds understanding, how the 6ND compute seesaw trades size against data, how to read the Chinchilla equation, and where modern data curation, MoE, and low-precision papers go next.",
-    lead="Pretraining sounds intimidating until you ride the elevator from the lobby. Start with everyday phone autocomplete, tilt the fixed-compute seesaw, decode the famous Chinchilla equation one symbol at a time, and step off ready to read real arXiv scaling papers.",
+    lead="Training Llama 3 8B meant feeding one neural network 15 trillion tokens — roughly 150 million paperback novels, or reading a whole book every second for nearly five years. Hold the computer budget fixed, though, and doubling the model's size cuts its reading list in half.",
+    hero_stats=[
+        ("C ≈ 6ND", "Multiply-adds per dense run: 2 forward, 4 backward per weight per token"),
+        ("~150M novels", "Rough paperback equivalent of Llama 3 8B’s 15T-token reading diet"),
+        ("~4 passes", "Times you can reread clean text before extra epochs lose steam"),
+    ],
     index_facts=[
         ("C ≈ 6ND", "multiply-adds per dense training run"),
         ("~20 : 1", "Chinchilla tokens-per-weight balance"),
@@ -164,6 +169,12 @@ guide = dict(
                 "See all three levers in one hands-on build",
                 "<p>Curious how corpus passes, active weights, and precision fit together in real PyTorch code? Jump to <a href=\"../how-to-pretrain-your-dragon/\">How to Pretrain Your Dragon</a> to watch a small model train end-to-end.</p>",
             ),
+            workbench=dict(
+                id="wb_pretrain",
+                summary="Meet the Models: compare Dragon, Chinchilla, Llama 3 & DeepSeek-V3 compute",
+                kicker="By the Numbers Workbench · Meet the Models",
+                sub="Click a real published run to plug its active parameter count and token budget straight into C = 6ND and wall-time math.",
+            ),
         ),
     ],
     paper_bridge=dict(
@@ -270,11 +281,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Rewrote as a Floor-0-to-Paper Elevator guide: zero-prerequisite lobby with next-word toy, 6ND compute seesaw, color-coded Chinchilla equation decoder, modern MoE/data/precision twists, and guided paper bridge.",
-        ),
-        (
-            "2026-12-22",
-            "Initial interactive launch covering 6ND scaling budgets, multi-epoch repetition, MoE anatomy, and low-precision pretraining.",
+            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Models compute workbench.",
         ),
     ],
 )
