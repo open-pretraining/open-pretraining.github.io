@@ -770,7 +770,7 @@ def render_chapter(i, g):
     <div class="meta-box" id="revisions">
       <h2>Revision log</h2>
       <ul class="rev-list">{rev_html}</ul>
-      <p><a href="../#corrections">Series corrections</a> &middot; <a href="{site}/commits/main/guides/{slug}/index.html">Page history</a> &middot; <a href="{site}/commits/main/guides/lab.js">Lab history</a>{earlier_link}</p>
+      <p><a href="../#corrections">Series status &amp; corrections</a></p>
     </div>
   </div>
   <div class="next-bar">
@@ -1207,7 +1207,7 @@ def render_elevator_chapter(i, g):
     <div class="meta-box" id="revisions">
       <h2>Revision log</h2>
       <ul class="rev-list">{rev_html}</ul>
-      <p><a href="../#corrections">Series corrections</a> &middot; <a href="{site}/commits/main/guides/{slug}/index.html">Page history</a> &middot; <a href="{site}/commits/main/guides/elevator.js">Interactive toys history</a></p>
+      <p><a href="../#corrections">Series status &amp; corrections</a></p>
     </div>
   </div>
   <div class="next-bar">
