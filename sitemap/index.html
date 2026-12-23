@@ -22,7 +22,12 @@
 <section class="band lead-band"><div class="guide-wrap">
   <span class="series-kicker">Directory &middot; 214 papers &middot; 7 guides &middot; 33 SVG labs &middot; 7 calculators</span>
   <h1>Site <span>Map</span></h1>
-  <p class="deck">Every page, interactive guide, mathematical lab, standalone calculator, and corpus download on Open Pretraining in one place.</p>
+  <p class="deck">Every guide, lab, calculator, and download in one place—type below to jump straight to any topic.</p>
+  <div class="sm-filter-wrap">
+    <label for="sm-filter" class="sr-only">Filter site map</label>
+    <input id="sm-filter" type="search" autocomplete="off" placeholder="Filter guides, labs, or calculators (e.g. Muon, uint16, LoRA, Dragon)…">
+    <span class="sm-filter-count" id="sm-filter-count" role="status"></span>
+  </div>
   <p class="signature"><a href="#core">Core pages</a> &middot; <a href="#guides-map">All 7 guides</a> &middot; <a href="#calculators-map">7 calculators</a> &middot; <a href="#downloads">Corpus &amp; repos</a> &middot; <a href="../sitemap.xml">XML sitemap</a></p>
 </div></section>
 <section class="band alt" id="core"><div class="guide-wrap">
@@ -205,4 +210,26 @@
 </main>
 <footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
 <a href="../#papers">Papers (214)</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../#about">About</a><a href="../manifesto/">Manifesto</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<script>
+(() => {
+  const inp = document.getElementById("sm-filter");
+  const out = document.getElementById("sm-filter-count");
+  if (!inp) return;
+  const items = [...document.querySelectorAll(".sitemap-list li")];
+  const cards = [...document.querySelectorAll(".sitemap-card")];
+  inp.addEventListener("input", () => {
+    const q = inp.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach((li) => {
+      const hit = !q || li.textContent.toLowerCase().includes(q) || li.closest(".sitemap-card").querySelector("h3")?.textContent.toLowerCase().includes(q);
+      li.hidden = !hit;
+      if (hit) shown++;
+    });
+    cards.forEach((c) => {
+      c.hidden = !!q && [...c.querySelectorAll(".sitemap-list li")].every((li) => li.hidden);
+    });
+    out.textContent = q ? `${shown} match${shown === 1 ? "" : "es"}` : "";
+  });
+})();
+</script>
 </body></html>

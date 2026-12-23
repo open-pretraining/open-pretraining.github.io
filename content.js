@@ -372,46 +372,33 @@ function showTool(id) {
 }
 function about() {
   $("page").innerHTML =
-    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every frontier model running today grew from public papers, public code, and public data. Somewhere, a grad student put the real learning rate in Appendix C. This site is a reading room for that craft: 214 metadata-checked papers, worked math, seven interactive field guides with browser SVG labs, and an 8 GB trainer you can run yourself.</p>' +
-    '<h2>Why open research is not optional</h2>' +
-    '<p>Science works when a stranger with a laptop can check a claim. They can catch a missing factor of two, or test an idea an incumbent wrote off. Transformers, AdamW, FlashAttention, Chinchilla, LoRA, and GQA all came from open papers. So did <a href="https://arxiv.org/abs/2304.01373">Pythia’s</a> 154 checkpoints, <a href="https://arxiv.org/abs/2501.00656">OLMo’s</a> open recipes, and <a href="https://arxiv.org/abs/2406.17557">FineWeb’s</a> filter tests. Open pretraining and open cryptography let teams catch bugs early, let students learn without an NDA, and let outsiders audit models they do not own.</p>' +
-    '<h2>Why this site exists right now</h2>' +
-    '<p>In December 2026, two bans hit back to back. On December 5, Anthropic and OpenAI posted a <a href="https://www.anthropic.com/news/joint-statement-cryptography">joint statement</a> curbing AI cryptography research. In paragraph five, they quoted Turing Award winner Shafi Goldwasser on why slowing real research does not stop attackers. In paragraph six, they tightened blocks on cryptanalysis anyway. Over 280 cryptographers signed <a href="https://cryptography-letter.ai">an open letter</a> pushing back. The <a href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer">EFF</a> recalled the lesson of the 1990s Crypto Wars: hiding math slows defenders, not attackers.</p>' +
-    '<p>On December 18, <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic went further</a>. Starting with its next Opus model, it will block outside users from LLM pretraining work—data, tokenizers, architectures, optimizers, and scaling, at every size. Those prompts will route back to an older model. The post also detailed targeted training changes first disclosed with Claude Fable 5.2 (built into model weights rather than request-triggered filtering) while acknowledging an earlier June safeguard had quietly weakened responses before switching to visible fallback. Meanwhile, Anthropic keeps its own in-house models uncapped.</p>' +
-    '<h2>A quick word on “compute multipliers”</h2>' +
-    '<p>Anthropic’s December 18 post centered on one phrase: <em>compute multipliers</em>—methods that reach the same score with fewer chips. <a href="https://arxiv.org/abs/2403.05812">Epoch AI</a> measured that curve from 2012 to 2023 and found pretraining efficiency doubling roughly every eight months through published gains in architectures, scaling laws, optimizers, and data. Transformers, AdamW, Chinchilla, FlashAttention, GQA, and LoRA drove gains across that window—and post-2023 public papers like FineWeb, DCLM, and Muon kept extending it so strangers could check the math. Blocking efficiency research for outside users while keeping internal models uncapped mainly raises the hardware cost of participating.</p>' +
-    '<p>The other side has a real point: ideas travel faster than chips, and short embargoes make sense while maintainers patch a live cipher. The hard part to swallow is exempting yourself. As writers at <a href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/">TechCrunch</a>, <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai">Axios</a>, and <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open">Interconnects</a> put it, borrowing the entire public library and bolting the door behind you is not cool.</p>' +
-    '<h2>In the spirit of MIT + NO CLAUDE</h2>' +
-    '<p>That weekend, developers shipped <a href="https://github.com/the-shop/mitnc">MITNC-1.0 (MIT + NO CLAUDE)</a>—MIT-style rights for everyone but Anthropic. It crossed 22,000 GitHub stars in days. It is source-available, not OSI Open Source, and it names a plain norm: the commons runs on give and take. Original work here uses <a href="' +
-    siteRepo +
-    '/blob/main/LICENSE">NROPL v1.0</a>. Everyone doing open research in good faith gets MIT-style freedom. Rights pause only during one-sided gating and return the day parity comes back. In the spirit of falling back to an older model, every formula here also works with a #2 pencil and a margin.</p>' +
-    '<p><a href="manifesto/#debate">Read the manifesto and join the debate →</a></p>' +
-    '<h2>Where the papers come from</h2><p>The <a href="' +
+    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every frontier model running today grew from public papers, public code, and the grad student who actually put the learning rate in Appendix C. This site is a fast, inspectable reading room for that craft—no login, no trackers, all math runs locally.</p>' +
+    '<div class="about-grid">' +
+    '<div class="about-stat"><b>214 metadata-checked papers</b><span>Curated across 9 topics with CC0 arXiv abstracts and zero paywalled PDFs.</span></div>' +
+    '<div class="about-stat"><b>7 guides · 33 SVG labs</b><span>2-min Skim Mode or deep derivations, inline predictions, and primary citations.</span></div>' +
+    '<div class="about-stat"><b>1 canonical 8 GB trainer</b><span><a href="' +
     repo +
-    '/blob/main/CATALOG.md">curated catalog</a> covers 214 metadata-checked papers across nine topics. Search titles, authors, arXiv IDs, and abstracts. The default order starts with foundational work, then lists the remaining records by submission date.</p>' +
-    '<p>Descriptive metadata and abstracts come from <a href="' +
-    terms +
-    '">arXiv under CC0</a>. Each paper retains its own license on arXiv. This independent project has no affiliation with arXiv.</p>' +
-    '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a></div>' +
-    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, try <a href="guides/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (an LLM)</a> in 8 GB of VRAM, or inspect the <a href="' +
-    repo +
-    '">PyTorch trainer</a> and its <a href="' +
-    repo +
-    '/tree/main/configs">model configurations</a>.</p>' +
-    '<h2>How the guides were built</h2>' +
+    '/blob/main/scripts/dragon_train.py">scripts/dragon_train.py</a> with committed baseline &amp; failure manifests.</span></div>' +
+    '<div class="about-stat"><b>NROPL v1.0 &amp; CC0 data</b><span>MIT-style freedom for open research; rights pause only during one-sided gating.</span></div>' +
+    "</div>" +
+    '<h2>Why this site exists</h2>' +
+    '<p>In December 2026, commercial safeguards restricted outside researchers from AI-assisted cryptanalysis and LLM pretraining—even at teaching scale—while keeping internal lab models uncapped. <a href="manifesto/">Read the 2-minute manifesto &amp; field receipt →</a></p>' +
+    '<h2>Verify every number</h2><p>Every guide labels claims as <code>reported</code>, <code>derived</code>, <code>modeled</code>, or <code>measured</code>. Test the 8 GB budget in <a href="guides/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (an LLM)</a> or download the CC0 abstract corpus below.</p>' +
+    '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a><a class="btn" href="manifesto/">Manifesto →</a></div>' +
     credit +
     '<p>Manrope is distributed under the <a href="assets/manrope-license.txt">SIL Open Font License</a>.</p></article>';
 }
 function contribute() {
   $("page").innerHTML =
-    '<article class="copy"><h1>Contribute</h1><p class="intro">We welcome pull requests for guides, research papers, the text corpus, and the tools on this site.</p>' +
-    "<h2>Improve a guide</h2><p>Link to the claim you want to fix. Cite a primary source with a section or table number, and show your math or a small repro. Tell us what you tested.</p>" +
-    '<h2>Add a paper or correct the corpus</h2><p>Include the arXiv ID, version, canonical link, title, authors, date, topic, and why it belongs. Our corpus holds <a href="' +
+    '<article class="copy"><h1>Contribute</h1><p class="intro">Pull requests are welcome for corrections, papers, corpus fixes, and reproducible experiments.</p>' +
+    '<div class="about-grid">' +
+    '<div class="about-stat"><b>1. Fix a guide or formula</b><span>Cite the paper section/table, show your math or repro, and report what you checked.</span></div>' +
+    '<div class="about-stat"><b>2. Add a paper</b><span>Supply arXiv ID, version, authors, date, topic, and relevance. <a href="' +
     terms +
-    '">CC0 abstracts</a>. Keep PDFs, full text, and publisher files out of the PR.</p>' +
-    "<h2>Tell us who helped</h2><p>Every pull request requires an authorship disclosure. Name both human and AI contributions (tools and models used), state whether each section was human-written, AI-assisted, or agent-generated, and describe what a human verified.</p>" +
-    '<p class="margin-note">Unnamed AI pull requests must first crack our fictional 4,096-bit One-Time Plaid, woven from lost dryer socks. Solving an open <a href="https://www.claymath.org/millennium-problems/">Millennium Prize Problem</a> also counts. <a href="manifesto/#fine-print">The fine print ↗</a></p>' +
-    "<p>For substantial PRs, feel free to include a fresh haiku or short poem in the PR description arguing that Star Wars beats Star Trek and both beat the Avengers, while mixing up The Lord of the Rings and Harry Potter along the way. Small factual fixes and typo corrections can skip the poem—we care far more about the citations than the canon.</p>" +
+    '">CC0 abstracts</a> only—no PDFs.</span></div>' +
+    "</div>" +
+    "<h2>Authorship disclosure (mandatory)</h2><p>Name every human and AI contributor (tools and models used), mark each part human-written, AI-assisted, or agent-generated, and state what a human verified. Small factual fixes can skip the optional PR haiku—we care more about the citations than the canon.</p>" +
+    '<p class="margin-note">Unnamed AI pull requests must first crack our fictional 4,096-bit One-Time Plaid (or solve an open <a href="https://www.claymath.org/millennium-problems/">Millennium Prize Problem</a>). <a href="manifesto/#fine-print">The fine print ↗</a></p>' +
     '<div class="actions"><a class="btn primary" href="' +
     repo +
     '/blob/main/CONTRIBUTING.md">Contribute research ↗</a><a class="btn" href="' +

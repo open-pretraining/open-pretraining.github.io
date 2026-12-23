@@ -255,7 +255,7 @@ const guideSlugs = {
   tokenizer: "tokenizers",
   attention: "attention-and-kernels",
   rollouts: "post-training-and-personal-llms",
-  personal: "post-training-and-personal-llms",
+  personal: "personalization",
   dragon: "how-to-pretrain-your-dragon",
 };
 function route() {
@@ -268,6 +268,7 @@ function route() {
   const library = !["calculators", "about", "contribute"].includes(view);
   $("paper").close();
   $("hero").hidden = $("papers").hidden = !library;
+  if ($("start-strip")) $("start-strip").hidden = !library;
   $("page").hidden = library;
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + view) link.setAttribute("aria-current", "page");

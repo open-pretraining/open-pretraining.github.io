@@ -829,19 +829,17 @@ def build_all():
     )
 
     body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
-  <span class="series-kicker">{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; {len(chapters)} interactive blueprints</span>
+  <span class="series-kicker">{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; ⚡ 2-min Skim Mode on every page</span>
   <h1>Interactive <span>Guides</span></h1>
-  <p class="deck">Why does a rotated loss valley trip up AdamW, how does online softmax fit attention in SRAM, and how do you pretrain a real LLM inside 8.0 GB of VRAM?</p>
-  <p class="deck-sub">Each guide pairs geometric intuition and analytical derivations with interactive browser visualizations, primary arXiv citations, research debates, and concrete scale arithmetic.</p>
-  <p class="margin-note">For anyone who prefers <a href="../manifesto/#policy">an earlier model</a>, the equations also run on a napkin.</p>
-  <p class="signature">Developed with AI &middot; <a href="#verification">How we check the guides</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../#about">Why open research matters</a> &middot; <a href="../manifesto/#debate">Join the debate</a></p>
+  <p class="deck">Play with loss valleys, uint16 cliffs, FlashAttention tiling, and an 8.0 GB LLM build—every claim linked to primary papers and runnable code.</p>
+  <p class="signature">Developed with AI &middot; <a href="#verification">Methods &amp; evidence labels</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../manifesto/">2-min Manifesto</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
   <div class="dragon-story">
     <div class="dragon-story-head">
       <span class="kicker">Start here · Suggested path</span>
       <h2>Build Dragon in a Weekend</h2>
-      <p>You have one GPU, 8 GB of memory, and a weekend. Let’s build a language model. Follow the seven engineering questions below in sequence—or skip straight into any standalone field guide if you already know which bottleneck you are chasing.</p>
+      <p>One GPU, 8 GB of memory, and a weekend. Follow the 7 questions in order—or jump straight into any standalone guide.</p>
     </div>
     <div class="roadmap-table" role="list">{roadmap_html}</div>
   </div>
@@ -850,40 +848,44 @@ def build_all():
   <div class="chapter gratitude" style="margin-top:20px">
     <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
     <h2>Built on public science.</h2>
-    <p>Every scaling law, kernel, optimizer, compute multiplier, and 8 GB recipe here traces back to researchers who published enough detail for strangers to verify and extend it. Keeping those foundations inspectable is the point of this library.</p>
+    <p>Every scaling law, kernel, optimizer, and 8 GB recipe here traces back to researchers who published enough detail for strangers to check and extend it.</p>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px">
       <a class="go" href="../#papers">Browse all {len(papers)} papers →</a>
-      <a class="go" href="../manifesto/#debate">Join the open-research debate →</a>
-      <a class="go" href="../#about">Read about reciprocal norms (MITNC / NROPL) →</a>
+      <a class="go" href="../manifesto/#debate">Join the debate →</a>
+      <a class="go" href="../#about">About &amp; NROPL →</a>
     </div>
   </div>
 </div></section>
 <section class="band" id="verification"><div class="guide-wrap">
-  <div class="sec-head"><span class="kicker">Methods &amp; Transparency</span><h2>Editorial standards and verification</h2></div>
-  <p style="max-width:74ch">{disclosure} Every guide separates published measurements from back-of-the-envelope assumptions, links directly to primary arXiv papers, and lets you test the arithmetic live in the browser.</p>
-  <p style="color:var(--muted);max-width:74ch;margin-top:10px;font-size:14.5px">Antigravity is a Google product, Codex is an OpenAI product, and Kimi comes from Moonshot AI. The library includes work by those organizations. Their inclusion does not imply endorsement or independent review.</p>
-  <p style="color:var(--prose);max-width:74ch;margin-top:12px;font-size:14.8px"><b>Metadata checks vs. claim verification:</b> Our catalog (<code>papers.json</code>) checks every arXiv ID, title, author list, publication date, and CC0 abstract against official arXiv records—so we call it <b>{len(papers)} metadata-checked papers</b>, not peer-reviewed endorsements. Individual numbers inside the guides carry four explicit evidence labels:</p>
+  <div class="sec-head"><span class="kicker">Methods &amp; Transparency</span><h2>Evidence labels &amp; verification</h2></div>
+  <p style="max-width:74ch">{disclosure} Our catalog holds <b>{len(papers)} metadata-checked papers</b> (verified against arXiv records, not peer-reviewed endorsements). Quantitative claims carry four visible labels:</p>
   <dl class="ev-legend">
-    <div><dt><span class="ev-badge ev-reported">reported</span></dt><dd>Quoted directly from a cited primary paper, table, or technical report (with arXiv ID linked beside the claim).</dd></div>
-    <div><dt><span class="ev-badge ev-derived">derived</span></dt><dd>Exact analytical formula or unit conversion checked independently by Python assertions in <code>scripts/check_series.py</code>.</dd></div>
-    <div><dt><span class="ev-badge ev-modeled">modeled</span></dt><dd>Back-of-the-envelope estimate or illustrative pricing/throughput curve whose editable assumptions are stated inline.</dd></div>
-    <div><dt><span class="ev-badge ev-measured">measured</span></dt><dd>Directly timed or logged from a real local run of <code>scripts/dragon_train.py</code> with run artifacts synced into <code>data/dragon/</code>.</dd></div>
+    <div><dt><span class="ev-badge ev-reported">reported</span></dt><dd>Quoted directly from a cited primary paper or technical report.</dd></div>
+    <div><dt><span class="ev-badge ev-derived">derived</span></dt><dd>Analytical formula checked independently by <code>scripts/check_series.py</code>.</dd></div>
+    <div><dt><span class="ev-badge ev-modeled">modeled</span></dt><dd>Editable back-of-the-envelope estimate with inline assumptions.</dd></div>
+    <div><dt><span class="ev-badge ev-measured">measured</span></dt><dd>Logged directly from a local run of <code>scripts/dragon_train.py</code>.</dd></div>
   </dl>
-  <ol class="std-grid">
-    <li><b>1. Recalculate examples</b>We compare default and preset browser outputs against independent Python checks in <code>scripts/check_series.py</code> and state every model limit inline.</li>
-    <li><b>2. Credit primary research</b>Every Part links directly to its source arXiv papers with full author rosters. Illustrative rates, prices, and budgets are labeled separately from published measurements.</li>
-    <li><b>3. Exercise controls across widths</b>We verify sliders, toggles, presets, SVG charts, quizzes, and zero horizontal overflow in Chrome at 1280, 820, 390, and 320 px widths.</li>
-    <li><b>4. Publish dated revisions</b>We preserve prior revision history on every guide and record substantive changes here and in the <a href="{repo}/blob/main/CHANGELOG.md">research</a> and <a href="{site}/blob/main/CHANGELOG.md">website</a> changelogs.</li>
-  </ol>
-  <p style="color:var(--muted);font-size:14px;max-width:74ch"><b style="color:var(--ink)">Privacy and scope:</b> Every simulation and quiz runs locally in your browser. Inputs never leave the page. Calculations help you reason about orders of magnitude; real throughput and loss depend on your hardware, kernels, and data.</p>
+  <details class="sidebar-drawer" style="margin-top:14px">
+    <summary>Full verification checklist, model affiliations &amp; privacy scope</summary>
+    <ol class="std-grid" style="margin-top:10px">
+      <li><b>1. Recalculate examples</b>Default and preset browser outputs are checked against Python assertions in <code>scripts/check_series.py</code>.</li>
+      <li><b>2. Credit primary research</b>Every Part links directly to source arXiv papers with full author rosters.</li>
+      <li><b>3. Test across widths</b>Sliders, toggles, presets, SVG charts, quizzes, and zero overflow are verified in Chrome at 1280, 820, 390, and 320 px.</li>
+      <li><b>4. Publish dated revisions</b>Substantive changes are logged on each guide and in the <a href="{repo}/blob/main/CHANGELOG.md">research</a> and <a href="{site}/blob/main/CHANGELOG.md">website</a> changelogs.</li>
+    </ol>
+    <p style="color:var(--muted);font-size:13.8px;margin-top:10px">Antigravity (Google), Codex (OpenAI), and Kimi (Moonshot AI) assisted build/verification; inclusion of papers by those organizations does not imply endorsement. All simulations run 100% locally in your browser.</p>
+  </details>
 </div></section>
 <section class="band alt" id="corrections"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Change History</span><h2>Public revision log</h2></div>
-  <ul class="corr-list">
-    {"".join(rev_items)}
-    <li><time datetime="2026-12-22">December 22, 2026</time><div><b>Initial interactive launch</b> &middot; Published the original By the Numbers guides with explicit assumptions, author credits, and reproducible checks replacing the earlier static calculator pages.</div></li>
-  </ul>
-  <p style="margin-top:18px;font-size:14.5px"><a href="{site}/commits/main/">Website history ↗</a> &middot; <a href="{repo}/commits/main/">Research history ↗</a> &middot; <a href="{repo}/issues/new">Report a correction ↗</a></p>
+  <details class="sidebar-drawer">
+    <summary>View recent guide revisions ({len(chapters) + 1} entries) &amp; commit history</summary>
+    <ul class="corr-list" style="margin-top:10px">
+      {"".join(rev_items)}
+      <li><time datetime="2026-12-22">December 22, 2026</time><div><b>Initial interactive launch</b> &middot; Published the original By the Numbers guides with explicit assumptions, author credits, and reproducible checks.</div></li>
+    </ul>
+  </details>
+  <p style="margin-top:14px;font-size:14.5px"><a href="{site}/commits/main/">Website history ↗</a> &middot; <a href="{repo}/commits/main/">Research history ↗</a> &middot; <a href="{repo}/issues/new">Report a correction ↗</a></p>
 </div></section>'''
 
     dest.mkdir(parents=True, exist_ok=True)
@@ -1011,7 +1013,12 @@ def build_sitemaps():
 <section class="band lead-band"><div class="guide-wrap">
   <span class="series-kicker">Directory &middot; {len(papers)} papers &middot; {len(chapters)} guides &middot; {total_labs} SVG labs &middot; {len(calculators)} calculators</span>
   <h1>Site <span>Map</span></h1>
-  <p class="deck">Every page, interactive guide, mathematical lab, standalone calculator, and corpus download on Open Pretraining in one place.</p>
+  <p class="deck">Every guide, lab, calculator, and download in one place—type below to jump straight to any topic.</p>
+  <div class="sm-filter-wrap">
+    <label for="sm-filter" class="sr-only">Filter site map</label>
+    <input id="sm-filter" type="search" autocomplete="off" placeholder="Filter guides, labs, or calculators (e.g. Muon, uint16, LoRA, Dragon)…">
+    <span class="sm-filter-count" id="sm-filter-count" role="status"></span>
+  </div>
   <p class="signature"><a href="#core">Core pages</a> &middot; <a href="#guides-map">All {len(chapters)} guides</a> &middot; <a href="#calculators-map">{len(calculators)} calculators</a> &middot; <a href="#downloads">Corpus &amp; repos</a> &middot; <a href="../sitemap.xml">XML sitemap</a></p>
 </div></section>
 <section class="band alt" id="core"><div class="guide-wrap">
@@ -1082,6 +1089,28 @@ def build_sitemaps():
 </main>
 <footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
 <a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../#about">About</a><a href="../manifesto/">Manifesto</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<script>
+(() => {{
+  const inp = document.getElementById("sm-filter");
+  const out = document.getElementById("sm-filter-count");
+  if (!inp) return;
+  const items = [...document.querySelectorAll(".sitemap-list li")];
+  const cards = [...document.querySelectorAll(".sitemap-card")];
+  inp.addEventListener("input", () => {{
+    const q = inp.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach((li) => {{
+      const hit = !q || li.textContent.toLowerCase().includes(q) || li.closest(".sitemap-card").querySelector("h3")?.textContent.toLowerCase().includes(q);
+      li.hidden = !hit;
+      if (hit) shown++;
+    }});
+    cards.forEach((c) => {{
+      c.hidden = !!q && [...c.querySelectorAll(".sitemap-list li")].every((li) => li.hidden);
+    }});
+    out.textContent = q ? `${{shown}} match${{shown === 1 ? "" : "es"}}` : "";
+  }});
+}})();
+</script>
 </body></html>
 '''
     sm_dir = root / "sitemap"
