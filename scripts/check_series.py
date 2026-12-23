@@ -199,6 +199,24 @@ with sync_playwright() as pw:
                     assert "NaN" not in hr.inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, "hatchling-runs")
 
+            # Exercise Short-Attention-Span upgrades (TL;DRs, Skim mode, toy-first mobile)
+            lab_count = page.locator(".tool.lab").count()
+            assert page.locator(".part-tldr").count() == lab_count, url
+            assert page.locator("[data-lab-progress]").inner_text().startswith("0 / "), url
+            if width <= 820:
+                first_two = page.locator(".two").first
+                lab_top = first_two.locator(".tool.lab").evaluate("el => el.getBoundingClientRect().top")
+                prose_top = first_two.locator(".prose-col").evaluate("el => el.getBoundingClientRect().top")
+                assert lab_top < prose_top, (width, url, lab_top, prose_top)
+            skim_btn = page.locator("nav.toc [data-skim-toggle]")
+            skim_btn.click()
+            assert page.evaluate("document.body.classList.contains('skim-mode')"), url
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, url, "skim")
+            page.locator("[data-skim-expand]").first.click()
+            assert page.locator(".prose-col.expanded").count() == 1, url
+            skim_btn.click()
+            assert not page.evaluate("document.body.classList.contains('skim-mode')"), url
+
             # Exercise pre-reveal prediction cards
             for pred in page.locator("[data-predict]").all():
                 p_btns = pred.locator("[data-p-idx]")

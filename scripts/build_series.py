@@ -534,26 +534,36 @@ def render_part(idx, part, alt):
 
     fig_cls = "fig " + part.get("fig_size", "t")
     aid = part["primary_aid"]
-    return f'''<section class="{band_cls}" id="sec-{key}"><div class="guide-wrap two">
-  <div class="prose-col">
+    tldr_block = (
+        f'\n    <p class="part-tldr"><span class="tldr-k">TL;DR</span> {part["tldr"]}</p>'
+        if part.get("tldr")
+        else ""
+    )
+    return f'''<section class="{band_cls}" id="sec-{key}"><div class="guide-wrap">
+  <div class="part-head">
     <p class="part-kicker">Part {idx} &middot; {e(part["kicker"])}</p>
-    <h2>{e(part["title"])}</h2>
+    <h2>{e(part["title"])}</h2>{tldr_block}
     <div class="experiment-links"><a class="experiment-link" href="#{key}">{e(part["jump_label"])}</a></div>
-    {body_html}{predict_block}
-    <div class="eq">{part["formula"]}</div>{aside_block}{context_block}{sidebar_block}{part_debate_block}
   </div>
-  <div class="tool lab" id="{key}">
-    <h3 class="ttl">{e(part["tool_title"])}</h3>
-    <div class="res"><strong class="readout" aria-live="polite"></strong><span class="tag"></span></div>
-    <p class="sub insight"></p>
-    <div class="{fig_cls}"><svg class="lab-svg" role="img" aria-label="{e(part["aria"])}"></svg></div>
-    <div class="leg">{leg_html}</div>
-    {controls_html}{toggles_block}
-    <div class="pre">{presets_html}</div>
-    <div class="lab-export"><button type="button" class="copy-link">Copy link</button><button type="button" class="export-json">Download JSON</button></div>
-    <dl class="kv"></dl>
-    <p class="note"><b>Assumptions &amp; check:</b> {part["limits"]} <a href="#ref-{aid}">{byline(aid)} ↓</a></p>
-    <a class="experiment-back" href="#sec-{key}">Read the explanation</a>
+  <div class="two">
+    <div class="prose-col">
+      <div class="prose-body">{body_html}</div>
+      <button type="button" class="skim-expand" data-skim-expand>Read full explanation ↓</button>{predict_block}
+      <div class="eq">{part["formula"]}</div>{aside_block}{context_block}{sidebar_block}{part_debate_block}
+    </div>
+    <div class="tool lab" id="{key}">
+      <h3 class="ttl">{e(part["tool_title"])}</h3>
+      <div class="res"><strong class="readout" aria-live="polite"></strong><span class="tag"></span></div>
+      <p class="sub insight"></p>
+      <div class="{fig_cls}"><svg class="lab-svg" role="img" aria-label="{e(part["aria"])}"></svg></div>
+      <div class="leg">{leg_html}</div>
+      {controls_html}{toggles_block}
+      <div class="pre">{presets_html}</div>
+      <div class="lab-export"><button type="button" class="copy-link">Copy link</button><button type="button" class="export-json">Download JSON</button></div>
+      <dl class="kv"></dl>
+      <p class="note"><b>Assumptions &amp; check:</b> {part["limits"]} <a href="#ref-{aid}">{byline(aid)} ↓</a></p>
+      <a class="experiment-back" href="#sec-{key}">Read the explanation</a>
+    </div>
   </div>
 </div></section>'''
 
@@ -689,13 +699,13 @@ def render_chapter(i, g):
 
     content = f'''<article>
 <section class="band lead-band" id="top"><div class="guide-wrap">
-  <p class="series-kicker"><a href="../">← Guides</a> &middot; 0{i} of 0{total_ch} &middot; {e(g["topic"])} &middot; ~{read_min} min read</p>
+  <p class="series-kicker"><a href="../">← Guides</a> &middot; 0{i} of 0{total_ch} &middot; {e(g["topic"])} &middot; ~2 min skim &middot; {len(g["parts"])} labs &middot; ~{read_min} min deep</p>
   <div class="htop">
     <div>
       <h1>{h1_html}</h1>
       <p class="deck">{e(g["hook"])}</p>
       <p class="deck-sub">{g["lead"]}</p>
-      <p class="deck-sub"><a href="#opening-{slug}">Try the opening intuition check</a> or <a href="#hero-{slug}">jump straight into the {e(g["hero"]["toc"].lower())} lab</a>.</p>
+      <p class="deck-sub htop-actions"><a href="#opening-{slug}">Try the opening intuition check</a>, <a href="#hero-{slug}">jump straight into the {e(g["hero"]["toc"].lower())} lab</a>, or <button type="button" class="inline-skim-btn" data-skim-toggle aria-pressed="false">⚡ Switch to 2-min Skim mode</button></p>
       <p class="signature"><a href="#sources">{len(refs)} primary papers</a> &middot; <a href="#debates">Research debates</a> &middot; <a href="#verified">Methods &amp; checks</a> &middot; <a href="#revisions">Revision log</a> &middot; <a href="../../manifesto/">Manifesto</a></p>
     </div>
     {render_opening(slug, g["opening"])}
@@ -703,7 +713,7 @@ def render_chapter(i, g):
 </div></section>
 <noscript><div class="guide-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to run the interactive labs. All prose, equations, tables, and citations work without it.</div></noscript>
 {render_hero(slug, g["hero"])}
-<nav class="toc" aria-label="Guide sections"><div class="guide-wrap">{toc_links}</div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
+<nav class="toc" aria-label="Guide sections"><div class="guide-wrap toc-bar"><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{len(g["parts"])}">0 / {len(g["parts"])} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Collapse long prose and keep TL;DRs, predictions, equations, and interactive labs">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {parts_html}
 <section class="band" id="bottom-line"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Synthesis</span><h2>The bottom line</h2></div>

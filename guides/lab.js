@@ -2513,7 +2513,74 @@
 
   const urlParams = new URLSearchParams(location.search);
 
-  for (const lab of document.querySelectorAll(".tool.lab")) {
+  /* =====================================================================
+     3A. SKIM MODE TOGGLE, PER-PART EXPAND & LAB EXPLORATION PROGRESS
+     ===================================================================== */
+  const skimToggles = [...document.querySelectorAll("[data-skim-toggle]")];
+  const applySkimMode = (enabled, persist = true) => {
+    document.body.classList.toggle("skim-mode", enabled);
+    skimToggles.forEach((btn) => {
+      if (!btn.dataset.labelOff) {
+        btn.dataset.labelOff = btn.textContent.trim() || "⚡ Skim mode";
+      }
+      btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      btn.textContent = enabled ? "⚡ Skim: ON" : btn.dataset.labelOff;
+    });
+    if (persist) {
+      try {
+        sessionStorage.setItem("op_skim", enabled ? "1" : "0");
+      } catch {
+        // ignore storage errors in restricted contexts
+      }
+    }
+  };
+  if (skimToggles.length) {
+    let initialSkim = false;
+    try {
+      initialSkim = sessionStorage.getItem("op_skim") === "1";
+    } catch {
+      initialSkim = false;
+    }
+    applySkimMode(initialSkim, false);
+    skimToggles.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applySkimMode(!document.body.classList.contains("skim-mode"), true);
+      });
+    });
+  }
+
+  for (const btn of document.querySelectorAll("[data-skim-expand]")) {
+    btn.addEventListener("click", () => {
+      const col = btn.closest(".prose-col");
+      if (!col) return;
+      const expanded = col.classList.toggle("expanded");
+      btn.textContent = expanded ? "Hide full explanation ↑" : "Read full explanation ↓";
+    });
+  }
+
+  const labProgressEl = document.querySelector("[data-lab-progress]");
+  const allLabsOnPage = [...document.querySelectorAll(".tool.lab")];
+  const validLabIds = new Set(allLabsOnPage.map((el) => el.id).filter(Boolean));
+  const totalLabsOnPage = labProgressEl
+    ? Number(labProgressEl.dataset.total) || validLabIds.size
+    : validLabIds.size;
+  const exploredLabs = new Set();
+
+  const markLabExplored = (key) => {
+    if (!key || !validLabIds.has(key)) return;
+    const labEl = document.getElementById(key);
+    if (labEl) labEl.classList.add("explored");
+    const tocLink = document.querySelector(`nav.toc a[href="#sec-${key}"]`);
+    if (tocLink) tocLink.classList.add("lab-done");
+    if (exploredLabs.has(key)) return;
+    exploredLabs.add(key);
+    if (labProgressEl) {
+      labProgressEl.textContent = `${exploredLabs.size} / ${totalLabsOnPage} labs`;
+      labProgressEl.classList.toggle("all-done", totalLabsOnPage > 0 && exploredLabs.size >= totalLabsOnPage);
+    }
+  };
+
+  for (const lab of allLabsOnPage) {
     const fn = LABS[lab.id];
     if (!fn) continue;
     const fields = [...lab.querySelectorAll('input[type="range"]')];
@@ -2600,12 +2667,14 @@
     fields.forEach((f) => f.addEventListener("input", () => {
       presets.forEach((b) => b.setAttribute("aria-pressed", "false"));
       update();
+      markLabExplored(lab.id);
     }));
 
     toggleBtns.forEach((b) => {
       b.onclick = () => {
         b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
         update();
+        markLabExplored(lab.id);
       };
     });
 
@@ -2615,6 +2684,7 @@
         fields.forEach((f, i) => { if (vals[i] !== undefined) f.value = vals[i]; });
         presets.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
         update();
+        markLabExplored(lab.id);
       };
     });
 
@@ -2723,6 +2793,8 @@
           revealEl.textContent = prefix + (box.dataset.reveal || "");
           revealEl.classList.add("shown");
         }
+        const partKey = box.dataset.predict || box.closest('section[id^="sec-"]')?.id.slice(4);
+        markLabExplored(partKey);
       };
     });
   }
@@ -2857,7 +2929,7 @@
       };
 
       const refSelector =
-        '.prose-col a[href^="#ref-"], .tool.lab a[href^="#ref-"], .debate-box a[href^="#ref-"], .bottom-box a[href^="#ref-"], .sandbox-band a[href^="#ref-"]';
+        '.part-head a[href^="#ref-"], .prose-col a[href^="#ref-"], .tool.lab a[href^="#ref-"], .debate-box a[href^="#ref-"], .bottom-box a[href^="#ref-"], .sandbox-band a[href^="#ref-"]';
       for (const link of document.querySelectorAll(refSelector)) {
         link.addEventListener("mouseenter", () => showPopover(link));
         link.addEventListener("mouseleave", () => {
