@@ -4,6 +4,7 @@ from html import escape as e
 import json
 from pathlib import Path
 import re
+import subprocess
 from chapters import chapters
 
 root = Path(__file__).resolve().parents[1]
@@ -96,7 +97,7 @@ def render_index_fact(fact):
     return f"<div><dd>{e(val)}</dd><dt>{e(lbl)}</dt></div>"
 
 
-def shell(title, desc, body, slug=""):
+def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
     prefix = "../../" if slug else "../"
     relative = "../" if slug else "./"
     url = f"https://openpretrain.ai/guides/{slug + '/' if slug else ''}"
@@ -112,6 +113,16 @@ def shell(title, desc, body, slug=""):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
+    katex_tag = (
+        f'<link rel="stylesheet" href="{relative}katex/katex.min.css">'
+        if use_katex
+        else ""
+    )
+    script_tag = (
+        f'\n<script defer src="{relative}{script_name}"></script>'
+        if script_name
+        else ""
+    )
     return f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -134,8 +145,7 @@ def shell(title, desc, body, slug=""):
 <meta name="twitter:image" content="{og_img}">
 <meta name="twitter:image:alt" content="{e(og_alt)}">
 <link rel="icon" href="{prefix}assets/mark.svg">
-<link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">
-<script defer src="{relative}lab.js"></script></head>
+<link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">{katex_tag}{script_tag}</head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}manifesto/">Manifesto</a><a href="{prefix}#contribute">Contribute</a></div>
@@ -778,6 +788,407 @@ def render_chapter(i, g):
     )
 
 
+def _wrap_prose(items):
+    if not items:
+        return ""
+    if isinstance(items, str):
+        return items if items.lstrip().startswith("<") else f"<p>{items}</p>"
+    return "".join(
+        p if p.lstrip().startswith("<") else f"<p>{p}</p>"
+        for p in items
+    )
+
+
+def _normalize_floor_stops(g):
+    stops = []
+    raw_stops = g.get("floor_stops")
+    if raw_stops:
+        for idx, item in enumerate(raw_stops):
+            if isinstance(item, dict):
+                fid = str(item.get("id") or item.get("href") or f"f{idx}").lstrip("#")
+                num = str(item.get("floor") or item.get("num") or item.get("kicker") or f"Floor {idx}")
+                lbl = str(item.get("label") or item.get("title") or item.get("name") or "")
+            elif len(item) >= 3:
+                fid, num, lbl = str(item[0]).lstrip("#"), str(item[1]), str(item[2])
+            else:
+                fid, lbl = str(item[0]).lstrip("#"), str(item[1])
+                m = re.match(r"^(Floor\s*\d+|\d+)\s*[·:\-–—]\s*(.+)$", lbl, flags=re.IGNORECASE)
+                if m:
+                    num = m.group(1) if m.group(1).lower().startswith("floor") else f"Floor {m.group(1)}"
+                    lbl = m.group(2)
+                else:
+                    num = f"Floor {idx}"
+            stops.append((fid, num, lbl))
+        return stops
+    for idx, f in enumerate(g.get("floors", [])):
+        fid = str(f.get("id") or f"f{idx}").lstrip("#")
+        stops.append((fid, f"Floor {idx}", f.get("short") or f.get("title", "")))
+    stops.append(("f4", "Floor 4", "Open the Papers"))
+    return stops
+
+
+def _render_elevator_cards(cards):
+    if not cards:
+        return ""
+    default_cls = ("", "k", "v")
+    out = []
+    for idx, c in enumerate(cards):
+        cls = default_cls[idx % 3]
+        kicker = ""
+        title = ""
+        body = ""
+        if isinstance(c, dict):
+            cls = str(c.get("cls", cls)).replace("sticky", "").strip()
+            kicker = str(c.get("kicker") or c.get("tag") or c.get("label") or "")
+            title = str(c.get("title") or c.get("head") or "")
+            body = str(c.get("body") or c.get("text") or "")
+        elif isinstance(c, (tuple, list)):
+            if len(c) == 2:
+                title, body = str(c[0]), str(c[1])
+            elif len(c) == 3:
+                first = str(c[0]).strip()
+                last = str(c[2]).strip()
+                valid_cls = ("", "q", "k", "v", "s", "d", "sticky", "sticky k", "sticky v", "sticky q")
+                if last in valid_cls:
+                    title, body = str(c[0]), str(c[1])
+                    cls = last.replace("sticky", "").strip()
+                elif first in valid_cls:
+                    cls = first.replace("sticky", "").strip()
+                    title, body = str(c[1]), str(c[2])
+                else:
+                    kicker, title, body = first, str(c[1]), str(c[2])
+            elif len(c) >= 4:
+                cls = str(c[0]).replace("sticky", "").strip()
+                kicker, title, body = str(c[1]), str(c[2]), str(c[3])
+        cls_attr = f"sticky {e(cls)}" if cls else "sticky"
+        k_html = f'<span class="sticky-k">{e(kicker)}</span>' if kicker else ""
+        t_html = f"<strong>{title}</strong>" if title else ""
+        b_html = body if body.lstrip().startswith("<") else f"<p>{body}</p>"
+        out.append(f'<div class="{cls_attr}">{k_html}{t_html}{b_html}</div>')
+    return f'<div class="notes-grid">{"".join(out)}</div>'
+
+
+_KATEX_CACHE = {}
+
+
+def _render_katex_batch(pairs):
+    """Render a list of (tex, display_bool) via vendored KaTeX + Node."""
+    missing = [p for p in pairs if p not in _KATEX_CACHE]
+    if missing:
+        payload = [{"tex": t, "display": d} for t, d in missing]
+        proc = subprocess.run(
+            ["node", str(root / "scripts" / "render_katex.cjs")],
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        rendered = json.loads(proc.stdout)
+        for key, html in zip(missing, rendered):
+            _KATEX_CACHE[key] = html
+    return [_KATEX_CACHE[p] for p in pairs]
+
+
+def _render_inline_tex(html_text):
+    """Replace \\(...\\) inline LaTeX markers with build-time KaTeX HTML."""
+    if not html_text or "\\(" not in html_text:
+        return html_text
+    matches = list(re.finditer(r"\\\((.+?)\\\)", html_text, flags=re.DOTALL))
+    if not matches:
+        return html_text
+    rendered = _render_katex_batch([(m.group(1).strip(), False) for m in matches])
+    out = []
+    pos = 0
+    for m, khtml in zip(matches, rendered):
+        out.append(html_text[pos : m.start()])
+        out.append(f'<span class="m-inline">{khtml}</span>')
+        pos = m.end()
+    out.append(html_text[pos:])
+    return "".join(out)
+
+
+def _render_eq_decoder(eq):
+    if not eq:
+        return ""
+    rows = eq.get("rows") or eq.get("decode") or eq.get("items") or []
+    tex_jobs = []
+    if eq.get("eq_tex"):
+        tex_jobs.append((eq["eq_tex"], True))
+    for item in rows:
+        if isinstance(item, dict) and item.get("tok_tex"):
+            tex_jobs.append((item["tok_tex"], False))
+        elif isinstance(item, (tuple, list)) and len(item) >= 4 and item[3]:
+            tex_jobs.append((item[3], False))
+    if tex_jobs:
+        _render_katex_batch(tex_jobs)
+
+    if eq.get("eq_tex"):
+        eq_main = _KATEX_CACHE[(eq["eq_tex"], True)]
+        eq_cls = "eq-big eq-latex"
+    else:
+        eq_main = eq["eq_html"]
+        eq_cls = "eq-big"
+
+    row_html = []
+    for item in rows:
+        if isinstance(item, dict):
+            tok_tex = item.get("tok_tex")
+            tok_html = _KATEX_CACHE[(tok_tex, False)] if tok_tex else (item.get("tok_html") or item.get("tok") or "")
+            tok_cls = item.get("tok_cls") or item.get("cls") or ""
+            exp_html = item.get("exp_html") or item.get("exp") or item.get("desc") or ""
+        else:
+            tok_html, tok_cls, exp_html = item[0], item[1], item[2]
+            if len(item) >= 4 and item[3]:
+                tok_html = _KATEX_CACHE[(item[3], False)]
+        cls_str = f"decode-tok {e(tok_cls)}".strip()
+        row_html.append(
+            f'<div class="decode-row"><dt><span class="{cls_str}">{tok_html}</span></dt><dd>{exp_html}</dd></div>'
+        )
+    kicker = e(eq.get("kicker") or "Decode the equation piece by piece")
+    return (
+        f'<div class="eq-decoder">'
+        f'<span class="eq-k">{kicker}</span>'
+        f'<div class="{eq_cls}">{eq_main}</div>'
+        f'<dl class="decode-list">{"".join(row_html)}</dl>'
+        f"</div>"
+    )
+
+
+def _render_paper_bridge(pb):
+    cards = []
+    for item in pb["papers"]:
+        if isinstance(item, dict):
+            aid = item["aid"]
+            p_title = item.get("label") or item.get("title") or papers[aid]["title"]
+            start_here = item["start_here"]
+            skip_first = item["skip_first"]
+            meta_note = item.get("note") or ""
+            accent = str(item.get("accent") or "").strip()
+        else:
+            aid, p_title, start_here, skip_first = item[0], item[1], item[2], item[3]
+            meta_note = ""
+            accent = ""
+        p_rec = papers[aid]
+        by_yr = f"{byline(aid)} &middot; {p_rec['published'][:4]}"
+        note_html = f'<p class="pb-note">{meta_note}</p>' if meta_note else ""
+        card_cls = f"pb-card {e(accent)}" if accent else "pb-card"
+        cards.append(
+            f'<div class="{card_cls}">'
+            f'<div class="pb-top">'
+            f'<div><span class="pb-meta">{by_yr}</span><h3>{e(p_title)}</h3></div>'
+            f'<div class="pb-links">'
+            f'<a class="pb-id" href="https://arxiv.org/abs/{aid}" target="_blank" rel="noopener">arXiv:{aid} ↗</a>'
+            f'<a class="pb-jump" href="#ref-{aid}">citation ↓</a>'
+            f"</div></div>"
+            f"{note_html}"
+            f'<p class="pb-row"><b>Start here:</b> {start_here}</p>'
+            f'<p class="pb-row"><b>Skip on first pass:</b> {skip_first}</p>'
+            f"</div>"
+        )
+    jargon_items = []
+    for jg in pb.get("jargon", []):
+        if isinstance(jg, dict):
+            term = jg.get("term") or jg.get("word") or ""
+            meaning = jg.get("meaning") or jg.get("plain") or jg.get("def") or ""
+        else:
+            term, meaning = jg[0], jg[1]
+        jargon_items.append(f'<div class="jg"><b>{e(term)}</b><span>{meaning}</span></div>')
+    jargon_block = (
+        f'<h3 class="el-subhead">Pocket Paper-Jargon Decoder</h3>'
+        f'<div class="jargon-grid">{"".join(jargon_items)}</div>'
+        if jargon_items
+        else ""
+    )
+    f4_title = e(pb.get("title") or "Your guided bridge into the primary literature")
+    return (
+        f'<section class="el-floor el-floor-papers" id="f4"><div class="el-wrap">'
+        f'<span class="floor-badge f4">Floor 4 · Now Open the Real Papers</span>'
+        f"<h2>{f4_title}</h2>"
+        f'<p class="el-p">{pb["intro"]}</p>'
+        f'<div class="paper-bridge">{"".join(cards)}</div>'
+        f"{jargon_block}"
+    )
+
+
+def render_elevator_chapter(i, g):
+    slug = g["slug"]
+    title = g["title"]
+    h1_html = g.get("h1_html", f"<span>{e(title)}</span>")
+    total_ch = len(chapters)
+    following = chapters[i % total_ch]
+    pb = g["paper_bridge"]
+    stops = _normalize_floor_stops(g)
+
+    floors_chunks = []
+    for idx, f in enumerate(g["floors"]):
+        fid = str(f.get("id") or f"f{idx}").lstrip("#")
+        badge_cls = f.get("badge_cls") or fid
+        prose_html = _wrap_prose(f.get("prose"))
+        cards_html = _render_elevator_cards(f.get("cards"))
+        toy_html = ""
+        if f.get("toy"):
+            toy = f["toy"]
+            toy_id = e(toy["id"])
+            toy_html = (
+                f'<div class="toy-card" id="toy-{toy_id}" data-etoy="{toy_id}">'
+                f'<span class="toy-k">{e(toy["kicker"])}</span>'
+                f'<p class="toy-sub">{toy["sub"]}</p>'
+                f'<div class="toy-body"></div>'
+                f"</div>"
+            )
+        eq_html = _render_eq_decoder(f.get("eq_decoder"))
+        after_html = _wrap_prose(f.get("after_prose"))
+        callout_html = ""
+        if f.get("callout"):
+            co = f["callout"]
+            if isinstance(co, dict):
+                c_title = co.get("title", "")
+                c_body = co.get("body", "")
+            else:
+                c_title, c_body = co[0], co[1]
+            if c_body.lstrip().startswith("<"):
+                callout_html = f'<div class="el-callout"><p class="el-callout-t"><b>{e(c_title)}</b></p>{c_body}</div>'
+            else:
+                callout_html = f'<div class="el-callout"><b>{e(c_title)}</b> {c_body}</div>'
+
+        alt_cls = " alt" if idx % 2 == 1 else ""
+        floors_chunks.append(
+            f'<section class="el-floor{alt_cls}" id="{e(fid)}"><div class="el-wrap">'
+            f'<span class="floor-badge {e(badge_cls)}">{e(f["badge"])}</span>'
+            f'<h2>{e(f["title"])}</h2>'
+            f"{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}"
+            f"</div></section>"
+        )
+    floors_html = "".join(floors_chunks)
+    paper_bridge_open = _render_paper_bridge(pb)
+    paper_bridge_html = f"{paper_bridge_open}{render_margin_note(slug)}</div></section>"
+
+    pb_aids = [item["aid"] if isinstance(item, dict) else item[0] for item in pb["papers"]]
+    inline_refs = re.findall(
+        r'href="#ref-([0-9]{4}\.[0-9]{4,5})"',
+        floors_html + paper_bridge_html + g.get("lead", ""),
+    )
+    refs = list(dict.fromkeys(pb_aids + list(g.get("sources", [])) + inline_refs))
+    missing = [aid for aid in refs if aid not in papers]
+    assert not missing, f"Missing arXiv IDs in {slug}: {missing}"
+
+    read_min = g.get("read_min") or estimate_reading_minutes(
+        g.get("lead", ""), floors_html, paper_bridge_html
+    )
+
+    el_map_html = "".join(
+        f'<a class="el-stop" href="#{e(fid)}">'
+        f'<span class="el-stop-n">{e(num)}</span>'
+        f'<span class="el-stop-t">{e(lbl)}</span>'
+        f"</a>"
+        for fid, num, lbl in stops
+    )
+    toc_links = (
+        "".join(
+            f'<a href="#{e(fid)}"{" class=" + chr(34) + "on" + chr(34) if idx == 0 else ""}>{e(num)} · {e(lbl)}</a>'
+            for idx, (fid, num, lbl) in enumerate(stops)
+        )
+        + '<a href="#estimates">Check</a>'
+        + '<a href="#sources">Sources</a>'
+    )
+
+    quick_defaults = {
+        "pretraining": "compute",
+        "optimizers": "optimizer",
+        "tokenizers": "tokenizer",
+        "attention-and-kernels": "attention",
+        "post-training-and-personal-llms": "rollouts",
+        "personalization": "personal",
+    }
+    quick_id = g.get("quick") or quick_defaults.get(slug, "compute")
+    companion_link = (
+        f'<p style="margin-top:14px"><a href="../../#calculators/{quick_id}">Open the {e(title)} Calculator →</a>'
+        f' &middot; <a href="../how-to-pretrain-your-dragon/">See how it fits in 8 GB (Dragon) →</a></p>'
+    )
+
+    verified_date = g.get("verified_date", "2026-12-23")
+    verified_time = fmt_date(verified_date)
+    check_text = g.get(
+        "check",
+        "Every interactive toy, equation decode, and primary arXiv reference checked against source papers.",
+    )
+    revisions = g.get("revisions") or [
+        (verified_date, "Redesigned as a zero-prerequisites Floor 0 → Primary Papers Elevator Guide.")
+    ]
+    rev_html = "".join(
+        f"<li>{fmt_date(rdate)} {e(rtext)}</li>" for rdate, rtext in revisions
+    )
+
+    refs_payload = {
+        aid: {
+            "title": papers[aid]["title"],
+            "byline": plain_byline(aid),
+            "year": papers[aid]["published"][:4],
+            "summary": first_sentence(papers[aid].get("abstract", "")),
+        }
+        for aid in refs
+    }
+    refs_script = safe_json_script("guide-refs", refs_payload)
+
+    content = f'''<article class="el-article">
+<section class="band lead-band el-lead-band" id="top"><div class="el-wrap">
+  <p class="series-kicker"><a href="../">← Guides</a> &middot; {i:02d} of {total_ch:02d} &middot; {e(g["topic"])} &middot; ~{read_min} min read &middot; zero prerequisites</p>
+  <h1>{h1_html}</h1>
+  <p class="el-lead">{g["lead"]}</p>
+  <div class="elevator-map" role="navigation" aria-label="Elevator floors">{el_map_html}</div>
+</div></section>
+<noscript><div class="el-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to play with the interactive toys. All prose, equations, and primary paper guides work without it.</div></noscript>
+<nav class="toc el-toc" aria-label="Guide sections"><div class="el-wrap toc-bar"><div class="toc-links">{toc_links}</div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
+{floors_html}
+{paper_bridge_html}
+<section class="band alt el-band" id="estimates"><div class="el-wrap">
+  <div class="sec-head"><span class="kicker">Quick intuition check</span><h2>Before you open the papers</h2>
+  <p>Three fast questions—no calculator needed.</p></div>
+  <div class="el-quiz-grid">{"".join(render_question(q) for q in g["quiz"])}</div>
+</div></section>
+<section class="band el-band" id="sources"><div class="el-wrap">
+  <div class="sec-head"><span class="kicker">Primary literature</span><h2>Original authors and research</h2>
+  <p>{commons_note}</p></div>
+  <ol class="references el-refs">{"".join(citation(aid) for aid in refs)}</ol>
+  {companion_link}
+</div></section>
+<section class="band alt el-band"><div class="el-wrap">
+  <div class="meta-grid el-meta-grid">
+    <div class="meta-box" id="verified">
+      <h2>How this guide was made</h2>
+      <p>{disclosure}</p>
+      <p><b>Last verified {verified_time}.</b> {e(check_text)}</p>
+      <p><a href="../#verification">Editorial standards and checks</a> &middot; <a href="{repo}/issues/new">Report an error ↗</a></p>
+    </div>
+    <div class="meta-box" id="revisions">
+      <h2>Revision log</h2>
+      <ul class="rev-list">{rev_html}</ul>
+      <p><a href="../#corrections">Series corrections</a> &middot; <a href="{site}/commits/main/guides/{slug}/index.html">Page history</a> &middot; <a href="{site}/commits/main/guides/elevator.js">Interactive toys history</a></p>
+    </div>
+  </div>
+  <div class="next-bar">
+    <a href="../">← All {total_ch} Guides</a>
+    <a class="next" href="../{following["slug"]}/">{"Next guide" if i < total_ch else "Back to the start"}: {e(following["title"])} →</a>
+  </div>
+</div></section>
+{refs_script}
+</article>'''
+
+    content = _render_inline_tex(content)
+    folder = dest / slug
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text(
+        shell(title, g["summary"], content, slug, script_name="elevator.js", use_katex=True),
+        encoding="utf-8",
+    )
+    write_redirect(
+        legacy_dest / slug / "index.html",
+        f"../../guides/{slug}/",
+        f"https://openpretrain.ai/guides/{slug}/",
+        title,
+    )
+
+
 def build_all():
     cards = ""
     starters = []
@@ -791,23 +1202,59 @@ def build_all():
         "var(--c7)",
         "var(--c6)",
     ]
-    total_labs = sum(len(g["parts"]) for g in chapters)
+    elevator_count = sum(1 for g in chapters if g.get("format") == "elevator")
+    total_toys = sum(
+        sum(1 for f in g.get("floors", []) if f.get("toy"))
+        for g in chapters
+        if g.get("format") == "elevator"
+    )
+    total_labs = sum(len(g.get("parts", [])) for g in chapters if g.get("format") != "elevator")
 
     for i, g in enumerate(chapters, 1):
-        render_chapter(i, g)
+        is_elevator = g.get("format") == "elevator"
+        if is_elevator:
+            render_elevator_chapter(i, g)
+        else:
+            render_chapter(i, g)
         slug = g["slug"]
         facts_html = "".join(render_index_fact(f) for f in g["index_facts"])
-        cards += f'''<a class="chapter" style="--k:{accents[(i - 1) % len(accents)]}" href="{slug}/">
-  <span class="kicker">{i:02d} / {e(g["topic"])}</span>
+        is_capstone = slug == "how-to-pretrain-your-dragon" or not is_elevator
+        if is_elevator:
+            rmin = g.get("read_min", 5)
+            kicker_txt = f'{i:02d} / {e(g["topic"])} · ~{rmin} min · Floor 0 → Papers'
+            card_cls = "chapter chapter-elevator"
+            cta_txt = g.get("index_cta") or "Start on Floor 0"
+            first_toy = next((f["toy"]["id"] for f in g.get("floors", []) if f.get("toy")), "")
+            s_anchor = g.get("starter_anchor") or (f"toy-{first_toy}" if first_toy else "f0")
+            s_label = g.get("starter_label") or f'{g["title"]}: interactive toy'
+        else:
+            kicker_txt = (
+                f'{i:02d} / Hands-On 8 GB Capstone · {len(g.get("parts", []))} Deep SVG Labs'
+                if slug == "how-to-pretrain-your-dragon"
+                else f'{i:02d} / {e(g["topic"])}'
+            )
+            card_cls = "chapter chapter-capstone" if is_capstone else "chapter"
+            cta_txt = g.get("index_cta") or "Open the 8 GB build guide"
+            s_anchor = g.get("starter_anchor", "top")
+            s_label = g.get("starter_label") or g["title"]
+
+        badge_html = (
+            '<span class="capstone-pill">Hands-On 8 GB Capstone</span>'
+            if slug == "how-to-pretrain-your-dragon"
+            else ""
+        )
+        cards += f'''<a class="{card_cls}" style="--k:{accents[(i - 1) % len(accents)]}" href="{slug}/">
+  <div class="chapter-head-row"><span class="kicker">{kicker_txt}</span>{badge_html}</div>
   <h2>{e(g["title"])}</h2>
   <p>{e(g["hook"])}</p>
   <dl class="facts">{facts_html}</dl>
-  <span class="go">{e(g["index_cta"])} →</span>
+  <span class="go">{e(cta_txt)} →</span>
 </a>'''
-        starters.append(
-            f'<a href="{slug}/#{g["starter_anchor"]}">{e(g["starter_label"])}</a>'
-        )
-        latest_date, latest_note = g["revisions"][0]
+        starters.append(f'<a href="{slug}/#{s_anchor}">{e(s_label)}</a>')
+        revisions = g.get("revisions") or [
+            (g.get("verified_date", "2026-12-23"), "Updated guide edition.")
+        ]
+        latest_date, latest_note = revisions[0]
         rev_items.append(
             f'<li>{fmt_date(latest_date)}<div><a href="{slug}/#revisions"><b>{e(g["title"])}</b></a> &middot; {e(latest_note)}</div></li>'
         )
@@ -828,10 +1275,17 @@ def build_all():
         for idx, (q, name, href) in enumerate(roadmap_rows, 1)
     )
 
+    kicker_summary = (
+        f"{elevator_count} Floor-0 Elevator guides ({total_toys} interactive toys) &middot; "
+        f"1 Hands-On 8 GB Dragon Capstone ({total_labs} deep SVG labs)"
+        if elevator_count
+        else f"{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; ⚡ 2-min Skim Mode on every page"
+    )
+
     body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
-  <span class="series-kicker">{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; ⚡ 2-min Skim Mode on every page</span>
+  <span class="series-kicker">{kicker_summary}</span>
   <h1>Interactive <span>Guides</span></h1>
-  <p class="deck">Play with loss valleys, uint16 cliffs, FlashAttention tiling, and an 8.0 GB LLM build—every claim linked to primary papers and runnable code.</p>
+  <p class="deck">Start at zero prerequisites, play with tactile browser toys, decode the core equation line by line, and walk straight into the primary arXiv papers—then assemble Dragon in 8.0 GB VRAM.</p>
   <p class="signature">Developed with AI &middot; <a href="#verification">Methods &amp; evidence labels</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../manifesto/">2-min Manifesto</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
@@ -839,11 +1293,11 @@ def build_all():
     <div class="dragon-story-head">
       <span class="kicker">Start here · Suggested path</span>
       <h2>Build Dragon in a Weekend</h2>
-      <p>One GPU, 8 GB of memory, and a weekend. Follow the 7 questions in order—or jump straight into any standalone guide.</p>
+      <p>One GPU, 8 GB of memory, and a weekend. Follow the 7 questions in order—six ~5-minute Floor-0 guides that bridge into the primary papers, culminating in the hands-on 8 GB Dragon capstone.</p>
     </div>
     <div class="roadmap-table" role="list">{roadmap_html}</div>
   </div>
-  <div class="starter-row"><span class="starter-lbl">Jump to a lab:</span> {"".join(starters)}</div>
+  <div class="starter-row"><span class="starter-lbl">Jump to a toy or lab:</span> {"".join(starters)}</div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
     <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
@@ -869,8 +1323,8 @@ def build_all():
     <summary>Full verification checklist, model affiliations &amp; privacy scope</summary>
     <ol class="std-grid" style="margin-top:10px">
       <li><b>1. Recalculate examples</b>Default and preset browser outputs are checked against Python assertions in <code>scripts/check_series.py</code>.</li>
-      <li><b>2. Credit primary research</b>Every Part links directly to source arXiv papers with full author rosters.</li>
-      <li><b>3. Test across widths</b>Sliders, toggles, presets, SVG charts, quizzes, and zero overflow are verified in Chrome at 1280, 820, 390, and 320 px.</li>
+      <li><b>2. Credit primary research</b>Every guide links directly to source arXiv papers with full author rosters.</li>
+      <li><b>3. Test across widths</b>Toys, sliders, toggles, SVG charts, quizzes, and zero overflow are verified in Chrome at 1280, 820, 390, and 320 px.</li>
       <li><b>4. Publish dated revisions</b>Substantive changes are logged on each guide and in the <a href="{repo}/blob/main/CHANGELOG.md">research</a> and <a href="{site}/blob/main/CHANGELOG.md">website</a> changelogs.</li>
     </ol>
     <p style="color:var(--muted);font-size:13.8px;margin-top:10px">Antigravity (Google), Codex (OpenAI), and Kimi (Moonshot AI) assisted build/verification; inclusion of papers by those organizations does not imply endorsement. All simulations run 100% locally in your browser.</p>
@@ -892,7 +1346,7 @@ def build_all():
     (dest / "index.html").write_text(
         shell(
             "Guides",
-            "Seven interactive field guides to the intuition, mathematics, and systems reality of pretraining, optimizers, tokenizers, attention kernels, post-training, personalization, and pretraining Dragon in 8 GB VRAM.",
+            "Seven interactive guides to pretraining, optimizers, tokenizers, attention kernels, post-training, personalization, and pretraining Dragon in 8 GB VRAM.",
             body,
         ),
         encoding="utf-8",
@@ -908,12 +1362,12 @@ def build_all():
 
 def build_sitemaps():
     """Generate sitemap.xml, robots.txt, and the human-readable /sitemap/ page."""
-    latest_date = max(g["verified_date"] for g in chapters)
+    latest_date = max(g.get("verified_date", "2026-12-23") for g in chapters)
     xml_entries = [
         ("https://openpretrain.ai/", latest_date, "1.0"),
         ("https://openpretrain.ai/guides/", latest_date, "0.9"),
         *[
-            (f'https://openpretrain.ai/guides/{g["slug"]}/', g["verified_date"], "0.9")
+            (f'https://openpretrain.ai/guides/{g["slug"]}/', g.get("verified_date", latest_date), "0.9")
             for g in chapters
         ],
         ("https://openpretrain.ai/manifesto/", latest_date, "0.8"),
@@ -938,18 +1392,64 @@ def build_sitemaps():
     )
     (root / "robots.txt").write_text(robots, encoding="utf-8")
 
-    total_labs = sum(len(g["parts"]) for g in chapters)
+    total_toys = sum(
+        sum(1 for f in g.get("floors", []) if f.get("toy"))
+        for g in chapters
+        if g.get("format") == "elevator"
+    )
+    total_labs = sum(len(g.get("parts", [])) for g in chapters if g.get("format") != "elevator")
+    interactive_label = (
+        f"{total_toys} interactive toys + {total_labs} SVG labs"
+        if total_toys
+        else f"{total_labs} SVG labs"
+    )
+
     guide_cards = []
     for i, g in enumerate(chapters, 1):
         slug = g["slug"]
-        part_items = []
-        for j, p in enumerate(g["parts"], 1):
-            part_items.append(
-                f'<li><a href="../guides/{slug}/#sec-{p["key"]}">{j}. {e(p["title"])}</a>'
-                f'<a class="sm-lab" href="../guides/{slug}/#{p["key"]}">Lab →</a></li>'
+        if g.get("format") == "elevator":
+            stops = _normalize_floor_stops(g)
+            floor_toys = {
+                str(f.get("id", "")).lstrip("#"): f["toy"]["id"]
+                for f in g.get("floors", [])
+                if f.get("toy")
+            }
+            stop_items = []
+            for fid, num, lbl in stops:
+                toy_id = floor_toys.get(fid)
+                right_link = (
+                    f'<a class="sm-lab" href="../guides/{slug}/#toy-{e(toy_id)}">Toy →</a>'
+                    if toy_id
+                    else f'<a class="sm-lab" href="../guides/{slug}/#{e(fid)}">Read →</a>'
+                )
+                stop_items.append(
+                    f'<li><a href="../guides/{slug}/#{e(fid)}">{e(num)} · {e(lbl)}</a>{right_link}</li>'
+                )
+            guide_cards.append(
+                f'''<div class="sitemap-card">
+  <span class="kicker">0{i} / {e(g["topic"])} · Elevator Guide</span>
+  <h3><a href="../guides/{slug}/">{e(g["title"])}</a></h3>
+  <p class="sm-desc">{e(g["summary"])}</p>
+  <ul class="sitemap-list">
+    {"".join(stop_items)}
+  </ul>
+  <div class="sitemap-pills">
+    <a href="../guides/{slug}/#f0">Floor 0</a>
+    <a href="../guides/{slug}/#f4">Paper bridge</a>
+    <a href="../guides/{slug}/#estimates">Quick check</a>
+    <a href="../guides/{slug}/#sources">Sources</a>
+  </div>
+</div>'''
             )
-        guide_cards.append(
-            f'''<div class="sitemap-card">
+        else:
+            part_items = []
+            for j, p in enumerate(g["parts"], 1):
+                part_items.append(
+                    f'<li><a href="../guides/{slug}/#sec-{p["key"]}">{j}. {e(p["title"])}</a>'
+                    f'<a class="sm-lab" href="../guides/{slug}/#{p["key"]}">Lab →</a></li>'
+                )
+            guide_cards.append(
+                f'''<div class="sitemap-card">
   <span class="kicker">0{i} / {e(g["topic"])}</span>
   <h3><a href="../guides/{slug}/">{e(g["title"])}</a></h3>
   <p class="sm-desc">{e(g["summary"])}</p>
@@ -966,7 +1466,7 @@ def build_sitemaps():
     <a href="../guides/{slug}/#sources">Sources</a>
   </div>
 </div>'''
-        )
+            )
 
     calculators = [
         ("compute", "Training Compute & Scaling", "Parameters, tokens, FLOPs, hardware utilization, runtime, and cost."),
@@ -986,7 +1486,7 @@ def build_sitemaps():
     sm_title = "Site Map · Open Pretraining"
     sm_desc = (
         f"Complete directory of Open Pretraining: {len(papers)} curated arXiv papers, "
-        f"{len(chapters)} interactive field guides, {total_labs} SVG labs, 7 standalone calculators, "
+        f"{len(chapters)} interactive guides, {interactive_label}, 7 standalone calculators, "
         f"manifesto, CC0 corpus downloads, and XML sitemap."
     )
     sm_html = f'''<!doctype html>
@@ -1011,7 +1511,7 @@ def build_sitemaps():
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
 <section class="band lead-band"><div class="guide-wrap">
-  <span class="series-kicker">Directory &middot; {len(papers)} papers &middot; {len(chapters)} guides &middot; {total_labs} SVG labs &middot; {len(calculators)} calculators</span>
+  <span class="series-kicker">Directory &middot; {len(papers)} papers &middot; {len(chapters)} guides &middot; {interactive_label} &middot; {len(calculators)} calculators</span>
   <h1>Site <span>Map</span></h1>
   <p class="deck">Every guide, lab, calculator, and download in one place—type below to jump straight to any topic.</p>
   <div class="sm-filter-wrap">
@@ -1049,8 +1549,8 @@ def build_sitemaps():
   </div>
 </div></section>
 <section class="band" id="guides-map"><div class="guide-wrap">
-  <div class="sec-head"><span class="kicker">Interactive curriculum</span><h2>{len(chapters)} Interactive Guides &middot; {total_labs} SVG Labs</h2>
-  <p>Each guide pairs conceptual geometry and approachable step-by-step math with interactive browser labs, debates, practice checks, and primary arXiv references.</p></div>
+  <div class="sec-head"><span class="kicker">Interactive curriculum</span><h2>{len(chapters)} Interactive Guides &middot; {interactive_label}</h2>
+  <p>Six zero-prerequisites Elevator Guides bridge from everyday intuition and browser toys into primary arXiv papers, culminating in the hands-on 8 GB Dragon build.</p></div>
   <div class="sitemap-grid">{"".join(guide_cards)}</div>
 </div></section>
 <section class="band alt" id="calculators-map"><div class="guide-wrap">
