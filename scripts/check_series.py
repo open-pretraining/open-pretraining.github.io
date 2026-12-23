@@ -170,6 +170,35 @@ with sync_playwright() as pw:
                 assert "NaN" not in page.locator("[data-hero]").inner_text()
                 assert "Infinity" not in page.locator("[data-hero]").inner_text()
 
+            # Exercise Pass-2 interactive instruments
+            assert page.locator("#guide-refs").count() == 1, url
+            if url.endswith("/optimizers/"):
+                page.locator('[data-hero-step="optimizers"]').click()
+                assert "Step 1 / 35" in page.locator("[data-hero-step-out]").inner_text()
+            if url.endswith("/personalization/"):
+                tc_opts = page.locator("[data-taste-cards] .tc-opt")
+                assert tc_opts.count() == 6, url
+                tc_opts.nth(1).click()
+                assert "NaN" not in page.locator("[data-hero]").inner_text()
+            if url.endswith("/tokenizers/"):
+                sb = page.locator("[data-tok-sandbox]")
+                assert sb.count() == 1
+                assert sb.locator(".tok-chip").count() > 5
+                sb.locator("[data-tok-mode='multi262k']").click()
+                assert "uint32" in sb.locator("[data-tok-stats]").inner_text()
+                sb.locator("[data-tok-sample]").last.click()
+                assert sb.locator(".tok-chip").count() > 3
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, "tok-sandbox")
+            if url.endswith("/how-to-pretrain-your-dragon/"):
+                hr = page.locator("[data-hatchling-runs]")
+                assert hr.count() == 1
+                assert hr.locator(".run-svg").evaluate("el => el.children.length > 0")
+                for rid in ("lr_explosion", "memorization", "baseline"):
+                    hr.locator(f'[data-run-id="{rid}"]').click()
+                    assert hr.locator("[data-run-sample]").inner_text().strip()
+                    assert "NaN" not in hr.inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, "hatchling-runs")
+
             # Exercise pre-reveal prediction cards
             for pred in page.locator("[data-predict]").all():
                 p_btns = pred.locator("[data-p-idx]")

@@ -3,6 +3,7 @@
 from html import escape as e
 import json
 from pathlib import Path
+import re
 from chapters import chapters
 
 root = Path(__file__).resolve().parents[1]
@@ -162,9 +163,125 @@ def write_redirect(path, target_rel, canonical_url, title):
     path.write_text(html, encoding="utf-8")
 
 
-def byline(aid):
+def plain_byline(aid):
     names = papers[aid]["authors"]
-    return e(", ".join(names) if len(names) <= 3 else names[0] + " et al.")
+    return ", ".join(names) if len(names) <= 3 else names[0] + " et al."
+
+
+def byline(aid):
+    return e(plain_byline(aid))
+
+
+def first_sentence(text, max_len=280):
+    clean = " ".join((text or "").split())
+    if not clean:
+        return ""
+    m = re.search(
+        r"(?<!e\.g)(?<!i\.e)(?<!et al)(?<!vs)(?<!Fig)(?<!Eq)(?<=[.!?])\s+(?=[A-Z0-9(\[])",
+        clean,
+    )
+    sent = clean[: m.start()].strip() if m else clean
+    if len(sent) > max_len:
+        sent = sent[: max_len - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return sent
+
+
+def estimate_reading_minutes(*chunks):
+    combined = "\n".join(c for c in chunks if c)
+    cleaned = re.sub(r"<details\b[^>]*>.*?</details>", " ", combined, flags=re.DOTALL | re.IGNORECASE)
+    cleaned = re.sub(r"<script\b[^>]*>.*?</script>", " ", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    cleaned = re.sub(r"<svg\b[^>]*>.*?</svg>", " ", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    words = len(re.findall(r"\b\w+\b", cleaned))
+    return max(5, round(words / 220))
+
+
+def safe_json_script(script_id, data):
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/json" id="{script_id}">{payload}</script>'
+
+
+def render_tok_sandbox():
+    return '''<section class="band sandbox-band" id="tok-sandbox" data-tok-sandbox>
+  <div class="guide-wrap">
+    <div class="sandbox-shell">
+      <div class="sandbox-head">
+        <div>
+          <span class="kicker">Interactive Sandbox</span>
+          <h2>Type your own text — watch it split into tokens &amp; UTF-8 bytes</h2>
+          <p>Test English prose, Python code, emojis, or non-Latin scripts. Compare how an English-centric 50k BPE splits text versus a 262k multilingual vocabulary—and see the exact byte and shard-width bill.</p>
+        </div>
+        <div class="pre sandbox-mode">
+          <button type="button" data-tok-mode="en50k" aria-pressed="true">50k English BPE</button>
+          <button type="button" data-tok-mode="multi262k" aria-pressed="false">262k Multilingual</button>
+        </div>
+      </div>
+      <div class="sandbox-samples">
+        <span class="sb-lbl">Try:</span>
+        <button type="button" data-tok-sample="We pretrain Dragon (85.7M) with RMSNorm, RoPE, SwiGLU, and Hybrid Muon inside 8 GB VRAM.">ML prose</button>
+        <button type="button" data-tok-sample="def newton_schulz5(G): return a * G + (b * AA + c * (AA @ AA)) @ G">Python code</button>
+        <button type="button" data-tok-sample="Token #65537 🐉 doubles uint16 shards from 2 GB → 4 GB!">Emoji + cliff</button>
+        <button type="button" data-tok-sample="日本語のトークナイザはUTF-8の3バイト文字を分割します · हिन्दी भाषा">日本語 / हिन्दी</button>
+      </div>
+      <label class="sr-only" for="tok-input">Text to tokenize</label>
+      <textarea id="tok-input" class="sandbox-input" rows="2" spellcheck="false">We pretrain Dragon (85.7M) with RMSNorm, RoPE, SwiGLU, and Hybrid Muon inside 8 GB VRAM.</textarea>
+      <div class="tok-chips" data-tok-chips aria-live="polite"></div>
+      <dl class="kv tok-stats" data-tok-stats></dl>
+      <p class="sandbox-note">Illustrative client-side BPE-style subword + exact UTF-8 byte analyzer (runs 100% locally in your browser). Hover any piece to inspect its UTF-8 byte length.</p>
+    </div>
+  </div>
+</section>'''
+
+
+def load_dragon_runs():
+    runs = {}
+    for name in ("baseline", "lr_explosion", "memorization"):
+        path = root / "data" / "dragon" / f"hatchling_{name}.json"
+        if path.exists():
+            runs[name] = json.loads(path.read_text(encoding="utf-8"))
+    return runs
+
+
+def render_hatchling_runs():
+    return '''<section class="band alt sandbox-band" id="hatchling-runs" data-hatchling-runs>
+  <div class="guide-wrap">
+    <div class="sandbox-shell">
+      <div class="sandbox-head">
+        <div>
+          <span class="kicker">Measured Local Runs · scripts/dragon_train.py</span>
+          <h2>Watch Hatchling learn, explode, and memorize — step by step</h2>
+          <p>Every curve and text sample below comes directly from our committed JSON manifests in <code>data/dragon/</code>. Switch between a healthy baseline and two deliberate failure runs, then scrub across checkpoints to watch the weights evolve.</p>
+        </div>
+        <div class="pre run-tabs">
+          <button type="button" data-run-id="baseline" aria-pressed="true">Healthy Baseline</button>
+          <button type="button" data-run-id="lr_explosion" aria-pressed="false">LR Explosion (0.8)</button>
+          <button type="button" data-run-id="memorization" aria-pressed="false">8-Doc Memorization</button>
+        </div>
+      </div>
+      <div class="run-grid">
+        <div class="run-chart-col">
+          <svg class="run-svg" role="img" aria-label="Measured Hatchling training loss and held-out validation bits-per-byte curve"></svg>
+          <div class="run-scrub-row">
+            <button type="button" class="run-play" data-run-play>▶ Play run</button>
+            <label for="run-step-slider" class="sr-only">Checkpoint step</label>
+            <input id="run-step-slider" type="range" min="0" max="4" step="1" value="4" data-run-slider>
+            <output for="run-step-slider" class="run-step-out" data-run-step-out>Step 200</output>
+          </div>
+          <dl class="kv run-kv" data-run-kv></dl>
+        </div>
+        <div class="run-term-col">
+          <div class="run-term-bar">
+            <span class="run-term-title" data-run-term-title>Sample generation @ Step 200</span>
+            <span class="ev-badge ev-measured">measured</span>
+          </div>
+          <pre class="run-sample" data-run-sample></pre>
+          <p class="run-diag" data-run-diag></p>
+          <p class="run-manifest-link" data-run-manifest-link></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>'''
 
 
 def citation(aid):
@@ -229,6 +346,17 @@ def render_hero(slug, hero):
             f'<output for="{sid}" class="hero-slider-out"></output></div>'
         )
     chips_html = '\n    <div class="hero-chips"></div>' if hero.get("chips") else ""
+    extra_hero_html = ""
+    if slug == "optimizers":
+        extra_hero_html = (
+            '\n    <div class="hero-play-row">'
+            '\n      <button type="button" class="hero-play" data-hero-play="optimizers">▶ Animate steps</button>'
+            '\n      <button type="button" class="hero-step" data-hero-step="optimizers">Step +1</button>'
+            '\n      <span class="hero-step-badge" data-hero-step-out>Step 35 / 35</span>'
+            "\n    </div>"
+        )
+    elif slug == "personalization":
+        extra_hero_html = '\n    <div class="taste-cards" data-taste-cards></div>'
     return f'''<section class="hero-band" id="hero-{slug}" data-hero="{slug}"><div class="guide-wrap">
   <div class="hero-box">
     <svg class="hero-svg" role="img" aria-label="{e(hero["aria"])}"></svg>
@@ -238,7 +366,7 @@ def render_hero(slug, hero):
     <h2>{e(hero["title"])}</h2>
     <p>{e(hero["intro"])}</p>
     <div class="hero-big" aria-live="polite"></div>
-    <div class="hero-lab-caption"></div>
+    <div class="hero-lab-caption"></div>{extra_hero_html}
     {groups_html}{slider_block}
     <p class="hero-sub"></p>
     <p class="hero-assump"><b>Model assumptions:</b> {hero["assumptions"]}</p>
@@ -369,7 +497,7 @@ def render_part(idx, part, alt):
             f'<div class="sb-row"><dt>{e(dt)}</dt><dd>{dd}</dd></div>'
             for dt, dd in rows
         )
-        sidebar_block = f'\n    <aside class="sidebar"><p class="sb-k">{e(sb_k)}</p><dl>{dl_rows}</dl></aside>'
+        sidebar_block = f'\n    <details class="sidebar-drawer"><summary>Quick reference: {e(sb_k)}</summary><dl>{dl_rows}</dl></details>'
 
     part_debate_block = render_part_debate(part.get("debate"))
 
@@ -477,9 +605,20 @@ def render_chapter(i, g):
         + '<a href="#revisions">Revisions</a>'
     )
 
-    parts_html = "".join(
-        render_part(j, p, alt=(j % 2 == 0)) for j, p in enumerate(g["parts"], 1)
+    dragon_runs = load_dragon_runs() if slug == "how-to-pretrain-your-dragon" else {}
+    dragon_runs_script = (
+        "\n" + safe_json_script("dragon-runs-data", dragon_runs) if dragon_runs else ""
     )
+
+    parts_chunks = []
+    for j, p in enumerate(g["parts"], 1):
+        parts_chunks.append(render_part(j, p, alt=(j % 2 == 0)))
+        if slug == "tokenizers" and p["key"] == "pieces":
+            parts_chunks.append(render_tok_sandbox())
+        elif slug == "how-to-pretrain-your-dragon" and p["key"] == "dragon_eval" and dragon_runs:
+            parts_chunks.append(render_hatchling_runs())
+    parts_html = "".join(parts_chunks)
+
     debates_section = ""
     if has_debates:
         dcards = "".join(render_guide_debate_card(d) for d in g["debates"])
@@ -500,6 +639,25 @@ def render_chapter(i, g):
     rev_html = "".join(
         f"<li>{fmt_date(rdate)} {e(rtext)}</li>" for rdate, rtext in g["revisions"]
     )
+    read_min = estimate_reading_minutes(
+        g["hook"],
+        g["lead"],
+        parts_html,
+        g["takeaway"],
+        debates_section,
+        tl_html,
+        open_html,
+    )
+    refs_payload = {
+        aid: {
+            "title": papers[aid]["title"],
+            "byline": plain_byline(aid),
+            "year": papers[aid]["published"][:4],
+            "summary": first_sentence(papers[aid].get("abstract", "")),
+        }
+        for aid in refs
+    }
+    refs_script = safe_json_script("guide-refs", refs_payload)
     verified_time = fmt_date(g["verified_date"])
     quick_id = "dragon" if slug == "how-to-pretrain-your-dragon" else g["quick"]
     if slug == "how-to-pretrain-your-dragon":
@@ -531,7 +689,7 @@ def render_chapter(i, g):
 
     content = f'''<article>
 <section class="band lead-band" id="top"><div class="guide-wrap">
-  <p class="series-kicker"><a href="../">← Guides</a> &middot; 0{i} of 0{total_ch} &middot; {e(g["topic"])}</p>
+  <p class="series-kicker"><a href="../">← Guides</a> &middot; 0{i} of 0{total_ch} &middot; {e(g["topic"])} &middot; ~{read_min} min read</p>
   <div class="htop">
     <div>
       <h1>{h1_html}</h1>
@@ -545,7 +703,7 @@ def render_chapter(i, g):
 </div></section>
 <noscript><div class="guide-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to run the interactive labs. All prose, equations, tables, and citations work without it.</div></noscript>
 {render_hero(slug, g["hero"])}
-<nav class="toc" aria-label="Guide sections"><div class="guide-wrap">{toc_links}</div></nav>
+<nav class="toc" aria-label="Guide sections"><div class="guide-wrap">{toc_links}</div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {parts_html}
 <section class="band" id="bottom-line"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Synthesis</span><h2>The bottom line</h2></div>
@@ -595,6 +753,7 @@ def render_chapter(i, g):
     <a class="next" href="../{following["slug"]}/">{"Next guide" if i < total_ch else "Back to the start"}: {e(following["title"])} →</a>
   </div>
 </div></section>
+{refs_script}{dragon_runs_script}
 </article>'''
     folder = dest / slug
     folder.mkdir(parents=True, exist_ok=True)
@@ -659,16 +818,15 @@ def build_all():
         for idx, (q, name, href) in enumerate(roadmap_rows, 1)
     )
 
-    body = f'''<section class="band lead-band"><div class="guide-wrap">
+    body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
   <span class="series-kicker">{len(chapters)} interactive field guides &middot; {total_labs} SVG labs &middot; {len(chapters)} interactive blueprints</span>
   <h1>Interactive <span>Guides</span></h1>
   <p class="deck">Why does a rotated loss valley trip up AdamW, how does online softmax fit attention in SRAM, and how do you pretrain a real LLM inside 8.0 GB of VRAM?</p>
   <p class="deck-sub">Each guide pairs geometric intuition and analytical derivations with interactive browser visualizations, primary arXiv citations, research debates, and concrete scale arithmetic.</p>
-  <div class="starter-row"><span class="starter-lbl">Jump to a lab:</span> {"".join(starters)}</div>
   <p class="margin-note">For anyone who prefers <a href="../manifesto/#policy">an earlier model</a>, the equations also run on a napkin.</p>
   <p class="signature">Developed with AI &middot; <a href="#verification">How we check the guides</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../#about">Why open research matters</a> &middot; <a href="../manifesto/#debate">Join the debate</a></p>
 </div></section>
-<section class="band alt"><div class="guide-wrap">
+<section class="band alt index-roadmap-band"><div class="guide-wrap">
   <div class="dragon-story">
     <div class="dragon-story-head">
       <span class="kicker">Start here · Suggested path</span>
@@ -677,6 +835,7 @@ def build_all():
     </div>
     <div class="roadmap-table" role="list">{roadmap_html}</div>
   </div>
+  <div class="starter-row"><span class="starter-lbl">Jump to a lab:</span> {"".join(starters)}</div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
     <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>

@@ -310,10 +310,17 @@
       };
       const sims = { sgd: sim("sgd"), adamw: sim("adamw"), muon: sim("muon"), soap: sim("soap") };
       const cur = sims[state.opt], meta = META[state.opt];
+      const stepN = Math.max(0, Math.min(NSTEPS, state.animStep ?? NSTEPS));
+      const actPts = cur.pts.slice(0, stepN + 1);
+      const sgdPts = sims.sgd.pts.slice(0, stepN + 1);
+      const endPt = actPts[actPts.length - 1] || w0;
+      const curLoss = lossAt(endPt[0], endPt[1]);
 
       el.querySelector(".hero-big").textContent = cur.hitStep ? `${cur.hitStep} steps` : `>${NSTEPS} steps`;
       el.querySelector(".hero-lab-caption").textContent = `${meta.nm} · κ=${kappa}, θ=${deg}° · final L=${fmtFix(cur.finalLoss, 3)} · ${meta.mem} static state`;
       el.querySelector(".hero-sub").textContent = meta.note;
+      const stepOut = el.querySelector("[data-hero-step-out]");
+      if (stepOut) stepOut.textContent = `Step ${stepN} / ${NSTEPS} · L=${fmtFix(curLoss, 3)}`;
 
       const svg = el.querySelector(".hero-svg");
       const W = svg.clientWidth || 520, narrow = W < 440, px = narrow ? 10 : 16, bw = W - px * 2;
@@ -345,17 +352,24 @@
       });
 
       if (state.opt !== "sgd") {
-        const sgdPath = sims.sgd.pts.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+        const sgdPath = sgdPts.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
         s += `<path d="${sgdPath}" fill="none" stroke="#f39c4b" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.52"/>`;
+        const sgdEnd = sgdPts[sgdPts.length - 1];
+        if (sgdEnd && stepN < NSTEPS) {
+          s += `<circle cx="${WX(sgdEnd[0]).toFixed(1)}" cy="${WY(sgdEnd[1]).toFixed(1)}" r="3.4" fill="#f39c4b" stroke="#080d17" stroke-width="1"/>`;
+        }
       }
 
-      const actPath = cur.pts.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+      const actPath = actPts.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
       s += `<path d="${actPath}" fill="none" stroke="${meta.col}" stroke-width="2.6" stroke-linejoin="round"/>`;
-      cur.pts.forEach(([x, y], i) => {
-        if (i === 0 || i === cur.pts.length - 1 || i % 3 === 0) {
-          s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="${i === 0 ? 4.5 : i === cur.pts.length - 1 ? 5 : 2.3}" fill="${i === 0 ? "#ffffff" : meta.col}" stroke="#080d17" stroke-width="1.2"/>`;
+      actPts.forEach(([x, y], i) => {
+        if (i === 0 || i % 3 === 0) {
+          s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="${i === 0 ? 4.5 : 2.3}" fill="${i === 0 ? "#ffffff" : meta.col}" stroke="#080d17" stroke-width="1.2"/>`;
         }
       });
+      const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
+      s += `<circle cx="${ex}" cy="${ey}" r="9.5" fill="${meta.col}" opacity="0.28"><animate attributeName="r" values="6;13;6" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.42;0.08;0.42" dur="1.4s" repeatCount="indefinite"/></circle>`;
+      s += `<circle cx="${ex}" cy="${ey}" r="5.2" fill="#ffffff" stroke="${meta.col}" stroke-width="2.2"/>`;
 
       s += `<circle cx="${cx0.toFixed(1)}" cy="${cy0.toFixed(1)}" r="5" fill="#53c99b" stroke="#080d17" stroke-width="1.6"/>`;
       s += `<text x="${(cx0 + 8).toFixed(1)}" y="${(cy0 + 4).toFixed(1)}" style="fill:#53c99b;stroke:none;font:700 10px JetBrains Mono,monospace">w* (min)</text>`;
@@ -581,7 +595,7 @@
       svg.innerHTML = s;
     },
 
-    personalization(el, state) {
+    personalization(el, state, redraw) {
       const p1 = state.p1 || "terse";
       const p2 = state.p2 || "direct";
       const p3 = state.p3 || "skeptic";
@@ -673,6 +687,70 @@
         s += `<rect x="${px}" y="${ry + 16}" width="${scoreW.toFixed(1)}" height="12" rx="4" fill="${isTop ? "#53c99b" : c.col}" opacity="${isTop ? 1 : 0.62}"/>`;
       });
       svg.innerHTML = s;
+
+      const cardsEl = el.querySelector("[data-taste-cards]");
+      if (cardsEl) {
+        if (!cardsEl.dataset.built) {
+          const TASTE_PROMPTS = [
+            {
+              g: "p1",
+              q: "Prompt 1 · Explain gradient clipping",
+              opts: [
+                ["terse", "A · Formula + code", "g ← g · min(1, τ / ‖g‖₂). Cap the global L2 norm before step() so one bad batch never spikes Adam's v."],
+                ["story", "B · Intuition + analogy", "Think of gradient clipping as a speed governor on a steep mountain road: direction stays intact while capping how far a pothole throws the weights."],
+              ],
+            },
+            {
+              g: "p2",
+              q: "Prompt 2 · Diagnose a failing run",
+              opts: [
+                ["direct", "A · Blunt checklist", "1. Log max logit & pre-clip grad norm. 2. Cut muon_lr 25%. 3. Verify QK-Norm + z-loss=1e-4 before resuming."],
+                ["coach", "B · Step-by-step guide", "Start by comparing step-10 grad norms against your last clean checkpoint—if logits drifted first, lower LR and check QK-Norm before restarting."],
+              ],
+            },
+            {
+              g: "p3",
+              q: "Prompt 3 · Summarize a 40-page paper",
+              opts: [
+                ["skeptic", "A · Caveats first", "~2× compute gain holds at compute-optimal 3B scale; unproven on dense 16B+, and wall-clock savings shrink at small batches."],
+                ["synth", "B · Big picture", "Replacing diagonal variance scaling with 5-step orthogonal updates unlocks faster convergence and larger batch sizes with less optimizer RAM."],
+              ],
+            },
+          ];
+          cardsEl.innerHTML = TASTE_PROMPTS.map(
+            (pr) =>
+              `<div class="tc-row"><p class="tc-prompt">${esc(pr.q)}</p><div class="tc-pair">` +
+              pr.opts
+                .map(
+                  ([val, lbl, body]) =>
+                    `<button type="button" class="tc-opt" data-taste-g="${pr.g}" data-taste-v="${val}" aria-pressed="false">` +
+                    `<strong>${esc(lbl)}</strong>${esc(body)}</button>`,
+                )
+                .join("") +
+              `</div></div>`,
+          ).join("");
+          cardsEl.dataset.built = "1";
+          for (const cardBtn of cardsEl.querySelectorAll("[data-taste-g]")) {
+            cardBtn.onclick = () => {
+              const g = cardBtn.dataset.tasteG;
+              const val = cardBtn.dataset.tasteV;
+              state[g] = val;
+              el.querySelectorAll(`[data-hg="${g}"]`).forEach((x) =>
+                x.setAttribute("aria-pressed", x.dataset.hv === val ? "true" : "false"),
+              );
+              if (typeof redraw === "function") redraw();
+              else HEROES.personalization(el, state, redraw);
+            };
+          }
+        }
+        const active = { p1, p2, p3 };
+        for (const cardBtn of cardsEl.querySelectorAll("[data-taste-g]")) {
+          const g = cardBtn.dataset.tasteG;
+          const isOn = active[g] === cardBtn.dataset.tasteV;
+          cardBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+          cardBtn.classList.toggle("active", isOn);
+        }
+      }
     },
 
     "how-to-pretrain-your-dragon"(el, state) {
@@ -764,9 +842,34 @@
   };
 
   for (const el of document.querySelectorAll("[data-hero]")) {
-    const fn = HEROES[el.dataset.hero];
+    const heroKey = el.dataset.hero;
+    const fn = HEROES[heroKey];
     if (!fn) continue;
     const state = {};
+    if (heroKey === "optimizers") state.animStep = 35;
+
+    let playTimer = null;
+    const playBtn = el.querySelector(`[data-hero-play="${heroKey}"]`);
+    const stepBtn = el.querySelector(`[data-hero-step="${heroKey}"]`);
+    const stopPlay = (finished = false) => {
+      if (playTimer !== null) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      if (playBtn) {
+        playBtn.setAttribute("aria-pressed", "false");
+        playBtn.classList.remove("playing");
+        playBtn.textContent = finished ? "▶ Replay" : "▶ Animate steps";
+      }
+    };
+
+    const slider = el.querySelector('input[type="range"]');
+    const out = el.querySelector(".hero-slider-out");
+    const draw = () => {
+      if (slider && out) out.textContent = fmt(slider.valueAsNumber, 0) + (slider.dataset.unit || "");
+      fn(el, state, draw);
+    };
+
     for (const b of el.querySelectorAll("[data-hg]")) {
       if (b.getAttribute("aria-pressed") === "true") state[b.dataset.hg] = b.dataset.hv;
       b.onclick = () => {
@@ -775,22 +878,54 @@
         el.querySelectorAll(`[data-hg="${g}"]`).forEach((x) =>
           x.setAttribute("aria-pressed", x === b ? "true" : "false"),
         );
+        if (heroKey === "optimizers") {
+          stopPlay(false);
+          state.animStep = 35;
+        }
         draw();
       };
     }
-    const slider = el.querySelector('input[type="range"]');
-    const out = el.querySelector(".hero-slider-out");
     if (slider) {
       state.slider = slider.valueAsNumber;
       slider.oninput = () => {
         state.slider = slider.valueAsNumber;
+        if (heroKey === "optimizers") {
+          stopPlay(false);
+          state.animStep = 35;
+        }
         draw();
       };
     }
-    const draw = () => {
-      if (slider && out) out.textContent = fmt(slider.valueAsNumber, 0) + (slider.dataset.unit || "");
-      fn(el, state);
-    };
+    if (heroKey === "optimizers" && playBtn) {
+      playBtn.onclick = () => {
+        if (playTimer !== null) {
+          stopPlay(false);
+          return;
+        }
+        state.animStep = state.animStep === undefined || state.animStep >= 35 ? 1 : state.animStep;
+        playBtn.setAttribute("aria-pressed", "true");
+        playBtn.classList.add("playing");
+        playBtn.textContent = "❚❚ Pause";
+        draw();
+        playTimer = setInterval(() => {
+          if ((state.animStep ?? 35) >= 35) {
+            stopPlay(true);
+            return;
+          }
+          state.animStep = (state.animStep ?? 1) + 1;
+          draw();
+          if (state.animStep >= 35) stopPlay(true);
+        }, 85);
+      };
+    }
+    if (heroKey === "optimizers" && stepBtn) {
+      stepBtn.onclick = () => {
+        stopPlay(false);
+        const curS = state.animStep ?? 35;
+        state.animStep = curS >= 35 ? 1 : curS + 1;
+        draw();
+      };
+    }
     const svg = el.querySelector(".hero-svg");
     if (svg && "ResizeObserver" in window) new ResizeObserver(draw).observe(svg);
     draw();
@@ -2612,7 +2747,7 @@
   }
 
   /* =====================================================================
-     5. STICKY TOC SCROLL SPY
+     5. STICKY TOC SCROLL SPY & READING PROGRESS BAR
      ===================================================================== */
   const tocLinks = [...document.querySelectorAll("nav.toc a")];
   if (tocLinks.length && "IntersectionObserver" in window) {
@@ -2634,5 +2769,733 @@
       { rootMargin: "-20% 0px -65% 0px", threshold: 0 },
     );
     map.forEach((_, sec) => obs.observe(sec));
+  }
+
+  const tocProgressBar = document.querySelector(".toc-progress span");
+  if (tocProgressBar) {
+    let progressRaf = 0;
+    const syncProgress = () => {
+      progressRaf = 0;
+      const denom = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.max(0, Math.min(100, (window.scrollY / denom) * 100));
+      tocProgressBar.style.width = pct.toFixed(2) + "%";
+    };
+    const queueProgress = () => {
+      if (!progressRaf) progressRaf = requestAnimationFrame(syncProgress);
+    };
+    window.addEventListener("scroll", queueProgress, { passive: true });
+    window.addEventListener("resize", queueProgress, { passive: true });
+    syncProgress();
+  }
+
+  /* =====================================================================
+     6. INLINE ARXIV CITATION HOVER / FOCUS POPOVER CARDS
+     ===================================================================== */
+  const guideRefsScript = document.getElementById("guide-refs");
+  if (guideRefsScript) {
+    let refsMap = null;
+    try {
+      refsMap = JSON.parse(guideRefsScript.textContent || "{}");
+    } catch {
+      refsMap = null;
+    }
+    if (refsMap && typeof refsMap === "object") {
+      const popover = document.createElement("div");
+      popover.className = "ref-popover";
+      popover.setAttribute("role", "tooltip");
+      popover.setAttribute("aria-hidden", "true");
+      popover.style.position = "fixed";
+      popover.style.left = "0px";
+      popover.style.top = "0px";
+      document.body.appendChild(popover);
+
+      let activeLink = null;
+      const hidePopover = () => {
+        activeLink = null;
+        popover.setAttribute("aria-hidden", "true");
+        popover.classList.remove("open");
+        popover.style.left = "0px";
+        popover.style.top = "0px";
+      };
+
+      const showPopover = (link) => {
+        const href = link.getAttribute("href") || "";
+        const rawAid = href.startsWith("#ref-") ? href.slice(5) : "";
+        const ref = refsMap[rawAid] || refsMap[href.slice(1)];
+        if (!ref) return;
+        activeLink = link;
+        const aid = ref.aid || rawAid;
+        const bylineStr = ref.byline || "";
+        const yearStr = ref.year || "";
+        const kickerParts = [bylineStr, yearStr, aid ? `arXiv ${aid}` : ""].filter(Boolean);
+        popover.innerHTML =
+          `<div class="rp-head">${esc(kickerParts.join(" · "))}</div>` +
+          `<div class="rp-title">${esc(ref.title || "")}</div>` +
+          (ref.summary ? `<p class="rp-sum">${esc(ref.summary)}</p>` : "") +
+          `<div class="rp-foot">Click to jump to full citation ↓</div>`;
+
+        const maxAllowedW = Math.max(200, window.innerWidth - 24);
+        popover.style.maxWidth = maxAllowedW + "px";
+        popover.setAttribute("aria-hidden", "false");
+        popover.classList.add("open");
+
+        const rect = link.getBoundingClientRect();
+        const popW = Math.min(popover.offsetWidth || Math.min(340, maxAllowedW), maxAllowedW);
+        const popH = popover.offsetHeight || 140;
+        const rawLeft = rect.left + rect.width / 2 - popW / 2;
+        const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rawLeft));
+        const gap = 10;
+        const fitsAbove = rect.top - popH - gap >= 12;
+        const fitsBelow = rect.bottom + popH + gap <= window.innerHeight - 12;
+        const top =
+          fitsAbove || !fitsBelow
+            ? Math.max(12, rect.top - popH - gap)
+            : Math.min(window.innerHeight - popH - 12, rect.bottom + gap);
+
+        popover.style.left = left.toFixed(1) + "px";
+        popover.style.top = top.toFixed(1) + "px";
+      };
+
+      const refSelector =
+        '.prose-col a[href^="#ref-"], .tool.lab a[href^="#ref-"], .debate-box a[href^="#ref-"], .bottom-box a[href^="#ref-"], .sandbox-band a[href^="#ref-"]';
+      for (const link of document.querySelectorAll(refSelector)) {
+        link.addEventListener("mouseenter", () => showPopover(link));
+        link.addEventListener("mouseleave", () => {
+          if (activeLink === link) hidePopover();
+        });
+        link.addEventListener("focus", () => showPopover(link));
+        link.addEventListener("blur", () => {
+          if (activeLink === link) hidePopover();
+        });
+        link.addEventListener("click", hidePopover);
+      }
+      window.addEventListener("scroll", hidePopover, { passive: true });
+      window.addEventListener("resize", hidePopover, { passive: true });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && activeLink) hidePopover();
+      });
+    }
+  }
+
+  /* =====================================================================
+     7. LIVE "TYPE YOUR OWN TEXT" TOKENIZER SANDBOX
+     ===================================================================== */
+  const tokSandbox = document.querySelector("[data-tok-sandbox]");
+  if (tokSandbox) {
+    const encoder = new TextEncoder();
+    const tokInput = tokSandbox.querySelector("#tok-input") || document.getElementById("tok-input");
+    const modeBtns = [...tokSandbox.querySelectorAll("[data-tok-mode]")];
+    const sampleBtns = [...tokSandbox.querySelectorAll("[data-tok-sample]")];
+    const chipsEl = tokSandbox.querySelector("[data-tok-chips]");
+    const statsEl = tokSandbox.querySelector("[data-tok-stats]");
+
+    const TOK_SAMPLES = {
+      prose: "Pretraining Dragon-8GB with RMSNorm, RoPE, SwiGLU, and Hybrid Muon fits in 2.09 GB BF16 VRAM.",
+      code: "def newton_schulz(G, steps=5):\n    return G / (G.norm() + 1e-7)  # 65536 uint16 shard",
+      math: "C = 6 * 85,705,856 * 1,714,117,120 = 8.81e17 FLOPs (20 tokens/param)",
+      multi: "Open weights · オープンウェイト · 开放权重 · प्रीट्रेनिंग 🚀",
+      emoji: "Dragon 🐉 fits 8 GB VRAM! 日本語 + हिन्दी = 2-4× fertility gap 🔥",
+    };
+
+    const EN50K_COMMON = new Set([
+      "the", "to", "of", "and", "in", "a", "for", "is", "on", "that", "with", "as", "by", "are", "from",
+      "this", "we", "you", "your", "be", "at", "or", "an", "not", "it", "one", "all", "can", "will", "into",
+      "open", "model", "models", "weights", "weight", "text", "web", "scale", "token", "tokens", "shard",
+      "batch", "loss", "step", "steps", "train", "training", "data", "code", "def", "return", "range",
+      "import", "class", "self", "true", "false", "none", "for", "while", "if", "else", "norm", "clip",
+      "dragon", "hybrid", "muon", "adam", "adamw", "rope", "vram", "gpu", "gpus", "gb", "mb", "bf", "fp",
+      "fits", "fit", "byte", "bytes", "uint", "chunk", "layer", "layers", "head", "heads", "cache", "kv",
+      "pre", "ing", "rms", "swi", "glu", "newton", "schulz", "cross", "filter", "noisy", "teams", "order",
+      "read", "reads", "cost", "rate", "wall", "clock", "peak", "run", "runs", "seed", "eval", "val",
+      "bpb", "gap", "fast", "small", "large", "base", "chat", "user", "prompt", "prompts", "paper", "papers",
+      "work", "works", "each", "more", "most", "less", "only", "just", "over", "than", "then", "when", "what",
+      "why", "how", "per", "max", "min", "sum", "log", "exp", "math", "line", "file", "json", "copy", "link",
+    ]);
+
+    const MULTI262K_MERGES = new Set([
+      ...EN50K_COMMON,
+      "pretraining", "rmsnorm", "swiglu", "newton_schulz", "newton_schulz5", "cross_entropy", "logits", "tokenizer",
+      "tokenizers", "transformer", "checkpoint", "checkpointing", "optimizer", "optimizers", "attention",
+      "quantization", "personalization", "uint16", "uint32", "bf16", "fp32", "fp16", "fp8", "flops",
+      "zflops", "tflops", "chinchilla", "deepseek", "llama", "qwen", "gemma", "flashattention", "hatchling",
+      "fertility", "subword", "vocab", "vocabulary", "embedding", "embeddings", "gradient", "gradients",
+      "activation", "activations", "throughput", "memory", "bandwidth", "sequence", "context", "inference",
+      "posttraining", "alignment", "reasoning", "verifier", "rollout", "rollouts", "adapter", "qlora",
+      "multilingual", "unicode", "compression", "perplexity", "generalization", "memorization",
+    ]);
+
+    const splitAsciiWord = (word, mode) => {
+      const lower = word.toLowerCase();
+      if (mode === "multi262k") {
+        if (MULTI262K_MERGES.has(lower) || word.length <= 9) return [word];
+        const out = [];
+        for (let i = 0; i < word.length; i += 6) out.push(word.slice(i, i + 6));
+        return out;
+      }
+      // en50k realistic subword splits
+      if (EN50K_COMMON.has(lower)) return [word];
+      if (/^pretrain(ing|ed|s)?$/i.test(word)) {
+        const out = [word.slice(0, 3), word.slice(3, 8)];
+        if (word.length > 8) out.push(word.slice(8));
+        return out;
+      }
+      if (/^rmsnorm$/i.test(word)) return [word.slice(0, 3), word.slice(3)];
+      if (/^swiglu$/i.test(word)) return [word.slice(0, 3), word.slice(3)];
+      if (/^logits?$/i.test(word)) return [word.slice(0, 3), word.slice(3)];
+      if (/^flops$/i.test(word)) return [word.slice(0, 2), word.slice(2, 4), word.slice(4)];
+      if (/^uint(16|32)$/i.test(word)) return [word.slice(0, 4), word.slice(4)];
+      if (/^(bf|fp)(8|16|32)$/i.test(word)) return [word.slice(0, 2), word.slice(2)];
+      if (/^schulz$/i.test(word)) return [word.slice(0, 3), word.slice(3)];
+      if (/^entropy$/i.test(word)) return [word.slice(0, 3), word.slice(3)];
+      if (/^fertility$/i.test(word)) return [word.slice(0, 4), word.slice(4, 7), word.slice(7)];
+      if (word.length <= 4) return [word];
+
+      const pieces = [];
+      let rem = word;
+      const prefMatch = rem.match(/^(pre|post|multi|sub|un|re|over|under|auto|hyper|micro|macro)/i);
+      if (prefMatch && rem.length - prefMatch[0].length >= 3) {
+        pieces.push(prefMatch[0]);
+        rem = rem.slice(prefMatch[0].length);
+      }
+      let suffix = "";
+      const sufMatch = rem.match(/(ization|ation|tions|tion|ment|ness|able|ible|less|ing|ity|ize|ous|ful|est|ers|ed|er|es|ly|al|s)$/i);
+      if (sufMatch && rem.length - sufMatch[0].length >= 3) {
+        suffix = sufMatch[0];
+        rem = rem.slice(0, rem.length - suffix.length);
+      }
+      while (rem.length > 5) {
+        pieces.push(rem.slice(0, 4));
+        rem = rem.slice(4);
+      }
+      if (rem) pieces.push(rem);
+      if (suffix) pieces.push(suffix);
+      return pieces;
+    };
+
+    const isCjkOrKana = (cp) =>
+      (cp >= 0x3040 && cp <= 0x30ff) ||
+      (cp >= 0x4e00 && cp <= 0x9fff) ||
+      (cp >= 0x3400 && cp <= 0x4dbf) ||
+      (cp >= 0xac00 && cp <= 0xd7af);
+
+    const isDevanagari = (cp) => cp >= 0x0900 && cp <= 0x097f;
+    const isDevanagariMark = (cp) =>
+      cp === 0x094d || (cp >= 0x093c && cp <= 0x094f) || (cp >= 0x0901 && cp <= 0x0903) || (cp >= 0x0951 && cp <= 0x0957);
+
+    const tokenizeText = (text, mode) => {
+      const tokens = [];
+      const chars = Array.from(text);
+      let i = 0;
+
+      const pushToken = (rawStr, displayStr, isByteFallback = false, byteArr = null, hint = "") => {
+        const bytes = byteArr || Array.from(encoder.encode(rawStr));
+        tokens.push({ raw: rawStr, display: displayStr, bytes, isByteFallback, hint });
+      };
+
+      while (i < chars.length) {
+        const ch = chars[i];
+        // Newlines
+        if (ch === "\r" || ch === "\n") {
+          const nl = ch === "\r" && chars[i + 1] === "\n" ? "\r\n" : ch;
+          i += nl.length;
+          pushToken(nl, "↵");
+          continue;
+        }
+        // Multiple spaces (indentation)
+        if (ch === " " && chars[i + 1] === " ") {
+          let j = i;
+          while (j < chars.length && chars[j] === " " && j - i < 4) j++;
+          const sp = chars.slice(i, j).join("");
+          i = j;
+          pushToken(sp, "·".repeat(sp.length));
+          continue;
+        }
+
+        // Optional single leading space attached to next ASCII word / digit / punct
+        const hasSpace = ch === " " && i + 1 < chars.length && chars[i + 1] !== "\n" && chars[i + 1] !== "\r";
+        const startIdx = hasSpace ? i + 1 : i;
+        const leadChar = chars[startIdx];
+        const leadCp = leadChar.codePointAt(0);
+
+        // Multi-262k identifier with underscore (e.g. newton_schulz, cross_entropy)
+        if (mode === "multi262k" && /[A-Za-z]/.test(leadChar)) {
+          let j = startIdx;
+          while (j < chars.length && /[A-Za-z0-9_]/.test(chars[j])) j++;
+          const fullWord = chars.slice(startIdx, j).join("");
+          if (fullWord.includes("_") && MULTI262K_MERGES.has(fullWord.toLowerCase())) {
+            const raw = (hasSpace ? " " : "") + fullWord;
+            pushToken(raw, (hasSpace ? "▁" : "") + fullWord);
+            i = j;
+            continue;
+          }
+        }
+
+        // ASCII letters (plus optional embedded digits like BF16, uint16, 8GB handled cleanly)
+        if (/[A-Za-z]/.test(leadChar)) {
+          let j = startIdx;
+          while (j < chars.length && /[A-Za-z]/.test(chars[j])) j++;
+          // Attach short trailing digits for known tech tokens like BF16, FP32, uint16, FP8
+          if (j < chars.length && /\d/.test(chars[j])) {
+            let k = j;
+            while (k < chars.length && /\d/.test(chars[k])) k++;
+            const cand = chars.slice(startIdx, k).join("");
+            if (/^(bf|fp|uint|int|l|gqa|fa|m|b|k|v|s)\d{1,2}$/i.test(cand) || MULTI262K_MERGES.has(cand.toLowerCase())) {
+              j = k;
+            }
+          }
+          const word = chars.slice(startIdx, j).join("");
+          const pieces = splitAsciiWord(word, mode);
+          const spMark = mode === "multi262k" ? "▁" : "Ġ";
+          pieces.forEach((p, idx) => {
+            const pref = idx === 0 && hasSpace ? " " : "";
+            const dispPref = idx === 0 && hasSpace ? spMark : "";
+            pushToken(pref + p, dispPref + p);
+          });
+          i = j;
+          continue;
+        }
+
+        // Digits: 1-3 chars in en50k, 1-4 chars in multi262k
+        if (/\d/.test(leadChar)) {
+          const maxDigits = mode === "multi262k" ? 4 : 3;
+          let j = startIdx;
+          while (j < chars.length && /\d/.test(chars[j]) && j - startIdx < maxDigits) j++;
+          const num = chars.slice(startIdx, j).join("");
+          const spMark = mode === "multi262k" ? "▁" : "Ġ";
+          pushToken((hasSpace ? " " : "") + num, (hasSpace ? spMark : "") + num);
+          i = j;
+          continue;
+        }
+
+        // ASCII punctuation / operators / single space
+        if (leadCp < 128) {
+          if (hasSpace && !/[.,!?;:()\[\]{}"'+\-*/=<>|&~^%#@$_\\]/.test(leadChar)) {
+            pushToken(" ", mode === "multi262k" ? "▁" : "Ġ");
+            i += 1;
+            continue;
+          }
+          // Two-char code operators (==, !=, <=, >=, +=, ->, //)
+          const two = startIdx + 1 < chars.length ? leadChar + chars[startIdx + 1] : "";
+          const isTwoOp = /^(==|!=|<=|>=|\+=|-=|\*=|\/=|->|::|\/\/)$/.test(two);
+          const tokStr = isTwoOp ? two : leadChar;
+          const spMark = mode === "multi262k" ? "▁" : "Ġ";
+          pushToken((hasSpace ? " " : "") + tokStr, (hasSpace ? spMark : "") + tokStr);
+          i = startIdx + tokStr.length;
+          continue;
+        }
+
+        // Non-ASCII handling!
+        if (hasSpace) {
+          // Emit the space separately before non-ASCII (or attach in multi262k)
+          if (mode === "en50k") {
+            pushToken(" ", "Ġ");
+            i += 1;
+            continue;
+          }
+        }
+
+        if (mode === "en50k") {
+          // Break non-ASCII character (CJK, Devanagari, Emoji, accented) into raw UTF-8 byte tokens!
+          const bytes = Array.from(encoder.encode(leadChar));
+          for (const b of bytes) {
+            const hex = "0x" + b.toString(16).toUpperCase().padStart(2, "0");
+            pushToken(leadChar, hex, true, [b], leadChar);
+          }
+          i = startIdx + 1;
+        } else {
+          // multi262k: merge CJK/Kana digrams, Devanagari akshara clusters, or single Unicode symbols
+          const spPref = hasSpace ? " " : "";
+          const spDisp = hasSpace ? "▁" : "";
+          if (isCjkOrKana(leadCp)) {
+            let j = startIdx + 1;
+            if (j < chars.length && isCjkOrKana(chars[j].codePointAt(0))) j += 1;
+            const seg = chars.slice(startIdx, j).join("");
+            pushToken(spPref + seg, spDisp + seg);
+            i = j;
+          } else if (isDevanagari(leadCp)) {
+            let j = startIdx + 1;
+            while (j < chars.length && isDevanagari(chars[j].codePointAt(0)) && j - startIdx < 4) {
+              const curCp = chars[j].codePointAt(0);
+              const prevCp = chars[j - 1].codePointAt(0);
+              if (isDevanagariMark(curCp) || prevCp === 0x094d) {
+                j++;
+              } else {
+                break;
+              }
+            }
+            const seg = chars.slice(startIdx, j).join("");
+            pushToken(spPref + seg, spDisp + seg);
+            i = j;
+          } else {
+            // Emoji / Latin-extended / Cyrillic / Arabic / symbols: keep full codepoint (+ variation selector)
+            let j = startIdx + 1;
+            while (j < chars.length && (chars[j].codePointAt(0) === 0xfe0f || chars[j].codePointAt(0) === 0x200d)) {
+              j++;
+              if (chars[j - 1].codePointAt(0) === 0x200d && j < chars.length) j++;
+            }
+            const seg = chars.slice(startIdx, j).join("");
+            pushToken(spPref + seg, spDisp + seg);
+            i = j;
+          }
+        }
+      }
+      return tokens;
+    };
+
+    let activeMode =
+      modeBtns.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.tokMode || "en50k";
+
+    const renderSandbox = () => {
+      const text = tokInput ? tokInput.value : "";
+      const totalBytes = encoder.encode(text).length;
+      const tokens = text.length ? tokenizeText(text, activeMode) : [];
+      const tokCount = tokens.length;
+      const bpt = tokCount > 0 ? totalBytes / tokCount : 0;
+
+      if (chipsEl) {
+        if (!tokens.length) {
+          chipsEl.innerHTML = `<span class="tok-empty">Type or pick a sample above to inspect token boundaries and UTF-8 bytes.</span>`;
+        } else {
+          const MAX_SHOW = 240;
+          const CHIP_TINTS = [
+            ["rgba(44,74,110,0.11)", "rgba(44,74,110,0.28)"],
+            ["rgba(27,122,84,0.11)", "rgba(27,122,84,0.30)"],
+            ["rgba(200,90,23,0.11)", "rgba(200,90,23,0.28)"],
+            ["rgba(112,59,158,0.11)", "rgba(112,59,158,0.28)"],
+            ["rgba(14,116,136,0.11)", "rgba(14,116,136,0.28)"],
+          ];
+          const shown = tokens.slice(0, MAX_SHOW);
+          chipsEl.innerHTML =
+            shown
+              .map((t, idx) => {
+                const nB = t.bytes.length;
+                const hex = t.bytes.map((b) => "0x" + b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+                const hintTxt = t.hint ? ` (byte of ${t.hint})` : "";
+                const title = `${nB} UTF-8 byte${nB === 1 ? "" : "s"}: ${hex}${hintTxt}`;
+                const [bg, bd] = t.isByteFallback
+                  ? ["rgba(181,51,72,0.12)", "rgba(181,51,72,0.42)"]
+                  : CHIP_TINTS[idx % CHIP_TINTS.length];
+                const subHtml = t.isByteFallback
+                  ? `<small class="tok-b">1B</small>`
+                  : nB > 1 && /[^\x00-\x7f]/.test(t.raw)
+                    ? `<small class="tok-b">${nB}B</small>`
+                    : "";
+                return `<span class="tok-chip${t.isByteFallback ? " tok-byte" : ""}" style="background:${bg};border-color:${bd}" title="${esc(title)}">${esc(t.display)}${subHtml}</span>`;
+              })
+              .join("") +
+            (tokens.length > MAX_SHOW
+              ? `<span class="tok-chip tok-more">+${tokens.length - MAX_SHOW} more tokens</span>`
+              : "");
+        }
+      }
+
+      if (statsEl) {
+        const shardTxt = activeMode === "multi262k" ? "4.0 GB (uint32)" : "2.0 GB (uint16)";
+        statsEl.innerHTML = kvHtml([
+          ["UTF-8 bytes", `${fmt(totalBytes, 0)} B`],
+          ["Tokens emitted", `${fmt(tokCount, 0)} tok`],
+          ["Bytes / token", tokCount > 0 ? `${fmtFix(bpt, 2)} B/tok` : "—"],
+          ["1B-token shard", shardTxt],
+        ]);
+      }
+    };
+
+    modeBtns.forEach((btn) => {
+      btn.onclick = () => {
+        activeMode = btn.dataset.tokMode || "en50k";
+        modeBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+        renderSandbox();
+      };
+    });
+
+    sampleBtns.forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.tokSample || "";
+        const val = TOK_SAMPLES[key] || key;
+        if (tokInput) tokInput.value = val;
+        sampleBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+        renderSandbox();
+      };
+    });
+
+    if (tokInput) {
+      tokInput.addEventListener("input", () => {
+        sampleBtns.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        renderSandbox();
+      });
+    }
+    renderSandbox();
+  }
+
+  /* =====================================================================
+     8. INTERACTIVE HATCHLING FAILURE-MODE SCRUBBER
+     ===================================================================== */
+  const runsRoot = document.querySelector("[data-hatchling-runs]");
+  const runsDataEl = document.getElementById("dragon-runs-data");
+  if (runsRoot && runsDataEl) {
+    let runsData = null;
+    try {
+      runsData = JSON.parse(runsDataEl.textContent || "{}");
+    } catch {
+      runsData = null;
+    }
+    if (runsData && typeof runsData === "object") {
+      const tabBtns = [...runsRoot.querySelectorAll("[data-run-id]")];
+      const slider = runsRoot.querySelector("[data-run-slider]");
+      const playBtn = runsRoot.querySelector("[data-run-play]");
+      const stepOut = runsRoot.querySelector("[data-run-step-out]");
+      const svg = runsRoot.querySelector(".run-svg");
+      const kvEl = runsRoot.querySelector("[data-run-kv]");
+      const termTitle = runsRoot.querySelector("[data-run-term-title]");
+      const sampleEl = runsRoot.querySelector("[data-run-sample]");
+      const diagEl = runsRoot.querySelector("[data-run-diag]");
+      const manifestLink = runsRoot.querySelector("[data-run-manifest-link]");
+
+      const RUN_DIAG = {
+        baseline: {
+          0: "Untrained random weights (val 3.534 BPB): uniform logits over 2,048 tokens emit pure token-soup garbage.",
+          1: "Step 1 warmup (0.07× LR): gradients are clean and finite, and held-out BPB already ticks down to 3.499.",
+          50: "After 205k tokens, Hybrid Muon drops val BPB to 2.404 and the model starts picking up arXiv URLs and paper cadence.",
+          100: "Mid-plateau at 410k tokens (val 2.117 BPB): author blocks and abstract structure emerge as train and val track together.",
+          150: "At 614k tokens (val 1.998 BPB), held-out compression crosses below 2.0 bits/byte with zero divergence.",
+          200: "WSD cooldown finishes at 1.923 val BPB in 24s on laptop MPS, producing recognizable ML-abstract syntax from 4.76M weights.",
+        },
+        lr_explosion: {
+          0: "Identical seed and 214-doc corpus as baseline—only muon_lr (0.8, 40×) and adam_lr (0.08, 80×) are cranked too high.",
+          1: "During the 0.25× warmup step, loss briefly dips to 3.339 BPB before the oversized full learning rate lands.",
+          10: "Step 10 detonation: train loss spikes to 11.463 and val explodes to 6.390 BPB, collapsing generation into repeated fragments.",
+          20: "Gradient clipping and RMSNorm keep weights finite (0 NaNs), pulling loss back to 7.505, but representations remain scrambled.",
+          30: "Even as loss recovers toward 5.951 (2.741 BPB), samples stay trapped in broken punctuation loops ('The. Learning. We.').",
+          40: "Cooldown ends at 2.607 val BPB—worse than baseline step 50—showing why a survivable LR spike still ruins run quality.",
+        },
+        memorization: {
+          0: "Trained on just 8 abstracts (3,475 train tokens, 1,225 BPE merges): the tiny corpus starts at a steeper 4.471 val BPB.",
+          1: "Step 1 warmup looks deceptively normal (train 7.675, val 4.416 BPB)—the tiny dataset has not repeated yet.",
+          30: "By step 30 (~35 passes over 8 docs), train loss plunges to 2.224 while held-out val BPB hits its trough at 3.633.",
+          60: "Overfitting crossover: train loss collapses to 0.576 (~70 epochs) while held-out val BPB bends upward to 3.769.",
+          90: "At 0.282 train loss (~106 epochs), the model regurgitates verbatim arXiv IDs and sentences while val climbs to 3.899 BPB.",
+          120: "Classic memorization trap: 0.129 train loss looks brilliant on a training dashboard, yet val regressed to 3.991 BPB (+0.358 past best).",
+        },
+      };
+
+      const RUN_META = {
+        baseline: { label: "Healthy baseline", lossCol: C.navy, bpbCol: C.emerald },
+        lr_explosion: { label: "40× LR explosion", lossCol: C.ochre, bpbCol: C.crimson },
+        memorization: { label: "8-doc memorization", lossCol: C.emerald, bpbCol: C.crimson },
+      };
+
+      let runId =
+        tabBtns.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.runId ||
+        Object.keys(runsData)[0] ||
+        "baseline";
+      if (!runsData[runId]) runId = Object.keys(runsData)[0];
+      let stepIdx = Math.max(0, (runsData[runId]?.history?.length || 1) - 1);
+      let playTimer = null;
+
+      const stopPlay = (finished = false) => {
+        if (playTimer !== null) {
+          clearInterval(playTimer);
+          playTimer = null;
+        }
+        if (playBtn) {
+          playBtn.setAttribute("aria-pressed", "false");
+          playBtn.classList.remove("playing");
+          playBtn.textContent = finished ? "▶ Replay" : "▶ Play run";
+        }
+      };
+
+      const nearestSample = (samples, step) => {
+        if (!Array.isArray(samples) || !samples.length) return null;
+        let best = samples[0];
+        let bestDist = Math.abs(best.step - step);
+        for (const smp of samples) {
+          const d = Math.abs(smp.step - step);
+          if (d < bestDist || (d === bestDist && smp.step <= step)) {
+            best = smp;
+            bestDist = d;
+          }
+        }
+        return best;
+      };
+
+      const diagnose = (rid, pt, hist) => {
+        const table = RUN_DIAG[rid];
+        if (table && table[pt.step]) return table[pt.step];
+        const minBpb = Math.min(...hist.map((h) => h.val_bpb));
+        if (pt.train_loss == null) return `Random initialization at step ${pt.step} (val ${fmtFix(pt.val_bpb, 3)} BPB).`;
+        if (pt.val_bpb > minBpb + 0.2 && pt.train_loss < 1.0) {
+          return `Train loss fell to ${fmtFix(pt.train_loss, 3)} while held-out BPB rose to ${fmtFix(pt.val_bpb, 3)}—clear overfitting.`;
+        }
+        return `Step ${pt.step}: train loss ${fmtFix(pt.train_loss, 3)} nats, held-out ${fmtFix(pt.val_bpb, 3)} BPB.`;
+      };
+
+      const renderRun = () => {
+        const run = runsData[runId];
+        if (!run || !Array.isArray(run.history) || !run.history.length) return;
+        const hist = run.history;
+        const maxIdx = hist.length - 1;
+        stepIdx = Math.max(0, Math.min(maxIdx, stepIdx));
+        const pt = hist[stepIdx];
+        const maxStep = hist[maxIdx].step || 1;
+        const meta = RUN_META[runId] || RUN_META.baseline;
+
+        if (slider) {
+          slider.min = "0";
+          slider.max = String(maxIdx);
+          slider.step = "1";
+          slider.value = String(stepIdx);
+        }
+        if (stepOut) stepOut.textContent = `Step ${pt.step} / ${maxStep}`;
+
+        if (svg) {
+          const W = svg.clientWidth || 460;
+          const H = svg.clientHeight || 240;
+          const narrow = W < 380;
+          const ml = narrow ? 38 : 44, mr = narrow ? 38 : 44, mt = 32, mb = 28;
+          const pw = Math.max(80, W - ml - mr);
+          const ph = Math.max(80, H - mt - mb);
+
+          const lossVals = hist.map((h) => h.train_loss).filter((v) => typeof v === "number" && Number.isFinite(v));
+          const bpbVals = hist.map((h) => h.val_bpb).filter((v) => typeof v === "number" && Number.isFinite(v));
+          const lossMax = Math.max(8, Math.ceil((Math.max(...lossVals, 8) + 0.5) / 2) * 2);
+          const bpbMin = Math.max(0, Math.floor((Math.min(...bpbVals, 1.5) - 0.3) * 2) / 2);
+          const bpbMax = Math.max(bpbMin + 2, Math.ceil((Math.max(...bpbVals, 4) + 0.3) * 2) / 2);
+
+          const X = (st) => ml + (st / maxStep) * pw;
+          const YL = (v) => mt + ph - (Math.max(0, Math.min(lossMax, v)) / lossMax) * ph;
+          const YB = (v) => mt + ph - ((Math.max(bpbMin, Math.min(bpbMax, v)) - bpbMin) / (bpbMax - bpbMin)) * ph;
+
+          let s = "";
+          // Header legend inside SVG
+          s += `<text x="${ml}" y="16" style="fill:${meta.lossCol};stroke:none;font:700 ${narrow ? 9.5 : 10.5}px JetBrains Mono,monospace">● train_loss (nats)</text>`;
+          s += `<text x="${W - mr}" y="16" text-anchor="end" style="fill:${meta.bpbCol};stroke:none;font:700 ${narrow ? 9.5 : 10.5}px JetBrains Mono,monospace">● val_bpb (bits/B)</text>`;
+
+          // Horizontal gridlines & dual Y-axes labels
+          const nTicks = 4;
+          for (let ti = 0; ti <= nTicks; ti++) {
+            const frac = ti / nTicks;
+            const yy = (mt + ph - frac * ph).toFixed(1);
+            const lv = frac * lossMax;
+            const bv = bpbMin + frac * (bpbMax - bpbMin);
+            s += `<line class="g" x1="${ml}" x2="${W - mr}" y1="${yy}" y2="${yy}"/>`;
+            s += `<text x="${ml - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end" style="fill:${meta.lossCol};stroke:none;font:600 9.5px JetBrains Mono,monospace">${fmtFix(lv, 1)}</text>`;
+            s += `<text x="${W - mr + 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="start" style="fill:${meta.bpbCol};stroke:none;font:600 9.5px JetBrains Mono,monospace">${fmtFix(bv, 1)}</text>`;
+          }
+
+          // X ticks (logged steps, skip step 1 if too close to 0)
+          hist.forEach((h, idx) => {
+            if (h.step === 1 && maxStep >= 30) return;
+            const xx = X(h.step);
+            const anchor = idx === 0 ? "start" : idx === maxIdx ? "end" : "middle";
+            s += `<text x="${xx.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}" style="fill:${C.muted};stroke:none;font:600 9.5px JetBrains Mono,monospace">${h.step}</text>`;
+          });
+
+          // Series paths
+          const lossPts = hist.filter((h) => h.train_loss != null).map((h) => [h.step, h.train_loss]);
+          const bpbPts = hist.map((h) => [h.step, h.val_bpb]);
+          if (lossPts.length > 1) {
+            s += `<path d="${pth(lossPts, X, YL)}" fill="none" stroke="${meta.lossCol}" stroke-width="2.4" stroke-linejoin="round"/>`;
+          }
+          if (bpbPts.length > 1) {
+            s += `<path d="${pth(bpbPts, X, YB)}" fill="none" stroke="${meta.bpbCol}" stroke-width="2.4" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+          }
+
+          // Subtle checkpoint dots
+          lossPts.forEach(([st, v]) => {
+            s += `<circle cx="${X(st).toFixed(1)}" cy="${YL(v).toFixed(1)}" r="2.8" fill="${meta.lossCol}"/>`;
+          });
+          bpbPts.forEach(([st, v]) => {
+            s += `<circle cx="${X(st).toFixed(1)}" cy="${YB(v).toFixed(1)}" r="2.8" fill="${meta.bpbCol}"/>`;
+          });
+
+          // Vertical playhead & highlighted active step circles
+          const pxHead = X(pt.step).toFixed(1);
+          s += `<line x1="${pxHead}" x2="${pxHead}" y1="${mt}" y2="${mt + ph}" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.65"/>`;
+          if (pt.train_loss != null) {
+            s += `<circle cx="${pxHead}" cy="${YL(pt.train_loss).toFixed(1)}" r="6" fill="${meta.lossCol}" stroke="#ffffff" stroke-width="2"/>`;
+          }
+          s += `<circle cx="${pxHead}" cy="${YB(pt.val_bpb).toFixed(1)}" r="6" fill="${meta.bpbCol}" stroke="#ffffff" stroke-width="2"/>`;
+          svg.innerHTML = s;
+        }
+
+        if (kvEl) {
+          const tokStep = run.train_config?.tokens_per_step || 4096;
+          kvEl.innerHTML = kvHtml([
+            ["Train loss", pt.train_loss == null ? "— (init)" : `${fmtFix(pt.train_loss, 3)} nats`],
+            ["Held-out BPB", `${fmtFix(pt.val_bpb, 3)} b/B`],
+            ["LR multiplier", `${fmtFix(pt.lr_mult, 2)}×`],
+            ["Elapsed / tokens", `${fmtFix(pt.elapsed_s, 1)}s · ${fmt(pt.step * tokStep, 0)} tok`],
+          ]);
+        }
+
+        const smp = nearestSample(run.samples, pt.step);
+        if (termTitle) {
+          if (smp) {
+            const matchNote = smp.step === pt.step ? `step ${smp.step}` : `step ${pt.step} (nearest sample: step ${smp.step})`;
+            termTitle.textContent = `hatchling_${runId} · ${matchNote} · prompt: "${smp.prompt}"`;
+          } else {
+            termTitle.textContent = `hatchling_${runId} · step ${pt.step}`;
+          }
+        }
+        if (sampleEl) sampleEl.textContent = smp ? smp.text : "(no sample recorded at this step)";
+        if (diagEl) diagEl.innerHTML = `<strong>Diagnosis:</strong> ${esc(diagnose(runId, pt, hist))}`;
+        if (manifestLink) {
+          const href = `../../data/dragon/hatchling_${runId}.json`;
+          if (manifestLink.tagName === "A") {
+            manifestLink.setAttribute("href", href);
+          } else {
+            manifestLink.innerHTML = `Manifest: <a href="${href}">data/dragon/hatchling_${runId}.json ↗</a>`;
+          }
+        }
+      };
+
+      tabBtns.forEach((btn) => {
+        btn.onclick = () => {
+          const nextId = btn.dataset.runId;
+          if (!nextId || !runsData[nextId]) return;
+          stopPlay(false);
+          runId = nextId;
+          stepIdx = Math.max(0, (runsData[runId].history?.length || 1) - 1);
+          tabBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          renderRun();
+        };
+      });
+
+      if (slider) {
+        slider.addEventListener("input", () => {
+          stopPlay(false);
+          stepIdx = slider.valueAsNumber;
+          renderRun();
+        });
+      }
+
+      if (playBtn) {
+        playBtn.onclick = () => {
+          if (playTimer !== null) {
+            stopPlay(false);
+            return;
+          }
+          const maxIdx = Math.max(0, (runsData[runId]?.history?.length || 1) - 1);
+          if (stepIdx >= maxIdx) stepIdx = 0;
+          playBtn.setAttribute("aria-pressed", "true");
+          playBtn.classList.add("playing");
+          playBtn.textContent = "❚❚ Pause";
+          renderRun();
+          playTimer = setInterval(() => {
+            const curMax = Math.max(0, (runsData[runId]?.history?.length || 1) - 1);
+            if (stepIdx >= curMax) {
+              stopPlay(true);
+              return;
+            }
+            stepIdx += 1;
+            renderRun();
+            if (stepIdx >= curMax) stopPlay(true);
+          }, 750);
+        };
+      }
+
+      if (svg && "ResizeObserver" in window) new ResizeObserver(renderRun).observe(svg);
+      renderRun();
+    }
   }
 })();
