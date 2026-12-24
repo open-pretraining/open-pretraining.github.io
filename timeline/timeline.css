@@ -302,13 +302,19 @@
 
 .arcs path {
   fill: none;
-  stroke: #0F1C2D;
-  stroke-width: 3.5;
+  stroke: rgba(15, 28, 45, 0.78);
+  stroke-width: 3;
   stroke-dasharray: 1;
   animation: draw 0.7s 0.35s ease-out both;
 }
 
+.arcs.dense path:not(.line) {
+  stroke: rgba(15, 28, 45, 0.42);
+  stroke-width: 2.2;
+}
+
 .arcs .line {
+  stroke: #0F1C2D;
   stroke-width: 7;
 }
 
@@ -367,15 +373,32 @@
 
 .tl-tree p {
   margin: 0;
-  font: 700 clamp(24px, 3vw, 38px)/1.15 var(--display);
+  font: 700 clamp(22px, 2.8vw, 34px)/1.15 var(--display);
   letter-spacing: -0.02em;
   color: #0F1C2D;
 }
 
+.tl-tree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .tl-show .tl-tree button {
   border-color: #0F1C2D;
+  background: rgba(245, 246, 240, 0.92);
   color: #0F1C2D;
   pointer-events: auto;
+}
+
+.tl-show .tl-tree [data-flip] {
+  border-color: #1B7A54;
+  color: #1B7A54;
+}
+
+.tracing .mark.focus .say b {
+  background: #0F1C2D;
+  color: #fff;
 }
 
 .tl-page .tl-tree button:focus-visible {
@@ -460,6 +483,17 @@
   color: #0F1C2D;
 }
 
+.tl-show .tl-bar .tl-speed {
+  min-width: 48px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.tl-show .tl-bar .tl-speed[aria-pressed="true"] {
+  border-color: #53C99B;
+  color: #53C99B;
+}
+
 .tl-show .poster .tl-play {
   min-height: 52px;
   padding: 0 22px;
@@ -482,6 +516,57 @@
   position: relative;
   grid-column: 1 / -1;
   height: 40px;
+}
+
+.tl-tip {
+  position: absolute;
+  bottom: 42px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #EEF3F9;
+  color: #0F1C2D;
+  font: 700 13px/1.2 var(--body);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+.tl-eras {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+}
+
+.tl-eras::-webkit-scrollbar {
+  display: none;
+}
+
+.tl-show .tl-eras button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 11px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--quiet);
+  font: 600 13px/1 var(--body);
+  white-space: nowrap;
+}
+
+.tl-show .tl-eras button:hover {
+  color: var(--words);
+  border-color: var(--rule);
+}
+
+.tl-show .tl-eras button[aria-current="true"] {
+  background: rgba(83, 201, 155, 0.16);
+  border-color: #53C99B;
+  color: #EEF3F9;
 }
 
 .tl-dots {
@@ -665,11 +750,16 @@
 }
 
 .tl-built,
+.tl-guide,
 .tl-sources {
   margin: 0 0 6px;
   font-size: 15px;
   line-height: 1.55;
   color: var(--quiet);
+}
+
+.tl-guide a {
+  font-weight: 600;
 }
 
 .tl-page .tl-sources a {
@@ -783,10 +873,17 @@
   }
   .tl-buttons {
     grid-column: 1 / 3;
+    gap: 6px;
   }
-  .tl-show .tl-away {
-    grid-area: 3 / 1 / auto / -1;
-    justify-self: stretch;
+  .tl-show button {
+    padding: 0 11px;
+  }
+  .tl-show .tl-bar .tl-play {
+    min-width: 92px;
+  }
+  .tl-show .tl-bar .tl-speed {
+    min-width: 42px;
+    padding: 0 8px;
   }
   .tl-bar .year {
     order: 1;
@@ -804,9 +901,14 @@
   .tl-scrub {
     order: 3;
   }
+  .tl-eras {
+    order: 4;
+  }
   .tl-show .tl-away,
   .tl-bar .tl-status {
-    order: 4;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    order: 5;
     grid-row: auto;
   }
   .tl-body,
@@ -816,6 +918,12 @@
 }
 
 @media (max-width: 560px) {
+  .tl-buttons {
+    grid-column: 1 / -1;
+  }
+  .tl-bar .year {
+    grid-column: 1;
+  }
   .tl-table :is(th, td) {
     padding: 10px 4px 10px 0;
     font-size: 15px;

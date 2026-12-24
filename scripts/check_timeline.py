@@ -153,8 +153,32 @@ def check_page(base):
             page.locator('.mark[data-id="chatgpt"]').click()
             assert page.inner_text(".tl-tree p") == "ChatGPT stands on 10 earlier steps. 8 of them are open."
             assert page.locator(".mark.lit").count() == 11
+            # No lit mark should be placed outside [0, total] even on 320px/390px screens.
+            assert page.evaluate("""() => {
+              const stage = document.getElementById('tl-stage');
+              const poster = stage.querySelector('.poster').getBoundingClientRect();
+              return [...stage.querySelectorAll('.mark.lit')].every(el => {
+                const r = el.getBoundingClientRect();
+                return r.left >= poster.left - 2 && r.right <= poster.right + 2;
+              });
+            }"""), f"traced mark clipped outside poster at {width}px"
+            # Flip to descendants ("What it led to") and also test clicking a root node (Attention).
+            page.locator(".tl-tree [data-flip]").click()
+            assert page.inner_text(".tl-tree p").startswith("ChatGPT leads to ")
             page.locator("#tl-stage").press("Escape")
             assert page.locator(".tl-tree").is_hidden() and page.locator(".mark.lit").count() == 0
+            page.locator('.mark[data-id="attention"]').click()
+            assert page.inner_text(".tl-tree p").startswith("Attention leads to ")
+            assert page.locator(".mark.lit").count() > 20
+            page.locator("#tl-stage").press("Escape")
+            assert page.locator(".tl-tree").is_hidden() and page.locator(".mark.lit").count() == 0
+            # Era jump pill & speed toggle
+            page.locator('.tl-eras button[data-era="catchup"]').click()
+            assert page.locator(".tl-card.now").get_attribute("id") == "grpo"
+            page.locator("[data-speed]").click()
+            assert page.inner_text("[data-speed]") == "2×"
+            page.locator("[data-speed]").click()
+            assert page.inner_text("[data-speed]") == "1×"
             page.locator(".tl-bar [data-away]").click()
             hidden = page.evaluate("[...document.querySelectorAll('.mark')].filter(m => getComputedStyle(m).opacity === '0').length")
             assert hidden == sum(event["access"] in {"paper", "weights"} for event in EVENTS), hidden

@@ -13,6 +13,7 @@ from timeline_poster import OPEN, ROAD_Y, render
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "timeline" / "index.html"
 VERSION = "?v=20261224c"  # keep in step with the other pages' asset version
+TL_VERSION = "?v=20261224d"  # cache-bust timeline.css and timeline.js
 ISSUES = "https://github.com/open-pretraining/open-pretraining.github.io/issues/new"
 EVENTS = {event["id"]: event for chapter in CHAPTERS for event in chapter["events"]}
 ACCESS = {"paper": "Open research", "weights": "Open model", "closed": "Closed model", "event": "News"}
@@ -45,6 +46,44 @@ SHORT = {
     "llama2": "Llama 2", "grpo": "GRPO", "dsv2": "DeepSeek-V2", "muon": "Muon", "dsv3": "DeepSeek-V3",
 }
 
+GUIDES = {
+    "kaplan": ("How Pretraining Actually Works", "../guides/pretraining/"),
+    "chinchilla": ("How Pretraining Actually Works", "../guides/pretraining/"),
+    "adam": ("How Optimizers Actually Work", "../guides/optimizers/"),
+    "muon": ("How Optimizers Actually Work", "../guides/optimizers/"),
+    "bpe": ("How Tokenizers Actually Work", "../guides/tokenizers/"),
+    "attention": ("How Attention Actually Works", "../guides/attention-and-kernels/"),
+    "transformer": ("How Attention Actually Works", "../guides/attention-and-kernels/"),
+    "rope": ("How Attention Actually Works", "../guides/attention-and-kernels/"),
+    "flash": ("How Attention Actually Works", "../guides/attention-and-kernels/"),
+    "dsv2": ("How Attention Actually Works", "../guides/attention-and-kernels/"),
+    "ppo": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "lora": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "instructgpt": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "grpo": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "o1": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "r1": ("How Post-Training & Reasoning Work", "../guides/post-training-and-personal-llms/"),
+    "dsv3": ("How to Pretrain Your Dragon", "../guides/how-to-pretrain-your-dragon/"),
+    "olmo3": ("How to Pretrain Your Dragon", "../guides/how-to-pretrain-your-dragon/"),
+    "dsv4": ("How to Pretrain Your Dragon", "../guides/how-to-pretrain-your-dragon/"),
+    "k3": ("How to Pretrain Your Dragon", "../guides/how-to-pretrain-your-dragon/"),
+}
+
+
+def descendants(name):
+    """Every later event that rests on this one, directly or not, in timeline order."""
+    children = {eid: [] for eid in EVENTS}
+    for eid, event in EVENTS.items():
+        for parent in event["built_on"]:
+            children[parent].append(eid)
+    found, queue = set(), list(children[name])
+    while queue:
+        child = queue.pop()
+        if child not in found:
+            found.add(child)
+            queue += children[child]
+    return [eid for eid in EVENTS if eid in found]
+
 
 def link(name):
     return f'<a href="#{name}">{SHORT[name]}</a>'
@@ -54,16 +93,28 @@ def render_card(event):
     """The full, sourced entry shown under the poster when its picture is current."""
     name = event["id"]
     line = ancestors(name)
+    later = descendants(name)
     built = ""
     if line:
         shared = sum(EVENTS[parent]["access"] in OPEN for parent in line)
         built = f'<p class="tl-built">Built on {", ".join(map(link, event["built_on"]))}.'
         if len(line) > len(event["built_on"]):
             built += f' Trace those back and you reach {len(line)} earlier steps, {"all" if shared == len(line) else shared} of them open.'
+        if later:
+            built += f' <a href="#{name}" data-trace="forward">See the {len(later)} later step{"s" if len(later) != 1 else ""} built on it</a>.'
         built += "</p>"
+    elif later:
+        built = (
+            f'<p class="tl-built">Stands behind {len(later)} later step{"s" if len(later) != 1 else ""} on this page. '
+            f'<a href="#{name}" data-trace="forward">Trace what it led to</a>.</p>'
+        )
+    guide = ""
+    if name in GUIDES:
+        gtitle, ghref = GUIDES[name]
+        guide = f'<p class="tl-guide">Go deeper: <a href="{ghref}">{escape(gtitle)} →</a></p>'
     sources = ", ".join(f'<a href="{escape(url)}">{escape(label)}</a>' for label, url, _ in event["sources"])
     return f'''<li class="tl-card" id="{name}"><article><p class="tl-when"><time datetime="{event["date"][:4] if event.get("year_only") else event["date"]}">{date_text(event)}</time><span class="tl-access {event["access"]}">{ACCESS[event["access"]]}</span></p>
-<h3>{event["title"]}</h3><p class="tl-body">{event["body"]}</p>{built}<p class="tl-sources">Source{"s" if len(event["sources"]) > 1 else ""}: {sources}</p></article></li>'''
+<h3>{event["title"]}</h3><p class="tl-body">{event["body"]}</p>{built}{guide}<p class="tl-sources">Source{"s" if len(event["sources"]) > 1 else ""}: {sources}</p></article></li>'''
 
 
 def without_open_work():
@@ -83,8 +134,18 @@ def render_scrubber(x_of, total, fallen):
         dots += f'<i class="{kind}{" fallen" if name in fallen else ""}" data-dot="{name}" style="left:{x_of[name] / total * 100:.2f}%"></i>'
     return (
         f'<div class="tl-scrub"><div class="tl-dots" aria-hidden="true">{dots}</div>'
+        '<span class="tl-tip" aria-hidden="true" hidden></span>'
         '<input type="range" min="0" max="1000" value="0" aria-label="Move through the timeline"></div>'
     )
+
+
+def render_eras():
+    """Quick-jump chapter pills in the control bar."""
+    buttons = "".join(
+        f'<button type="button" data-era="{chapter["id"]}"><span>{chapter["years"]}</span></button>'
+        for chapter in CHAPTERS
+    )
+    return f'<div class="tl-eras" role="group" aria-label="Jump to era">{buttons}</div>'
 
 
 def render_parts():
@@ -122,19 +183,24 @@ def main():
     assert len(PARTS) == 8, "the parts copy says eight"
     shared, fallen, silent = without_open_work()
     opening = '''<h1>How language models got here</h1>
-<div class="under"><p>Each colored lane is a lab. Open papers and open models point up. Closed models and news point down. The dark road widens as models read more at once, and the red bar shows what reading costs.</p>
+<div class="under"><p>Each colored lane is a lab. Open papers and open models point up. Closed models and news point down. Click any moment to trace what it was built on—or what grew out of it.</p>
 <button type="button" class="tl-play" data-play><span aria-hidden="true">▶</span> Play the story</button></div>'''
     ending = f'''<h2>Now take the open work away</h2>
 <div class="under"><p>{len(shared)} of these {len(EVENTS)} moments are papers or models that others could build on. {len(fallen)} of the {len(fallen) + silent} closed models rest on them. See what happens without them.</p>
 <button type="button" class="tl-play" data-away aria-pressed="false">Take it away</button></div>'''
     poster, x_of, total = render(opening, ending)
     numbers, record = {}, {"tokens": 0, "price": 0}
-    for name, event in EVENTS.items():
-        record = {"tokens": event.get("context", record["tokens"]), "price": event.get("price", record["price"])}
-        numbers[name] = {
-            "x": round(x_of[name]), "year": event["date"][:4], "name": POSTER[name][0], **record, "from": event["built_on"],
-            "open": event["access"] in OPEN, "falls": name in fallen,
-        }
+    chapter_meta = []
+    for chapter in CHAPTERS:
+        first_id = chapter["events"][0]["id"]
+        chapter_meta.append({"id": chapter["id"], "x": round(x_of[first_id]), "first": first_id})
+        for event in chapter["events"]:
+            name = event["id"]
+            record = {"tokens": event.get("context", record["tokens"]), "price": event.get("price", record["price"])}
+            numbers[name] = {
+                "x": round(x_of[name]), "year": event["date"][:4], "name": POSTER[name][0], **record, "from": event["built_on"],
+                "open": event["access"] in OPEN, "falls": name in fallen, "era": chapter["id"],
+            }
     away = (
         f"Without the {len(shared)} open works, {len(fallen)} closed models lose something they say they were built on. "
         f"The other {silent} are still here because this page has no stated source for them."
@@ -153,11 +219,11 @@ def main():
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{DESCRIPTION}">
 <meta property="og:url" content="https://openpretrain.ai/timeline/">
-<meta property="og:image" content="https://openpretrain.ai/assets/og-series.png">
+<meta property="og:image" content="https://openpretrain.ai/assets/og-timeline.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/mark.svg{VERSION}">
-<link rel="stylesheet" href="../style.css{VERSION}"><link rel="stylesheet" href="../guides/guide.css{VERSION}"><link rel="stylesheet" href="timeline.css{VERSION}">
-<script defer src="timeline.js{VERSION}"></script></head>
+<link rel="stylesheet" href="../style.css{VERSION}"><link rel="stylesheet" href="../guides/guide.css{VERSION}"><link rel="stylesheet" href="timeline.css{TL_VERSION}">
+<script defer src="timeline.js{TL_VERSION}"></script></head>
 <body class="tl-page"><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg{VERSION}" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="../">Home</a>{nav()}<a href="../#contribute">Contribute</a></div>
@@ -167,20 +233,21 @@ def main():
 <div class="tl-stage" id="tl-stage" tabindex="0" role="region" aria-label="Timeline poster. Scroll sideways, or use the left and right arrow keys.">
 {poster}
 </div>
-<div class="tl-tree" hidden><p></p><button type="button" data-back>Back to the timeline</button></div>
+<div class="tl-tree" hidden><p></p><div class="tl-tree-actions"><button type="button" data-flip hidden></button><button type="button" data-back>Back to the timeline</button></div></div>
 <div class="tl-bar" id="tl-bar" hidden>
-<div class="tl-buttons"><button type="button" class="tl-play" data-play><span aria-hidden="true">▶</span> Play</button><button type="button" data-step="-1" aria-label="Previous moment">←</button><button type="button" data-step="1" aria-label="Next moment">→</button></div>
+<div class="tl-buttons"><button type="button" class="tl-play" data-play><span aria-hidden="true">▶</span> Play</button><button type="button" class="tl-speed" data-speed aria-label="Playback speed" title="Toggle playback speed">1×</button><button type="button" data-step="-1" aria-label="Previous moment">←</button><button type="button" data-step="1" aria-label="Next moment">→</button></div>
 <p class="year"><span class="sr-only">Year </span><b data-now="year"></b></p>
 <p>Reads at once<b data-now="reading">–</b></p>
 <p>One dollar reads<b data-now="dollar">–</b></p>
 <button type="button" class="tl-away" data-away aria-pressed="false">Take the open work away</button>
 {render_scrubber(x_of, total, fallen)}
+{render_eras()}
 <p class="tl-status" role="status" data-away-text="{away}"></p>
 </div>
 <ol class="tl-cards" id="tl-cards">
 {"".join(map(render_card, EVENTS.values()))}
 </ol>
-<script type="application/json" id="tl-data">{json.dumps({"total": total, "road": ROAD_Y, "events": numbers}, separators=(",", ":"))}</script>
+<script type="application/json" id="tl-data">{json.dumps({"total": total, "road": ROAD_Y, "events": numbers, "chapters": chapter_meta}, separators=(",", ":"))}</script>
 </section>
 <section class="tl-after" id="parts"><div class="guide-wrap">
 <h2>One parts list, four rivals</h2>

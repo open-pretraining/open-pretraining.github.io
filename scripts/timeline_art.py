@@ -115,19 +115,37 @@ def lock(x, y, scale=1.0, unlocked=False, fill=GOLD):
 ART = {
     "shannon": tile(2, 60, "T") + tile(32, 60, "H") + tile(62, 60, "E") + tile(92, 60, "?", GOLD)
     + path("M105 50q-2-26-28-26M84 16l-9 8 9 8"),
+    "bengio": rect(10, 56, 38, 30, GOLD, 4) + words(29, 76, "cat", "m")
+    + path("M52 71h12M59 65l6 6-6 6")
+    + rect(70, 26, 40, 72, "#fff", 4) + rect(78, 36, 24, 10, BLUE, 2) + rect(78, 52, 16, 10, RED, 2)
+    + rect(78, 68, 26, 10, GREEN, 2) + rect(78, 84, 12, 8, GOLD, 2),
     "alexnet": rect(14, 22, 92, 76, r=3) + rect(23, 31, 74, 50, "#BFD8F5") + circle(80, 44, 7, GOLD)
     + path("M23 81l22-29 16 19 10-10 26 20z", GREEN) + lines(38, 90, [44]),
     "attention": "".join(rect(4 + i * 29, 78, 23, 20, GOLD if i == 3 else "#fff") for i in range(4))
     + path("M102 74Q58-6 15 72", stroke=RED, weight=6) + path("M102 74Q74 24 44 72M102 74Q90 54 73 72", weight=2.5),
+    "adam": path("M10 20q18 76 50 76t50-76", "none", INK, 3.5)
+    + path("M20 40L36 67L48 84L60 93", "none", RED, 3.5)
+    + circle(20, 40, 5.5, GOLD) + circle(36, 67, 5.5, GOLD) + circle(48, 84, 5.5, GOLD) + circle(60, 93, 6.5, GREEN),
+    "bpe": rect(6, 54, 30, 42, BLUE, 4) + words(21, 80, "un", "m", "#fff")
+    + rect(42, 54, 36, 42, GOLD, 4) + words(60, 80, "seen", "m")
+    + rect(84, 54, 30, 42, GREEN, 4) + words(99, 80, "ing", "m", "#fff")
+    + path("M39 24v74M81 24v74", stroke=RED, weight=2.5) + circle(39, 18, 5, "#fff") + circle(81, 18, 5, "#fff"),
     "openai": path("M22 98V20h54v78", "#fff") + path("M30 98V28h38v70z", GOLD) + path("M76 20l28 13v65H76z", GREEN)
     + circle(85, 62, 2.5) + path("M8 98h104"),
     "transformer": rect(8, 70, 46, 28, BLUE, 3) + rect(66, 70, 46, 28, BLUE, 3) + rect(8, 38, 46, 26, GOLD, 3)
     + rect(66, 38, 46, 26, GOLD, 3) + rect(66, 8, 46, 24, RED, 3)
     + path("M31 38V20h29v31h6M61 46l6 5-6 5M89 8V2M31 70v-6M89 70v-6M89 38v-6"),
+    "ppo": path("M14 96a46 46 0 0 1 92 0z", "#fff")
+    + path("M35 58a46 46 0 0 1 50 0L60 96z", GREEN)
+    + path("M35 44v20M85 44v20", stroke=RED, weight=4)
+    + path("M60 96L77 57", stroke=INK, weight=4.5) + circle(60, 96, 6, GOLD),
     "gpt1": path("M30 14h42l18 18v66H30z", "#fff") + path("M72 14v18h18") + lines(40, 44, [40, 40, 34, 40, 22], 10),
     "bert": rect(20, 52, 80, 46, BLUE) + rect(14, 36, 92, 18, BLUE) + rect(52, 36, 16, 62, GOLD, 0)
     + path("M60 36q-34-4-28-20 10-12 28 20 18-32 28-20 6 16-28 20z", GOLD),
     "gpt2": path("M34 2h40l16 16v66H34z", "#fff") + lines(44, 28, [34, 34, 20], 10) + lock(56, 44, 1.15),
+    "kaplan": path("M16 14v82h92", "none", INK, 3.5)
+    + path("M26 24L98 84", "none", RED, 4)
+    + circle(26, 24, 5, GOLD) + circle(50, 44, 5, GOLD) + circle(74, 64, 5, GOLD) + circle(98, 84, 5, GOLD),
     "gpt3": circle(68, 50, 47, RED) + circle(10, 92, 4.4, RED) + words(68, 50, "175", "n", "#fff") + words(68, 69, "billion", "m", "#fff"),
     "pile": rect(16, 80, 88, 18, BLUE) + rect(26, 62, 72, 18) + rect(14, 44, 78, 18, GOLD) + rect(30, 28, 66, 16, GREEN)
     + rect(22, 12, 60, 16, RED) + lines(34, 71, [40]) + lines(24, 53, [30]),
@@ -150,6 +168,11 @@ ART = {
     + lines(38, 54, [44, 44, 24], 12, weight=7),
     "claude100k": path("M60 20Q36 4 8 12v66q28-8 52 8 24-16 52-8V12Q84 4 60 20z", "#fff") + path("M60 20v66")
     + lines(20, 30, [28, 28, 28, 18], 11) + lines(72, 34, [14, 28, 28, 18], 11) + path("M92 9v34l7-7 7 7V11", RED),
+    "llama2": rect(14, 42, 92, 56, GREEN, 5) + path("M42 42V28q0-8 8-8h20q8 0 8 8v14")
+    + path("M14 66h92") + rect(50, 58, 20, 16, GOLD, 2),
+    "grpo": rect(14, 62, 18, 36, "#C5CCC0", 2) + rect(40, 22, 18, 76, GREEN, 2)
+    + rect(66, 70, 18, 28, "#C5CCC0", 2) + rect(92, 34, 18, 64, GOLD, 2)
+    + path("M6 52h108", stroke=RED, weight=3.5),
     "gemini15": rect(8, 14, 104, 62, INK, 4) + rect(28, 24, 64, 42, BLUE) + path("M52 34v22l20-11z", "#fff")
     + "".join(rect(x, y, 6, 6, r=1) for x in (15, 99) for y in (22, 42, 62)),
     "dsv2": rect(46, 22, 28, 76, GOLD) + lines(53, 36, [14, 14, 14, 14, 8], 11, weight=2.5)
