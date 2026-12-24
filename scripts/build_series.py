@@ -118,7 +118,8 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         if use_katex
         else ""
     )
-    v = "?v=20261223d"
+    v = "?v=20261223e"
+    progress_tag = f'\n<script defer src="{prefix}progress.js{v}"></script>'
     script_tag = (
         f'\n<script defer src="{relative}{script_name}{v}"></script>'
         if script_name
@@ -146,7 +147,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
 <meta name="twitter:image" content="{og_img}">
 <meta name="twitter:image:alt" content="{e(og_alt)}">
 <link rel="icon" href="{prefix}assets/mark.svg{v}">
-<link rel="stylesheet" href="{prefix}style.css{v}"><link rel="stylesheet" href="{relative}guide.css{v}">{katex_tag}{script_tag}</head>
+<link rel="stylesheet" href="{prefix}style.css{v}"><link rel="stylesheet" href="{relative}guide.css{v}">{katex_tag}{progress_tag}{script_tag}</head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg{v}" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}#contribute">Contribute</a></div>
@@ -744,7 +745,7 @@ def render_chapter(i, g):
         else f' &middot; <a href="{repo}/commits/main/website/{original}.html">Earlier edition</a>'
     )
 
-    content = f'''<article>
+    content = f'''<article data-guide-slug="{e(slug)}" data-guide-title="{e(title)}">
 <section class="band lead-band" id="top"><div class="guide-wrap">
   <p class="series-kicker"><a href="../">← Guides</a> &middot; 0{i} of 0{total_ch} &middot; {e(g["topic"])} &middot; ~2 min skim &middot; {len(g["parts"])} labs &middot; ~{read_min} min deep</p>
   <div class="htop">
@@ -1059,6 +1060,8 @@ def _render_paper_bridge(pb):
         f'<section class="el-floor el-floor-papers" id="f4"><div class="el-wrap">'
         f'<span class="floor-badge f4">Floor 4 · Now Open the Real Papers</span>'
         f"<h2>{f4_title}</h2>"
+        f'<button type="button" class="skim-expand" data-skim-expand aria-expanded="false" data-label-closed="Expand Floor 4 · Papers ↓" data-label-open="Collapse Floor 4 ↑">Expand Floor 4 · Papers ↓</button>'
+        f'<div class="el-floor-depth">'
         f'<p class="el-p">{pb["intro"]}</p>'
         f'<div class="paper-bridge">{"".join(cards)}</div>'
         f"{jargon_block}"
@@ -1121,16 +1124,37 @@ def render_elevator_chapter(i, g):
             )
 
         alt_cls = " alt" if idx % 2 == 1 else ""
-        floors_chunks.append(
-            f'<section class="el-floor{alt_cls}" id="{e(fid)}"><div class="el-wrap">'
-            f'<span class="floor-badge {e(badge_cls)}">{e(f["badge"])}</span>'
-            f'<h2>{e(f["title"])}</h2>'
-            f"{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}{wb_html}"
-            f"</div></section>"
-        )
+        if idx == 0:
+            expand_btn = (
+                f'<button type="button" class="skim-expand" data-skim-expand aria-expanded="false" '
+                f'data-label-closed="Read full Floor 0 depth ↓" data-label-open="Hide extra depth ↑">'
+                f'Read full Floor 0 depth ↓</button>'
+            )
+            floors_chunks.append(
+                f'<section class="el-floor el-floor-core{alt_cls}" id="{e(fid)}"><div class="el-wrap">'
+                f'<span class="floor-badge {e(badge_cls)}">{e(f["badge"])}</span>'
+                f'<h2>{e(f["title"])}</h2>'
+                f"{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}{wb_html}{expand_btn}"
+                f"</div></section>"
+            )
+        else:
+            short_badge = e(f["badge"].split("·")[0].strip())
+            expand_btn = (
+                f'<button type="button" class="skim-expand" data-skim-expand aria-expanded="false" '
+                f'data-label-closed="Expand {short_badge} depth ↓" data-label-open="Collapse {short_badge} ↑">'
+                f'Expand {short_badge} depth ↓</button>'
+            )
+            floors_chunks.append(
+                f'<section class="el-floor{alt_cls}" id="{e(fid)}"><div class="el-wrap">'
+                f'<span class="floor-badge {e(badge_cls)}">{e(f["badge"])}</span>'
+                f'<h2>{e(f["title"])}</h2>'
+                f"{expand_btn}"
+                f'<div class="el-floor-depth">{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}{wb_html}</div>'
+                f"</div></section>"
+            )
     floors_html = "".join(floors_chunks)
     paper_bridge_open = _render_paper_bridge(pb)
-    paper_bridge_html = f"{paper_bridge_open}{render_margin_note(slug)}</div></section>"
+    paper_bridge_html = f"{paper_bridge_open}{render_margin_note(slug)}</div></div></section>"
 
     pb_aids = [item["aid"] if isinstance(item, dict) else item[0] for item in pb["papers"]]
     inline_refs = re.findall(
@@ -1207,21 +1231,28 @@ def render_elevator_chapter(i, g):
         )
         hero_stats_html = f'\n  <dl class="el-anchors">{stat_divs}</dl>'
 
-    content = f'''<article class="el-article">
+    interactive_total = sum(
+        (1 if f.get("toy") else 0) + (1 if f.get("workbench") else 0)
+        for f in g["floors"]
+    )
+    quiz_count = len(g["quiz"])
+    content = f'''<article class="el-article" data-guide-slug="{e(slug)}" data-guide-title="{e(title)}">
 <section class="band lead-band el-lead-band" id="top"><div class="el-wrap">
   <p class="series-kicker"><a href="../">← Guides</a> &middot; {i:02d} of {total_ch:02d} &middot; {e(g["topic"])} &middot; ~{read_min} min read &middot; zero prerequisites</p>
   <h1>{h1_html}</h1>
-  <p class="el-lead">{g["lead"]}</p>{hero_stats_html}
+  <p class="el-lead">{g["lead"]}</p>
+  <p class="el-skim-row"><button type="button" class="inline-skim-btn" data-skim-toggle aria-pressed="false">⚡ Switch to Skim mode</button><span class="el-skim-hint">One idea, one interaction, one check — expand deeper floors anytime.</span></p>{hero_stats_html}
   <div class="elevator-map" role="navigation" aria-label="Elevator floors">{el_map_html}</div>
 </div></section>
 <noscript><div class="el-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to play with the interactive toys. All prose, equations, and primary paper guides work without it.</div></noscript>
-<nav class="toc el-toc" aria-label="Guide sections"><div class="el-wrap toc-bar"><div class="toc-links">{toc_links}</div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
+<nav class="toc el-toc" aria-label="Guide sections"><div class="el-wrap toc-bar"><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{interactive_total}">0 / {interactive_total} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Keep one idea, one interaction, and one check; expand deeper floors on demand">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {floors_html}
 {paper_bridge_html}
 <section class="band alt el-band" id="estimates"><div class="el-wrap">
   <div class="sec-head"><span class="kicker">Quick intuition check</span><h2>Before you open the papers</h2>
   <p>Three fast questions—no calculator needed.</p></div>
   <div class="el-quiz-grid">{"".join(render_question(q) for q in g["quiz"])}</div>
+  <button type="button" class="skim-expand" data-skim-expand aria-expanded="false" data-label-closed="Show all {quiz_count} checks ↓" data-label-open="Show 1 check ↑">Show all {quiz_count} checks ↓</button>
 </div></section>
 <section class="band el-band" id="sources"><div class="el-wrap">
   <div class="sec-head"><span class="kicker">Primary literature</span><h2>Original authors and research</h2>
@@ -1320,8 +1351,13 @@ def build_all():
             if slug == "how-to-pretrain-your-dragon"
             else ""
         )
-        cards += f'''<a class="{card_cls}" style="--k:{accents[(i - 1) % len(accents)]}" href="{slug}/">
-  <div class="chapter-head-row"><span class="kicker">{kicker_txt}</span>{badge_html}</div>
+        total_items = (
+            sum((1 if f.get("toy") else 0) + (1 if f.get("workbench") else 0) for f in g.get("floors", []))
+            if is_elevator
+            else len(g.get("parts", []))
+        )
+        cards += f'''<a class="{card_cls}" style="--k:{accents[(i - 1) % len(accents)]}" href="{slug}/" data-guide-card="{e(slug)}" data-guide-total="{total_items}">
+  <div class="chapter-head-row"><span class="kicker">{kicker_txt}</span><span class="chapter-progress" data-chapter-progress hidden></span>{badge_html}</div>
   <h2>{e(g["title"])}</h2>
   <p>{e(g["hook"])}</p>
   <dl class="facts">{facts_html}</dl>
@@ -1362,17 +1398,23 @@ def build_all():
     body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
   <span class="series-kicker">{kicker_summary}</span>
   <h1>Interactive <span>Guides</span></h1>
-  <p class="deck">Six ~5-minute Floor-0 guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon on one 8.0 GB GPU.</p>
+  <p class="deck">Six ~5-minute Floor-0 guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon locally (~2.1 GB peak VRAM; runs on 4–8 GB GPUs, Apple Silicon, or free Colab).</p>
+  <div class="guide-start-bar" id="guide-start-bar">
+    <a class="btn primary" href="pretraining/">Start guide 01 →</a>
+    <a class="btn resume-cta" id="guides-resume-btn" href="pretraining/" data-resume-guide>Resume learning →</a>
+    <span class="guide-start-meta" id="guides-progress-meta" hidden></span>
+  </div>
   <p class="signature">Read in order (01 → 07) or jump anywhere &middot; <a href="#verification">Methods &amp; labels</a> &middot; <a href="#corrections">Status</a> &middot; <a href="../about/">About</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
-  <div class="starter-row"><span class="starter-lbl">Jump straight in:</span> <a href="../playground/">Live Browser Transformer Playground →</a><a href="read-chinchilla/">Annotated Paper: Chinchilla →</a>{"".join(starters)}</div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
-    <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
+    <span class="kicker">Companion Tools &amp; Open Research Commons · {len(papers)} metadata-checked papers</span>
     <h2>Built on public science.</h2>
     <p>Every scaling law, kernel, optimizer, and 8 GB recipe here traces back to researchers who published enough detail for strangers to check and extend it.</p>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px">
+      <a class="go" href="../playground/">Live Browser Transformer Playground →</a>
+      <a class="go" href="read-chinchilla/">Annotated Paper: Chinchilla →</a>
       <a class="go" href="../#papers">Browse all {len(papers)} papers →</a>
       <a class="go" href="../about/">About &amp; open research →</a>
     </div>

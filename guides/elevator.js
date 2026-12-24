@@ -2490,11 +2490,71 @@
   };
 
   /* Mount every elevator toy and Floor-3 workbench present on the page */
+  const progress = window.OPProgress || null;
+  const articleEl = document.querySelector("article[data-guide-slug]");
+  const guideSlug = articleEl ? articleEl.dataset.guideSlug : "";
+  const guideTitle = articleEl
+    ? articleEl.dataset.guideTitle || document.querySelector("h1")?.textContent?.trim() || guideSlug
+    : "";
+
+  if (progress && guideSlug) {
+    progress.setLastGuide({
+      slug: guideSlug,
+      title: guideTitle,
+      section: location.hash || "",
+    });
+  }
+
+  const labProgressEl = document.querySelector("[data-lab-progress]");
+  const interactiveCards = [...document.querySelectorAll("[data-etoy], [data-ewb]")];
+  const validActivityIds = new Set(
+    interactiveCards.map((c) => (c.dataset.etoy ? `toy:${c.dataset.etoy}` : `wb:${c.dataset.ewb}`)),
+  );
+  const totalActivities = labProgressEl
+    ? Number(labProgressEl.dataset.total) || validActivityIds.size
+    : validActivityIds.size;
+  const completedActivities = new Set();
+
+  const renderActivityProgress = () => {
+    if (!labProgressEl) return;
+    labProgressEl.textContent = `${completedActivities.size} / ${totalActivities} labs`;
+    labProgressEl.classList.toggle("all-done", totalActivities > 0 && completedActivities.size >= totalActivities);
+  };
+
+  const markActivityDone = (actKey, persist = true) => {
+    if (!actKey || !validActivityIds.has(actKey)) return;
+    const [kind, id] = actKey.split(":");
+    const card =
+      kind === "toy"
+        ? document.querySelector(`[data-etoy="${id}"]`)
+        : document.querySelector(`[data-ewb="${id}"]`);
+    if (card) {
+      card.classList.add("explored");
+      const floor = card.closest(".el-floor[id]");
+      if (floor) {
+        const tocLink = document.querySelector(`nav.toc a[href="#${floor.id}"]`);
+        if (tocLink) tocLink.classList.add("lab-done");
+      }
+    }
+    if (!completedActivities.has(actKey)) {
+      completedActivities.add(actKey);
+      renderActivityProgress();
+    }
+    if (persist && progress && guideSlug) {
+      progress.markLab(guideSlug, actKey);
+    }
+  };
+
   for (const card of document.querySelectorAll("[data-etoy]")) {
     const id = card.dataset.etoy;
     const body = card.querySelector(".toy-body");
     if (id && body && typeof TOYS[id] === "function") {
       TOYS[id](body);
+      const actKey = `toy:${id}`;
+      card.addEventListener("click", (ev) => {
+        if (ev.target.closest("button")) markActivityDone(actKey, true);
+      });
+      card.addEventListener("input", () => markActivityDone(actKey, true));
     }
   }
   for (const card of document.querySelectorAll("[data-ewb]")) {
@@ -2502,35 +2562,139 @@
     const body = card.querySelector(".toy-body");
     if (id && body && typeof WORKBENCHES[id] === "function") {
       WORKBENCHES[id](body);
+      const actKey = `wb:${id}`;
+      card.addEventListener("click", (ev) => {
+        if (ev.target.closest("button")) markActivityDone(actKey, true);
+      });
+      card.addEventListener("input", () => markActivityDone(actKey, true));
+    }
+  }
+
+  if (progress && guideSlug) {
+    for (const savedKey of progress.getLabs(guideSlug)) {
+      markActivityDone(savedKey, false);
     }
   }
 
   /* =====================================================================
-     2. INTUITION CHECK QUIZZES (Exact lab.js contract for check_series.py)
+     1B. SKIM MODE TOGGLE & PER-SECTION EXPAND (One idea, one interaction,
+         one check, then optional depth)
      ===================================================================== */
-  for (const quiz of document.querySelectorAll(".question")) {
-    const choices = [...quiz.querySelectorAll("button")];
-    choices.forEach((choice, i) => {
-      choice.onclick = () => {
-        const correct = Number(quiz.dataset.answer);
-        choices.forEach((c, k) => {
-          c.setAttribute("aria-pressed", i === k ? "true" : "false");
-          c.classList.toggle("correct", k === correct);
-        });
-        const ansEl = quiz.querySelector(".answer");
-        if (ansEl) {
-          ansEl.textContent =
-            (correct === i ? "Correct. " : "The answer is " + choices[correct].textContent + ". ") +
-            (quiz.dataset.why || "");
-        }
-      };
+  const skimToggles = [...document.querySelectorAll("[data-skim-toggle]")];
+  const applySkimMode = (enabled, persist = true) => {
+    document.body.classList.toggle("skim-mode", enabled);
+    skimToggles.forEach((btn) => {
+      if (!btn.dataset.labelOff) {
+        btn.dataset.labelOff = btn.textContent.trim() || "⚡ Skim mode";
+      }
+      btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      btn.textContent = enabled ? "⚡ Skim: ON" : btn.dataset.labelOff;
+    });
+    if (persist) {
+      if (progress) progress.setSkim(enabled);
+      try {
+        sessionStorage.setItem("op_skim", enabled ? "1" : "0");
+      } catch {
+        // ignore storage errors in restricted contexts
+      }
+    }
+  };
+  if (skimToggles.length) {
+    let initialSkim = false;
+    if (progress) {
+      initialSkim = progress.getSkim();
+    } else {
+      try {
+        initialSkim = sessionStorage.getItem("op_skim") === "1";
+      } catch {
+        initialSkim = false;
+      }
+    }
+    applySkimMode(initialSkim, false);
+    skimToggles.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applySkimMode(!document.body.classList.contains("skim-mode"), true);
+      });
     });
   }
+
+  const expandSection = (sec) => {
+    if (!sec) return;
+    sec.classList.add("expanded");
+    const btn = sec.querySelector("[data-skim-expand]");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "true");
+      if (btn.dataset.labelOpen) btn.textContent = btn.dataset.labelOpen;
+    }
+  };
+
+  for (const btn of document.querySelectorAll("[data-skim-expand]")) {
+    btn.addEventListener("click", () => {
+      const sec = btn.closest(".el-floor, #estimates");
+      if (!sec) return;
+      const expanded = sec.classList.toggle("expanded");
+      btn.setAttribute("aria-expanded", String(expanded));
+      btn.textContent = expanded
+        ? btn.dataset.labelOpen || "Collapse ↑"
+        : btn.dataset.labelClosed || "Expand depth ↓";
+    });
+  }
+
+  if (location.hash) {
+    const hashTarget = document.getElementById(location.hash.slice(1));
+    if (hashTarget) expandSection(hashTarget.closest(".el-floor, #estimates"));
+  }
+
+  /* =====================================================================
+     2. INTUITION CHECK QUIZZES (Persisted locally via OPProgress)
+     ===================================================================== */
+  const savedQuizzes = progress && guideSlug ? progress.getQuizzes(guideSlug) : {};
+  const allQuizzes = [...document.querySelectorAll(".question")];
+  allQuizzes.forEach((quiz, qIdx) => {
+    const choices = [...quiz.querySelectorAll("button")];
+    const applyChoice = (i, persist = true) => {
+      const correct = Number(quiz.dataset.answer);
+      if (i < 0 || i >= choices.length) return;
+      choices.forEach((c, k) => {
+        c.setAttribute("aria-pressed", i === k ? "true" : "false");
+        c.classList.toggle("correct", k === correct);
+      });
+      const ansEl = quiz.querySelector(".answer");
+      if (ansEl) {
+        ansEl.textContent =
+          (correct === i ? "Correct. " : "The answer is " + choices[correct].textContent + ". ") +
+          (quiz.dataset.why || "");
+      }
+      if (persist && progress && guideSlug) {
+        progress.setQuiz(guideSlug, qIdx, i, correct === i);
+      }
+    };
+    choices.forEach((choice, i) => {
+      choice.onclick = () => applyChoice(i, true);
+    });
+    const prev = savedQuizzes[String(qIdx)];
+    if (prev && Number.isInteger(prev.choice)) {
+      applyChoice(prev.choice, false);
+    }
+  });
 
   /* =====================================================================
      3. STICKY FLOOR TOC SCROLL SPY & 2px READING PROGRESS BAR
      ===================================================================== */
   const tocLinks = [...document.querySelectorAll("nav.toc a")];
+  const jumpLinks = [...tocLinks, ...document.querySelectorAll(".elevator-map a")];
+  jumpLinks.forEach((a) => {
+    a.addEventListener("click", () => {
+      const href = a.getAttribute("href") || "";
+      if (href.startsWith("#")) {
+        const target = document.getElementById(href.slice(1));
+        if (target) expandSection(target.closest(".el-floor, #estimates"));
+        if (progress && guideSlug) {
+          progress.setLastGuide({ slug: guideSlug, title: guideTitle, section: href });
+        }
+      }
+    });
+  });
   if (tocLinks.length && "IntersectionObserver" in window) {
     const map = new Map(
       tocLinks
@@ -2543,7 +2707,12 @@
           if (entry.isIntersecting) {
             tocLinks.forEach((a) => a.classList.remove("on"));
             const link = map.get(entry.target);
-            if (link) link.classList.add("on");
+            if (link) {
+              link.classList.add("on");
+              if (progress && guideSlug && entry.target.id) {
+                progress.setLastGuide({ slug: guideSlug, title: guideTitle, section: "#" + entry.target.id });
+              }
+            }
           }
         }
       },

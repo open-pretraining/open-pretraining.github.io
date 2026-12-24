@@ -5784,6 +5784,178 @@ nav.toc.el-toc .toc-links {
 }
 
 /* =========================================================================
+   9B. GUIDES START BAR, LOCAL PROGRESS BADGES, ELEVATOR SKIM MODE & MOBILE
+   ========================================================================= */
+
+.guide-start-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 16px 0 12px;
+}
+
+.guide-start-bar .btn {
+  padding: 10px 16px;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+
+.guide-start-bar .resume-cta.has-progress {
+  border-color: #B7DEC9;
+  background: #F1F9F5;
+  color: var(--emerald-t);
+}
+
+.guide-start-bar .resume-cta.has-progress:hover {
+  border-color: var(--c3);
+  background: #E4F4EC;
+}
+
+.guide-start-meta {
+  font: 600 12.5px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+
+.chapter-progress {
+  display: inline-flex;
+  align-items: center;
+  font: 600 11px/1.2 var(--font-mono);
+  color: var(--emerald-t);
+  background: var(--soft-mint);
+  border: 1px solid rgba(27, 122, 84, 0.32);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.el-skim-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.el-skim-hint {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+nav.toc.el-toc .el-wrap.toc-bar {
+  justify-content: space-between;
+}
+
+.el-floor .skim-expand,
+#estimates .skim-expand {
+  margin: 12px 0 0;
+}
+
+/* Elevator Skim Mode: one idea, one interaction, one check, then optional depth */
+body.skim-mode .el-anchors,
+body.skim-mode .elevator-map {
+  display: none;
+}
+
+body.skim-mode .el-floor-core:not(.expanded) > .el-wrap > p:nth-of-type(n+2),
+body.skim-mode .el-floor-core:not(.expanded) .notes-grid,
+body.skim-mode .el-floor-core:not(.expanded) .el-callout {
+  display: none;
+}
+
+body.skim-mode .el-floor:not(.el-floor-core):not(.expanded) {
+  padding-block: 14px;
+}
+
+body.skim-mode .el-floor:not(.el-floor-core):not(.expanded) h2 {
+  font-size: clamp(17px, 2.3vw, 20px);
+  margin: 2px 0 8px;
+}
+
+body.skim-mode .el-floor:not(.el-floor-core):not(.expanded) .el-floor-depth {
+  display: none;
+}
+
+body.skim-mode #estimates:not(.expanded) .el-quiz-grid .question:nth-child(n+2) {
+  display: none;
+}
+
+/* Persistent underlines on inline prose links across guides */
+.el-floor p a:not(.btn),
+.el-callout a:not(.btn),
+.pb-row a:not(.btn),
+.prose-body p a:not(.btn),
+.deck a:not(.btn),
+.deck-sub a:not(.btn),
+.signature a:not(.btn),
+.margin-note a:not(.btn),
+.meta-box p a:not(.btn),
+#verification p a:not(.btn),
+#corrections p a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+@media (max-width: 640px) {
+  .index-lead {
+    padding-block: 20px 18px;
+  }
+  .index-lead h1 {
+    font-size: clamp(32px, 9.5vw, 44px);
+    margin: 4px 0 8px;
+  }
+  .index-lead .deck {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .guide-start-bar {
+    margin: 12px 0 10px;
+    gap: 8px;
+  }
+  .index-roadmap-band {
+    padding-top: 18px;
+  }
+  .el-lead-band {
+    padding-block: 18px 16px;
+  }
+  .el-lead {
+    font-size: 15.5px;
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .el-anchors {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .el-anchors div {
+    padding-top: 6px;
+  }
+  .elevator-map {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .el-stop {
+    flex: 0 0 auto;
+    min-width: 144px;
+    padding: 7px 10px;
+  }
+  .el-floor {
+    padding-block: 22px;
+  }
+  nav.toc.el-toc .el-wrap.toc-bar {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 0 8px;
+  }
+}
+
+/* =========================================================================
    10. PRINT STYLESHEET
    ========================================================================= */
 
@@ -5792,6 +5964,7 @@ nav.toc.el-toc .toc-links {
   .experiment-links,
   .experiment-back,
   .starter-row,
+  .guide-start-bar,
   .hw-play,
   .ref-popover,
   .inline-skim-btn,
@@ -5802,6 +5975,12 @@ nav.toc.el-toc .toc-links {
   body.skim-mode #timeline,
   body.skim-mode #open,
   body.skim-mode #sources,
+  body.skim-mode .el-anchors,
+  body.skim-mode .el-floor-core:not(.expanded) > .el-wrap > p:nth-of-type(n+2),
+  body.skim-mode .el-floor-core:not(.expanded) .notes-grid,
+  body.skim-mode .el-floor-core:not(.expanded) .el-callout,
+  body.skim-mode .el-floor:not(.el-floor-core):not(.expanded) .el-floor-depth,
+  body.skim-mode #estimates:not(.expanded) .el-quiz-grid .question:nth-child(n+2),
   body.skim-mode .prose-col:not(.expanded) .prose-body,
   body.skim-mode .prose-col:not(.expanded) .aside,
   body.skim-mode .prose-col:not(.expanded) .evidence-drawer,

@@ -19,6 +19,7 @@ text = (root / "abstracts.txt").read_text()
 for record, item in zip(records, corpus):
     assert record["arxiv_id"] == item["arxiv_id"]
     assert record["abstract"] == item["abstract"] and item["abstract"] in text
+    assert record.get("why_it_matters", "").strip(), record["arxiv_id"]
     assert item["abs_url"] == "https://arxiv.org/abs/" + item["arxiv_id"]
     assert item["abs_url"] in text
 with sync_playwright() as pw:
@@ -35,15 +36,69 @@ with sync_playwright() as pw:
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector(".paper-row")
     assert int(page.inner_text("#count")) == len(records)
+
+    # Homepage primary journey: 3 hero actions, dragon artwork, concrete subtitle, no competing strips
+    assert page.locator("#dragon-stage .dragon-hero-img").count() == 1
+    hero_copy = page.inner_text("#hero p")
+    assert "Learn how language models are trained" in hero_copy
+    assert "contraband" not in hero_copy.lower()
+    assert page.locator("#start-strip").count() == 0
+    assert page.locator("#new-strip").count() == 0
+    hero_hrefs = page.locator("#hero .actions a").evaluate_all(
+        "els => els.map(a => a.getAttribute('href'))"
+    )
+    assert hero_hrefs == [
+        "guides/pretraining/",
+        "guides/how-to-pretrain-your-dragon/",
+        "#papers",
+    ], hero_hrefs
+
+    # Persistent underlines on inline links (Lighthouse link-in-text-block)
+    underline = page.evaluate(
+        """() => {
+            const links = [...document.querySelectorAll('main p a:not(.btn)')];
+            return links.length > 0 && links.every(a => getComputedStyle(a).textDecorationLine.includes('underline'));
+        }"""
+    )
+    assert underline, "Inline prose links must have persistent underlines"
+
+    # Mobile first interaction at 390px: hero fits cleanly within the first screen
+    page.set_viewport_size({"width": 390, "height": 844})
+    hero_bottom = page.locator("#hero").evaluate("el => el.getBoundingClientRect().bottom")
+    assert hero_bottom < 640, f"Mobile hero too tall at 390px: {hero_bottom}px"
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+    # Bookmarking & local reading list persistence across reload
+    page.locator(".save-btn").first.click()
+    assert page.inner_text("#saved-pl-btn") == "Saved (1)"
+    assert not page.locator("#resume-bar").is_hidden()
+    page.reload(wait_until="networkidle")
+    page.wait_for_selector(".paper-row")
+    assert page.inner_text("#saved-pl-btn") == "Saved (1)"
+    page.click("#saved-pl-btn")
+    assert page.inner_text("#count") == "1"
+    page.click('[data-playlist="all"]')
+    page.locator(".save-btn.saved").first.click()
+    assert page.inner_text("#saved-pl-btn") == "Saved (0)"
+
     page.keyboard.press("/")
     assert page.evaluate("document.activeElement.id") == "query"
     page.fill("#query", "2203.15556")
     assert page.inner_text("#count") == "1"
+    assert "Why it matters:" in page.locator(".paper-row").first.inner_text()
     page.click(".paper-row")
+    assert "here is why it matters" in page.inner_text("#paper .why-box").lower()
+    assert page.inner_text("#paper .abs-text").strip()
     assert page.get_attribute("#paper a", "href") == "https://arxiv.org/abs/2203.15556"
     page.click("#cite")
     page.wait_for_function("document.querySelector('#cite').textContent==='Copied'")
     page.keyboard.press("Escape")
+
+    # Plain-English family tree interactive explainer
+    page.click("#lineage-box summary")
+    page.locator('#lineage-box [data-paper-id="2205.14135"]').focus()
+    assert "SRAM" in page.inner_text("#lineage-explain")
+    page.click("#lineage-box summary")
     page.fill("#query", "no_such_article_12345")
     page.click("#reset")
     page.select_option("#sort", "new")
@@ -109,5 +164,25 @@ with sync_playwright() as pw:
     page.click('nav a[href="#contribute"]')
     page.wait_for_selector("#page h1:text('Contribute')")
     assert not errors, errors
+
+    # Blocked localStorage / sessionStorage resilience on homepage
+    blocked_ctx = browser.new_context()
+    blocked_ctx.add_init_script(
+        """
+        const deny = () => { throw new DOMException('Blocked', 'SecurityError'); };
+        Object.defineProperty(window, 'localStorage', { get: deny, configurable: true });
+        Object.defineProperty(window, 'sessionStorage', { get: deny, configurable: true });
+        """
+    )
+    bpage = blocked_ctx.new_page()
+    berrors = []
+    bpage.on("pageerror", lambda err: berrors.append(str(err)))
+    bpage.goto(url, wait_until="networkidle")
+    bpage.wait_for_selector(".paper-row")
+    bpage.locator(".save-btn").first.click()
+    assert bpage.inner_text("#saved-pl-btn") == "Saved (1)"
+    assert not berrors, berrors
+    blocked_ctx.close()
+
     browser.close()
 print("Catalog, sources, downloads, dialogs and navigation passed")

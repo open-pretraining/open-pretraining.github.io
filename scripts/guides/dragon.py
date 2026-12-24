@@ -20,15 +20,15 @@ guide = dict(
     h1_html="How to Pretrain Your <span>Dragon (an LLM)</span>",
     quick="compute",
     topic="Hands-on 8 GB build",
-    hook="You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon, an LLM, from random weights. Where does the first run crash, and how do you make the memory and data math fit?",
-    summary="Build and pretrain Dragon (85.71M) inside an 8.0 GB VRAM budget using one canonical trainer (scripts/dragon_train.py). Weigh the 214-paper corpus, train a leak-free uint16 BPE tokenizer, account for every megabyte with Hybrid Muon + checkpointing + 256-token chunked CE, run WSD accumulation, and audit real held-out BPB manifests.",
-    lead="Pretraining from scratch looks forgiving on a cluster because spare HBM hides sloppy defaults; shrink the target to one 8.0 GB GPU and every oversized vocabulary table, full logit tensor, and uncheckpointed block crashes on step 1. Every number below comes from one canonical trainer (<code>scripts/dragon_train.py</code>)—from the 24-second <b>4.76M Hatchling</b> smoke test up to the <b>85.71M Dragon-8GB</b> build and <b>254M OOM Trap</b>.",
+    hook="Naive 124M defaults crash an 8 GB consumer GPU on step 1—yet the optimized 85.7M Dragon recipe peaks at just 2.09 GB BF16 (2.27 GB FP32), leaving headroom for 4–8 GB GPUs, Apple Silicon Macs, or free Colab.",
+    summary="Build and pretrain Dragon (85.71M) with ~2.09 GB BF16 peak VRAM under an 8.0 GB consumer GPU ceiling using one canonical trainer (scripts/dragon_train.py). Weigh the paper corpus, train a leak-free uint16 BPE tokenizer, account for every megabyte with Hybrid Muon + checkpointing + 256-token chunked CE, run WSD accumulation, and audit real held-out BPB manifests.",
+    lead="Pretraining from scratch looks forgiving on a cluster because spare HBM hides sloppy defaults; shrink the ceiling to a single consumer GPU and every oversized vocabulary table, full logit tensor, and uncheckpointed block crashes on step 1. Every number below comes from one canonical trainer (<code>scripts/dragon_train.py</code>)—from the 24-second <b>4.76M Hatchling</b> smoke test (~1.0 GB, runs on any laptop or CPU) up to the <b>85.71M Dragon-8GB</b> build (<b>2.09 GB BF16</b> peak, fits 4–8 GB GPUs, Apple Silicon, or free Colab) and the <b>254M OOM Trap</b>.",
     index_facts=[
-        ("2.09 GB", "dragon-8gb BF16 peak (B=4, S=1024, Muon, ckpt, chunkCE=256)", "modeled"),
-        ("5.73M tok", "full text across 214 local papers (370 KB CC0 abstracts)", "measured"),
+        ("2.09 GB", "dragon-8gb BF16 peak (fits 4–8 GB GPUs, Macs, or Colab)", "modeled"),
+        ("5.73M tok", "full text measured across 214 local PDFs (240-paper catalog: 442 KB CC0 abstracts)", "measured"),
         ("16.3 h proj.", "projected 1.71B Chinchilla run @ 15 TF/s (not executed)", "modeled"),
     ],
-    index_cta="Fit Dragon inside 8.0 GB VRAM",
+    index_cta="Build Dragon locally (~2.1 GB peak VRAM)",
     starter_anchor="dragon_vram",
     starter_label="Dragon: 8.0 GB VRAM ledger",
     opening=dict(
@@ -174,13 +174,13 @@ guide = dict(
             fig_size="t",
             primary_aid="2305.16264",
             prose=[
-                "<p>Weigh the corpus before tuning a single hyperparameter. Our catalog holds <b>214 open pretraining papers</b>, and the public CC0 bundle (<code>corpus/abstracts.txt</code>) totals <b>370,390 bytes</b> (~370 KB) and <b>51,570 words</b>—<b>117,314</b> 2K-BPE tokens in <code>scripts/dragon_train.py</code> (~92.6K tokens at 4 bytes/token). Extracting full plain text from all 214 arXiv PDFs locally expands the pool to <b>~19.9 MB</b> and <b>~5.73M tokens</b> (mean 92.9 KB / 26.8K tokens per paper). Quarantining 10% of full papers by ID leaves <b>193 train papers</b> (<b>~5.17M unique train tokens</b>) and <b>21 held-out validation papers</b> (<b>~560K untouched tokens</b>).</p>",
+                "<p>Weigh the corpus before tuning a single hyperparameter. Our catalog now holds <b>240 open pretraining papers</b> (public CC0 bundle <code>corpus/abstracts.txt</code>: <b>441,854 bytes</b> / ~442 KB, <b>61,918 words</b>; the 214-paper baseline snapshot measured 370,390 bytes and <b>117,314</b> 2K-BPE tokens in <code>scripts/dragon_train.py</code>). Extracting full plain text from the 214 local arXiv PDFs expands that snapshot to <b>~19.9 MB</b> and <b>~5.73M tokens</b> (mean 92.9 KB / 26.8K tokens per paper). Quarantining 10% of full papers by ID leaves <b>193 train papers</b> (<b>~5.17M unique train tokens</b>) and <b>21 held-out validation papers</b> (<b>~560K untouched tokens</b>).</p>",
                 "<p>Compare those 5.73M tokens against Chinchilla's compute-optimal rule from <a href=\"#ref-2203.15556\">Hoffmann et al.</a> (<code>D ≈ 20 · N</code>). Compact <b><code>hatchling-42m</code> (42.48M)</b> wants <b>850M tokens</b> (<b>~148×</b> the full 214-paper corpus), and canonical <b><code>dragon-8gb</code> (85.71M)</b> wants <b>1.71B tokens</b>—<b>~299×</b> the full papers and <b>~18,500×</b> the CC0 abstracts. Training an 85.7M model from scratch on 5.73M paper tokens is like learning English by rereading one shelf of engineering manuals 300 times: the weights memorize verbatim bibliographies instead of fluent language.</p>",
                 "<p>A practical 8 GB workflow pairs a <b>24-second <code>hatchling</code> (4.76M) smoke run</b> on <code>corpus/abstracts.txt</code> with a <b>two-stage WSD curriculum</b> (<a href=\"#ref-2404.06395\">MiniCPM</a>, <a href=\"#ref-2502.02737\">SmolLM2</a>, <a href=\"#ref-2403.08763\">Ibrahim et al.</a>) for full pretraining. Spend Stage 1 (the constant-LR plateau) on filtered open text like <a href=\"#ref-2406.17557\">FineWeb-Edu</a> or <a href=\"#ref-2402.00159\">Dolma</a> to build broad STEM fluency, then swap via <code>--resume --allow-corpus-change</code> for Stage-2 cooldown on a <b>local papers + open replay</b> mix that lands inside <b>~3.3 clean epochs</b> over the 193 train papers.</p>",
             ],
             context=[
                 "<p><a href=\"#ref-2305.16264\">Muennighoff et al.</a> (<i>Scaling Data-Constrained Language Models</i>) measured where repetition stops paying off. Up to about <b>4 epochs</b>, repeated clean text behaves nearly like fresh data; beyond that knee, marginal gains decay exponentially with saturation constant <code>R<sub>D</sub>* ≈ 15</code>. Even infinite passes over 5.73M unique tokens stall below <code>5.73M × 16 ≈ 91.7M</code> effective tokens—covering just <b>5.3%</b> of the 1.71B-token Chinchilla budget for <code>dragon-8gb</code>.</p>",
-                "<p>Why keep <code>corpus/abstracts.txt</code> in the repo if 370 KB cannot feed an 85.7M model? Because it is 100% CC0-clean, fits in Git, and lets <code>scripts/dragon_train.py --preset hatchling</code> exercise the exact same byte-level BPE builder, 90/10 doc split, GQA+SwiGLU forward pass, Hybrid Muon step, and held-out BPB evaluator in 24 seconds on any laptop before you download gigabytes of Stage-1 shards.</p>",
+                "<p>Why keep <code>corpus/abstracts.txt</code> in the repo if ~442 KB cannot feed an 85.7M model? Because it is 100% CC0-clean, fits in Git, and lets <code>scripts/dragon_train.py --preset hatchling</code> exercise the exact same byte-level BPE builder, 90/10 doc split, GQA+SwiGLU forward pass, Hybrid Muon step, and held-out BPB evaluator in 24 seconds on any laptop before you download gigabytes of Stage-1 shards.</p>",
             ],
             formula="Passes = (20 · N) ÷ (U<sub>papers</sub> + U<sub>base</sub>)   &nbsp;·&nbsp;   D<sub>eff</sub> = U + U · R<sub>D</sub>* · (1 − e<sup>−(Passes − 1) / R<sub>D</sub>*</sup>)",
             formula_tex=r"\begin{gathered}\mathrm{Passes} = \frac{20 N}{U_{\mathrm{papers}} + U_{\mathrm{base}}} \\[6pt] D_{\mathrm{eff}} = U + U \cdot R_D^{*}\!\left(1 - e^{-(\mathrm{Passes}-1)/R_D^{*}}\right)\end{gathered}",
@@ -195,7 +195,7 @@ guide = dict(
             sidebar=(
                 "214-paper corpus weights vs. dragon-8gb Chinchilla demand",
                 [
-                    ("214 CC0 abstracts (measured)", "<b>370 KB</b> · 51,570 words · <b>117,314</b> 2K-BPE tok (~92.6K at 4 B/tok; 18,500× short of 1.71B)."),
+                    ("240 CC0 abstracts (measured)", "<b>442 KB</b> · 61,918 words (214-paper baseline: 370 KB / <b>117,314</b> 2K-BPE tok; still >14,000× short of 1.71B)."),
                     ("214 full papers (local)", "<b>~19.9 MB</b> · ~3.10M words · <b>~5.73M</b> tok (mean 92.9 KB / 26.8K tok per paper)."),
                     ("193 train / 21 val split", "<b>~5.17M</b> train tok / <b>~560K</b> untouched val tok (split by doc ID before BPE)."),
                     ("Stage-1 FineWeb-Edu slice", "<b>1.54B</b> tokens (90% plateau) → ~3.09 GB on disk as a <code>uint16</code> shard."),

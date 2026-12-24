@@ -19,77 +19,84 @@
 <meta name="twitter:description" content="Seven interactive guides to pretraining, optimizers, tokenizers, attention kernels, post-training, personalization, and pretraining Dragon in 8 GB VRAM.">
 <meta name="twitter:image" content="https://openpretrain.ai/assets/og-series.png">
 <meta name="twitter:image:alt" content="Guides — Open Pretraining interactive field guides.">
-<link rel="icon" href="../assets/mark.svg?v=20261223d">
-<link rel="stylesheet" href="../style.css?v=20261223d"><link rel="stylesheet" href="./guide.css?v=20261223d">
-<script defer src="./lab.js?v=20261223d"></script></head>
+<link rel="icon" href="../assets/mark.svg?v=20261223e">
+<link rel="stylesheet" href="../style.css?v=20261223e"><link rel="stylesheet" href="./guide.css?v=20261223e">
+<script defer src="../progress.js?v=20261223e"></script>
+<script defer src="./lab.js?v=20261223e"></script></head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg?v=20261223d" alt="" width="36" height="36">Open Pretraining</a>
+<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg?v=20261223e" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="../#papers">Papers</a><a href="./" aria-current="page">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main"><section class="band lead-band index-lead"><div class="guide-wrap">
   <span class="series-kicker">6 Floor-0 Elevator guides (12 toys + 6 By-the-Numbers workbenches) &middot; 1 Hands-On 8 GB Dragon Capstone (5 deep SVG labs)</span>
   <h1>Interactive <span>Guides</span></h1>
-  <p class="deck">Six ~5-minute Floor-0 guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon on one 8.0 GB GPU.</p>
+  <p class="deck">Six ~5-minute Floor-0 guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon locally (~2.1 GB peak VRAM; runs on 4–8 GB GPUs, Apple Silicon, or free Colab).</p>
+  <div class="guide-start-bar" id="guide-start-bar">
+    <a class="btn primary" href="pretraining/">Start guide 01 →</a>
+    <a class="btn resume-cta" id="guides-resume-btn" href="pretraining/" data-resume-guide>Resume learning →</a>
+    <span class="guide-start-meta" id="guides-progress-meta" hidden></span>
+  </div>
   <p class="signature">Read in order (01 → 07) or jump anywhere &middot; <a href="#verification">Methods &amp; labels</a> &middot; <a href="#corrections">Status</a> &middot; <a href="../about/">About</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
-  <div class="starter-row"><span class="starter-lbl">Jump straight in:</span> <a href="../playground/">Live Browser Transformer Playground →</a><a href="read-chinchilla/">Annotated Paper: Chinchilla →</a><a href="pretraining/#toy-pretrain_next">Pretraining: predict the next word</a><a href="optimizers/#toy-opt_valley">Optimizers: foggy canyon race</a><a href="tokenizers/#toy-tok_sandbox">Tokenizers: type text &amp; watch it split</a><a href="attention-and-kernels/#toy-attn_arcs">Attention: watch words look back</a><a href="post-training-and-personal-llms/#toy-post_stages">Post-training: Base vs. SFT vs. RL</a><a href="personalization/#toy-pers_taste">Personalization: live Taste Studio</a><a href="how-to-pretrain-your-dragon/#dragon_vram">Dragon: 8.0 GB VRAM ledger</a></div>
-  <div class="chapters-grid"><a class="chapter chapter-elevator" style="--k:var(--c1)" href="pretraining/">
-  <div class="chapter-head-row"><span class="kicker">01 / Scaling laws · ~5 min · Floor 0 → Papers</span></div>
+  <div class="chapters-grid"><a class="chapter chapter-elevator" style="--k:var(--c1)" href="pretraining/" data-guide-card="pretraining" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">01 / Scaling laws · ~5 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How Pretraining Actually Works</h2>
   <p>Play fill-in-the-blank trillions of times, and a model quietly learns grammar, logic, and world facts. Then one simple seesaw decides whether to grow the model&#x27;s brain or hand it more books.</p>
   <dl class="facts"><div><dd>C ≈ 6ND</dd><dt>multiply-adds per dense training run</dt></div><div><dd>~20 : 1</dd><dt>Chinchilla tokens-per-weight balance</dt></div><div><dd>~4 passes</dd><dt>before rereading text loses steam</dt></div></dl>
   <span class="go">Ride from autocomplete to Chinchilla →</span>
-</a><a class="chapter chapter-elevator" style="--k:var(--c3)" href="optimizers/">
-  <div class="chapter-head-row"><span class="kicker">02 / How models learn · ~5 min · Floor 0 → Papers</span></div>
+</a><a class="chapter chapter-elevator" style="--k:var(--c3)" href="optimizers/" data-guide-card="optimizers" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">02 / How models learn · ~5 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How Optimizers Actually Work</h2>
   <p>Imagine standing on the steep wall of a narrow canyon in thick fog. Why does walking straight downhill bounce you from wall to wall instead of carrying you along the valley floor?</p>
   <dl class="facts"><div><dd>20:1 → 1.09:1</dd><dt>5-step Newton-Schulz squeeze</dt></div><div><dd>16 → ~12.4 B</dd><dt>static bytes/weight with Muon</dt></div><div><dd>√(τ / S_max)</dd><dt>QK-Clip attention guardrail</dt></div></dl>
   <span class="go">Ride the elevator from the foggy canyon to Muon →</span>
-</a><a class="chapter chapter-elevator" style="--k:var(--c2)" href="tokenizers/">
-  <div class="chapter-head-row"><span class="kicker">03 / Text representation · ~4 min · Floor 0 → Papers</span></div>
+</a><a class="chapter chapter-elevator" style="--k:var(--c2)" href="tokenizers/" data-guide-card="tokenizers" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">03 / Text representation · ~4 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How Tokenizers Actually Work</h2>
   <p>A language model never sees a single letter—only a stream of integer IDs. Add one extra entry to a 65,536-word dictionary and your dataset doubles on disk overnight.</p>
   <dl class="facts"><div><dd>65,536</dd><dt>max IDs in 2-byte uint16</dt></div><div><dd>BPB</dd><dt>fair yardstick across tokenizers</dt></div><div><dd>k²</dd><dt>attention tax from poor script packing</dt></div></dl>
   <span class="go">Type text &amp; cross the 65,537 cliff →</span>
-</a><a class="chapter chapter-elevator" style="--k:var(--c4)" href="attention-and-kernels/">
-  <div class="chapter-head-row"><span class="kicker">04 / Memory &amp; context · ~5 min · Floor 0 → Papers</span></div>
+</a><a class="chapter chapter-elevator" style="--k:var(--c4)" href="attention-and-kernels/" data-guide-card="attention-and-kernels" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">04 / Memory &amp; context · ~5 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How Attention Actually Works</h2>
   <p>A word like &quot;it&quot; or &quot;bank&quot; means nothing in isolation—its meaning snaps into focus only by glancing at its neighbors. That glance is just three sticky notes, one famous equation, and a clever desk-versus-warehouse memory trick.</p>
   <dl class="facts"><div><dd>Q · Kᵀ / √dₖ</dd><dt>how words score relevance</dt></div><div><dd>O(S²) → O(S)</dd><dt>FlashAttention memory leap</dt></div><div><dd>GQA &amp; MLA</dd><dt>sharing &amp; compressing KV notes</dt></div></dl>
   <span class="go">Watch words look back &amp; decode QKV →</span>
-</a><a class="chapter chapter-elevator" style="--k:var(--c5)" href="post-training-and-personal-llms/">
-  <div class="chapter-head-row"><span class="kicker">05 / Reasoning &amp; alignment · ~5 min · Floor 0 → Papers</span></div>
+</a><a class="chapter chapter-elevator" style="--k:var(--c5)" href="post-training-and-personal-llms/" data-guide-card="post-training-and-personal-llms" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">05 / Reasoning &amp; alignment · ~5 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How Post-Training &amp; Reasoning Work</h2>
   <p>Ask a raw pretrained model “Is 97 prime?” and it might simply continue “Is 98 prime? Is 99 prime?” How do we turn an autocomplete mirror into a careful assistant that checks its own work?</p>
   <dl class="facts"><div><dd>Base → SFT → RL</dd><dt>three acts from mirror to reasoner</dt></div><div><dd>25% → 90%</dd><dt>oracle pass@8 lift with a verifier</dt></div><div><dd>W₀ + B A</dd><dt>LoRA’s low-rank adapter strips</dt></div></dl>
   <span class="go">Ride the elevator from autocomplete to GRPO &amp; LoRA →</span>
-</a><a class="chapter chapter-elevator" style="--k:var(--c7)" href="personalization/">
-  <div class="chapter-head-row"><span class="kicker">06 / Individual taste · ~4 min · Floor 0 → Papers</span></div>
+</a><a class="chapter chapter-elevator" style="--k:var(--c7)" href="personalization/" data-guide-card="personalization" data-guide-total="3">
+  <div class="chapter-head-row"><span class="kicker">06 / Individual taste · ~4 min · Floor 0 → Papers</span><span class="chapter-progress" data-chapter-progress hidden></span></div>
   <h2>How to Teach a Model Your Taste</h2>
   <p>Standard alignment averages thousands of human raters into one polite middle-of-the-road voice. How do you teach a model your taste when two answers are equally smart and reasonable people disagree?</p>
   <dl class="facts"><div><dd>~90% vs. ~50%</dd><dt>persona prompt vs. mixture collapse</dt></div><div><dd>Winning-Only</dd><dt>beats Win+Lose in-context (Llama-3-8B)</dt></div><div><dd>n ≥ 50–100</dd><dt>blind A/B pairs to beat coin luck</dt></div></dl>
   <span class="go">Build your taste profile &amp; step into the papers →</span>
-</a><a class="chapter chapter-capstone" style="--k:var(--c6)" href="how-to-pretrain-your-dragon/">
-  <div class="chapter-head-row"><span class="kicker">07 / Hands-On 8 GB Capstone · 5 Deep SVG Labs</span><span class="capstone-pill">Hands-On 8 GB Capstone</span></div>
+</a><a class="chapter chapter-capstone" style="--k:var(--c6)" href="how-to-pretrain-your-dragon/" data-guide-card="how-to-pretrain-your-dragon" data-guide-total="5">
+  <div class="chapter-head-row"><span class="kicker">07 / Hands-On 8 GB Capstone · 5 Deep SVG Labs</span><span class="chapter-progress" data-chapter-progress hidden></span><span class="capstone-pill">Hands-On 8 GB Capstone</span></div>
   <h2>How to Pretrain Your Dragon (an LLM)</h2>
-  <p>You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon, an LLM, from random weights. Where does the first run crash, and how do you make the memory and data math fit?</p>
-  <dl class="facts"><div><dd>2.09 GB <span class="ev-badge ev-modeled">modeled</span></dd><dt>dragon-8gb BF16 peak (B=4, S=1024, Muon, ckpt, chunkCE=256)</dt></div><div><dd>5.73M tok <span class="ev-badge ev-measured">measured</span></dd><dt>full text across 214 local papers (370 KB CC0 abstracts)</dt></div><div><dd>16.3 h proj. <span class="ev-badge ev-modeled">modeled</span></dd><dt>projected 1.71B Chinchilla run @ 15 TF/s (not executed)</dt></div></dl>
-  <span class="go">Fit Dragon inside 8.0 GB VRAM →</span>
+  <p>Naive 124M defaults crash an 8 GB consumer GPU on step 1—yet the optimized 85.7M Dragon recipe peaks at just 2.09 GB BF16 (2.27 GB FP32), leaving headroom for 4–8 GB GPUs, Apple Silicon Macs, or free Colab.</p>
+  <dl class="facts"><div><dd>2.09 GB <span class="ev-badge ev-modeled">modeled</span></dd><dt>dragon-8gb BF16 peak (fits 4–8 GB GPUs, Macs, or Colab)</dt></div><div><dd>5.73M tok <span class="ev-badge ev-measured">measured</span></dd><dt>full text measured across 214 local PDFs (240-paper catalog: 442 KB CC0 abstracts)</dt></div><div><dd>16.3 h proj. <span class="ev-badge ev-modeled">modeled</span></dd><dt>projected 1.71B Chinchilla run @ 15 TF/s (not executed)</dt></div></dl>
+  <span class="go">Build Dragon locally (~2.1 GB peak VRAM) →</span>
 </a></div>
   <div class="chapter gratitude" style="margin-top:20px">
-    <span class="kicker">Open Research Commons · 214 metadata-checked papers</span>
+    <span class="kicker">Companion Tools &amp; Open Research Commons · 240 metadata-checked papers</span>
     <h2>Built on public science.</h2>
     <p>Every scaling law, kernel, optimizer, and 8 GB recipe here traces back to researchers who published enough detail for strangers to check and extend it.</p>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px">
-      <a class="go" href="../#papers">Browse all 214 papers →</a>
+      <a class="go" href="../playground/">Live Browser Transformer Playground →</a>
+      <a class="go" href="read-chinchilla/">Annotated Paper: Chinchilla →</a>
+      <a class="go" href="../#papers">Browse all 240 papers →</a>
       <a class="go" href="../about/">About &amp; open research →</a>
     </div>
   </div>
 </div></section>
 <section class="band" id="verification"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Methods &amp; Transparency</span><h2>Evidence labels &amp; verification</h2></div>
-  <p style="max-width:74ch">Maintained by <a href="https://tryardent.com">Ardent</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors. Our catalog holds <b>214 metadata-checked papers</b> (verified against arXiv records, not peer-reviewed endorsements). Quantitative claims carry four visible labels:</p>
+  <p style="max-width:74ch">Maintained by <a href="https://tryardent.com">Ardent</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors. Our catalog holds <b>240 metadata-checked papers</b> (verified against arXiv records, not peer-reviewed endorsements). Quantitative claims carry four visible labels:</p>
   <dl class="ev-legend">
     <div><dt><span class="ev-badge ev-reported">reported</span></dt><dd>Quoted directly from a cited primary paper or technical report.</dd></div>
     <div><dt><span class="ev-badge ev-derived">derived</span></dt><dd>Analytical formula checked independently by <code>scripts/check_series.py</code>.</dd></div>
@@ -112,6 +119,6 @@
   <p style="max-width:70ch"><b>December 2026 · Active launch edition.</b> We are finalizing the 6 Floor-0 Elevator guides, KaTeX equations, By-the-Numbers workbenches, and the canonical 8 GB Dragon capstone. Substantive post-launch factual corrections will be logged here.</p>
   <p style="margin-top:10px;font-size:14.5px"><a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/">Website commit history ↗</a> &middot; <a href="https://github.com/open-pretraining/open-pretrain/commits/main/">Research commit history ↗</a> &middot; <a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a></p>
 </div></section></main>
-<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223d" alt="" width="30" height="30">Open Pretraining</a>
-<a href="../#papers">Papers (214)</a><a href="./">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../sitemap/">Site map</a><a href="./#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223e" alt="" width="30" height="30">Open Pretraining</a>
+<a href="../#papers">Papers (240)</a><a href="./">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../sitemap/">Site map</a><a href="./#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 </body></html>

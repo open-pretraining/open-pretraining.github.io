@@ -20,6 +20,7 @@ for record in records:
             "abstract",
             "published",
             "short_label",
+            "why_it_matters",
         )
     }
     item["topic"] = int(record["category"][:2]) - 1

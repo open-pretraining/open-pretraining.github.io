@@ -74,6 +74,9 @@ with sync_playwright() as pw:
     page.click('nav a[href="guides/"]')
     urls = page.locator("a.chapter").evaluate_all("links=>links.map(a=>a.href)")
     assert len(urls) == 7, urls
+    assert page.locator(".starter-row").count() == 0, "Jump-link wall should be removed"
+    assert page.locator("#guide-start-bar a[href='pretraining/']").count() >= 1
+    assert page.locator("#guides-resume-btn").count() == 1
 
     # Verify legacy /by-the-numbers/ and /manifesto/ redirect cleanly
     page.goto(base + "by-the-numbers/optimizers/")
@@ -231,6 +234,23 @@ with sync_playwright() as pw:
                         assert "NaN" not in txt and "Infinity" not in txt, ("wb", url, bound)
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, url, "wb")
 
+                # Skim mode extended to every Elevator guide: one idea, one interaction, one check, then optional depth
+                full_h = page.evaluate("document.documentElement.scrollHeight")
+                skim_btn = page.locator("nav.toc [data-skim-toggle]")
+                assert skim_btn.count() == 1, url
+                skim_btn.click()
+                assert page.evaluate("document.body.classList.contains('skim-mode')"), url
+                skim_h = page.evaluate("document.documentElement.scrollHeight")
+                assert skim_h < full_h * 0.55, (width, url, skim_h, full_h)
+                assert page.locator("#f0 [data-etoy]").is_visible(), (width, url)
+                assert page.locator("#f1 .el-floor-depth").is_hidden(), (width, url)
+                assert page.locator("#estimates .question").nth(0).is_visible(), (width, url)
+                assert page.locator("#estimates .question").nth(1).is_hidden(), (width, url)
+                page.locator("#f1 [data-skim-expand]").click()
+                assert page.locator("#f1 .el-floor-depth").is_visible(), (width, url)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, url, "skim")
+                skim_btn.click()
+
             for q in page.locator(".question").all():
                 choices = q.locator("button")
                 answer = int(q.get_attribute("data-answer"))
@@ -251,4 +271,63 @@ with sync_playwright() as pw:
             width,
             flush=True,
         )
+
+    # Verify local progress persistence across reloads (labs, quizzes, last-read guide, Resume learning)
+    persist_ctx = browser.new_context(viewport={"width": 1280, "height": 850})
+    pp = persist_ctx.new_page()
+    perrors = []
+    pp.on("pageerror", lambda exc: perrors.append(str(exc)))
+    pp.goto(base + "guides/how-to-pretrain-your-dragon/", wait_until="networkidle")
+    pp.locator("#dragon_corpus .try").click()
+    assert pp.inner_text("[data-lab-progress]") == "1 / 5 labs"
+    pp.locator(".question").first.locator("button").first.click()
+    first_ans = pp.locator(".question").first.locator(".answer").inner_text()
+    pp.reload(wait_until="networkidle")
+    assert pp.inner_text("[data-lab-progress]") == "1 / 5 labs"
+    assert pp.locator("#dragon_corpus.explored").count() == 1
+    assert pp.locator(".question").first.locator(".answer").inner_text() == first_ans
+
+    pp.goto(base + "guides/pretraining/", wait_until="networkidle")
+    pp.locator("[data-etoy='pretrain_next'] button").first.click()
+    assert pp.inner_text("[data-lab-progress]") == "1 / 3 labs"
+    pp.locator(".question").first.locator("button").nth(1).click()
+    pp.reload(wait_until="networkidle")
+    assert pp.inner_text("[data-lab-progress]") == "1 / 3 labs"
+    assert pp.locator(".question").first.locator(".answer").inner_text().startswith("Correct.")
+
+    pp.goto(base + "guides/", wait_until="networkidle")
+    assert "How Pretraining Actually Works" in pp.inner_text("#guides-resume-btn")
+    assert "pretraining/" in (pp.get_attribute("#guides-resume-btn", "href") or "")
+    pp.goto(base, wait_until="networkidle")
+    assert not pp.locator("#resume-bar").is_hidden()
+    assert "How Pretraining Actually Works" in pp.inner_text("#resume-bar")
+    assert not perrors, perrors
+    persist_ctx.close()
+
+    # Verify blocked localStorage / sessionStorage resilience across guides
+    blocked_ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    blocked_ctx.add_init_script(
+        """
+        const deny = () => { throw new DOMException('Blocked', 'SecurityError'); };
+        Object.defineProperty(window, 'localStorage', { get: deny, configurable: true });
+        Object.defineProperty(window, 'sessionStorage', { get: deny, configurable: true });
+        """
+    )
+    bp = blocked_ctx.new_page()
+    berrors = []
+    bp.on("pageerror", lambda exc: berrors.append(str(exc)))
+    for b_url in (
+        base + "guides/",
+        base + "guides/pretraining/",
+        base + "guides/how-to-pretrain-your-dragon/",
+    ):
+        bp.goto(b_url, wait_until="networkidle")
+        if bp.locator("nav.toc [data-skim-toggle]").count():
+            bp.locator("nav.toc [data-skim-toggle]").click()
+            assert bp.evaluate("document.body.classList.contains('skim-mode')")
+            bp.locator("nav.toc [data-skim-toggle]").click()
+    assert not berrors, berrors
+    blocked_ctx.close()
+    print("Local progress persistence, Resume learning, skim mode & blocked-storage checks passed", flush=True)
+
     browser.close()

@@ -374,7 +374,7 @@ function about() {
   $("page").innerHTML =
     '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every frontier model running today grew from public papers, public code, and the grad student who actually put the learning rate in Appendix C. This site is a fast, inspectable reading room for that craft—no login, no trackers, all math runs locally.</p>' +
     '<div class="about-grid">' +
-    '<div class="about-stat"><b>214 metadata-checked papers</b><span>Curated across 9 topics with CC0 arXiv abstracts and zero paywalled PDFs.</span></div>' +
+    '<div class="about-stat"><b>240 metadata-checked papers</b><span>Curated across 9 topics with CC0 arXiv abstracts and zero paywalled PDFs.</span></div>' +
     '<div class="about-stat"><b>6 Elevator guides + Dragon</b><span>LaTeX equation decoders, 12 interactive toys, 6 By-the-Numbers workbenches, and an 8 GB capstone.</span></div>' +
     '<div class="about-stat"><b>1 canonical 8 GB trainer</b><span><a href="' +
     repo +

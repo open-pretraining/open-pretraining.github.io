@@ -2514,8 +2514,67 @@
   const urlParams = new URLSearchParams(location.search);
 
   /* =====================================================================
-     3A. SKIM MODE TOGGLE, PER-PART EXPAND & LAB EXPLORATION PROGRESS
+     3A. SKIM MODE TOGGLE, PER-PART EXPAND, LOCAL PROGRESS & GUIDES INDEX
      ===================================================================== */
+  const progress = window.OPProgress || null;
+  const articleEl = document.querySelector("article[data-guide-slug]");
+  const guideSlug = articleEl ? articleEl.dataset.guideSlug : "";
+  const guideTitle = articleEl
+    ? articleEl.dataset.guideTitle || document.querySelector("h1")?.textContent?.trim() || guideSlug
+    : "";
+
+  if (progress && guideSlug) {
+    progress.setLastGuide({
+      slug: guideSlug,
+      title: guideTitle,
+      section: location.hash || "",
+    });
+  }
+
+  // Hydrate Resume learning & per-card progress on /guides/ index
+  const resumeBtn = document.getElementById("guides-resume-btn");
+  const progressMeta = document.getElementById("guides-progress-meta");
+  if (resumeBtn && progress) {
+    const summary = progress.getSummary();
+    if (summary.lastGuide) {
+      resumeBtn.href = progress.resolveGuideHref("", summary.lastGuide);
+      resumeBtn.textContent = `Resume: ${summary.lastGuide.title} →`;
+      resumeBtn.classList.add("has-progress");
+      resumeBtn.removeAttribute("title");
+    } else {
+      resumeBtn.href = "pretraining/";
+      resumeBtn.textContent = "Resume learning";
+      resumeBtn.title = "No saved progress yet — starts at Guide 01";
+    }
+    if (progressMeta && summary.hasProgress) {
+      const parts = [];
+      if (summary.labCount > 0) parts.push(`${summary.labCount} lab${summary.labCount === 1 ? "" : "s"}`);
+      if (summary.quizCount > 0) parts.push(`${summary.quizCount} check${summary.quizCount === 1 ? "" : "s"}`);
+      if (summary.bookmarkCount > 0) parts.push(`${summary.bookmarkCount} saved paper${summary.bookmarkCount === 1 ? "" : "s"}`);
+      if (parts.length) {
+        progressMeta.textContent = `${parts.join(" · ")} (local)`;
+        progressMeta.hidden = false;
+      }
+    }
+  }
+  if (progress) {
+    for (const card of document.querySelectorAll("[data-guide-card]")) {
+      const slug = card.dataset.guideCard;
+      const total = Number(card.dataset.guideTotal) || 0;
+      const stats = progress.guideStats(slug);
+      const pill = card.querySelector("[data-chapter-progress]");
+      if (!pill) continue;
+      if (stats.labs > 0 || stats.quizzes > 0 || stats.isLast) {
+        const bits = [];
+        if (stats.labs > 0) bits.push(total > 0 ? `${stats.labs}/${total} labs` : `${stats.labs} labs`);
+        if (stats.quizzes > 0) bits.push(`${stats.quizzes} check${stats.quizzes === 1 ? "" : "s"}`);
+        if (!bits.length && stats.isLast) bits.push("Last read");
+        pill.textContent = bits.join(" · ");
+        pill.hidden = false;
+      }
+    }
+  }
+
   const skimToggles = [...document.querySelectorAll("[data-skim-toggle]")];
   const applySkimMode = (enabled, persist = true) => {
     document.body.classList.toggle("skim-mode", enabled);
@@ -2527,6 +2586,7 @@
       btn.textContent = enabled ? "⚡ Skim: ON" : btn.dataset.labelOff;
     });
     if (persist) {
+      if (progress) progress.setSkim(enabled);
       try {
         sessionStorage.setItem("op_skim", enabled ? "1" : "0");
       } catch {
@@ -2536,10 +2596,14 @@
   };
   if (skimToggles.length) {
     let initialSkim = false;
-    try {
-      initialSkim = sessionStorage.getItem("op_skim") === "1";
-    } catch {
-      initialSkim = false;
+    if (progress) {
+      initialSkim = progress.getSkim();
+    } else {
+      try {
+        initialSkim = sessionStorage.getItem("op_skim") === "1";
+      } catch {
+        initialSkim = false;
+      }
     }
     applySkimMode(initialSkim, false);
     skimToggles.forEach((btn) => {
@@ -2554,6 +2618,7 @@
       const col = btn.closest(".prose-col");
       if (!col) return;
       const expanded = col.classList.toggle("expanded");
+      btn.setAttribute("aria-expanded", String(expanded));
       btn.textContent = expanded ? "Hide full explanation ↑" : "Read full explanation ↓";
     });
   }
@@ -2566,19 +2631,32 @@
     : validLabIds.size;
   const exploredLabs = new Set();
 
-  const markLabExplored = (key) => {
+  const renderLabProgress = () => {
+    if (!labProgressEl) return;
+    labProgressEl.textContent = `${exploredLabs.size} / ${totalLabsOnPage} labs`;
+    labProgressEl.classList.toggle("all-done", totalLabsOnPage > 0 && exploredLabs.size >= totalLabsOnPage);
+  };
+
+  const markLabExplored = (key, persist = true) => {
     if (!key || !validLabIds.has(key)) return;
     const labEl = document.getElementById(key);
     if (labEl) labEl.classList.add("explored");
     const tocLink = document.querySelector(`nav.toc a[href="#sec-${key}"]`);
     if (tocLink) tocLink.classList.add("lab-done");
-    if (exploredLabs.has(key)) return;
-    exploredLabs.add(key);
-    if (labProgressEl) {
-      labProgressEl.textContent = `${exploredLabs.size} / ${totalLabsOnPage} labs`;
-      labProgressEl.classList.toggle("all-done", totalLabsOnPage > 0 && exploredLabs.size >= totalLabsOnPage);
+    if (!exploredLabs.has(key)) {
+      exploredLabs.add(key);
+      renderLabProgress();
+    }
+    if (persist && progress && guideSlug) {
+      progress.markLab(guideSlug, key);
     }
   };
+
+  if (progress && guideSlug) {
+    for (const savedLab of progress.getLabs(guideSlug)) {
+      markLabExplored(savedLab, false);
+    }
+  }
 
   for (const lab of allLabsOnPage) {
     const fn = LABS[lab.id];
@@ -2800,28 +2878,47 @@
   }
 
   /* =====================================================================
-     4. PRACTICE QUESTIONS
+     4. PRACTICE QUESTIONS (Persisted locally via OPProgress)
      ===================================================================== */
-  for (const quiz of document.querySelectorAll(".question")) {
+  const savedQuizzes = progress && guideSlug ? progress.getQuizzes(guideSlug) : {};
+  const allQuizzes = [...document.querySelectorAll(".question")];
+  allQuizzes.forEach((quiz, qIdx) => {
     const choices = [...quiz.querySelectorAll("button")];
+    const applyChoice = (i, persist = true) => {
+      const correct = Number(quiz.dataset.answer);
+      if (i < 0 || i >= choices.length) return;
+      choices.forEach((c, k) => {
+        c.setAttribute("aria-pressed", i === k ? "true" : "false");
+        c.classList.toggle("correct", k === correct);
+      });
+      quiz.querySelector(".answer").textContent =
+        (correct === i ? "Correct. " : "The answer is " + choices[correct].textContent + ". ") +
+        quiz.dataset.why;
+      if (persist && progress && guideSlug) {
+        progress.setQuiz(guideSlug, qIdx, i, correct === i);
+      }
+    };
     choices.forEach((choice, i) => {
-      choice.onclick = () => {
-        const correct = Number(quiz.dataset.answer);
-        choices.forEach((c, k) => {
-          c.setAttribute("aria-pressed", i === k ? "true" : "false");
-          c.classList.toggle("correct", k === correct);
-        });
-        quiz.querySelector(".answer").textContent =
-          (correct === i ? "Correct. " : "The answer is " + choices[correct].textContent + ". ") +
-          quiz.dataset.why;
-      };
+      choice.onclick = () => applyChoice(i, true);
     });
-  }
+    const prev = savedQuizzes[String(qIdx)];
+    if (prev && Number.isInteger(prev.choice)) {
+      applyChoice(prev.choice, false);
+    }
+  });
 
   /* =====================================================================
      5. STICKY TOC SCROLL SPY & READING PROGRESS BAR
      ===================================================================== */
   const tocLinks = [...document.querySelectorAll("nav.toc a")];
+  tocLinks.forEach((a) => {
+    a.addEventListener("click", () => {
+      const href = a.getAttribute("href") || "";
+      if (progress && guideSlug && href.startsWith("#")) {
+        progress.setLastGuide({ slug: guideSlug, title: guideTitle, section: href });
+      }
+    });
+  });
   if (tocLinks.length && "IntersectionObserver" in window) {
     const map = new Map(
       tocLinks
@@ -2834,7 +2931,12 @@
           if (e.isIntersecting) {
             tocLinks.forEach((a) => a.classList.remove("on"));
             const link = map.get(e.target);
-            if (link) link.classList.add("on");
+            if (link) {
+              link.classList.add("on");
+              if (progress && guideSlug && e.target.id) {
+                progress.setLastGuide({ slug: guideSlug, title: guideTitle, section: "#" + e.target.id });
+              }
+            }
           }
         }
       },

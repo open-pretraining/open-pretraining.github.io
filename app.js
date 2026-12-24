@@ -20,6 +20,7 @@ const paths = {
   model: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
   rl: "M18 5a8 8 0 0 0-14 6M2 5l2 6 6-2M6 19a8 8 0 0 0 14-6m2 6-2-6-6 2",
   user: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  bookmark: "M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z",
 };
 const topics = [
   "Data",
@@ -84,17 +85,79 @@ const playlists = {
     { id: "2505.02222", note: "practical Muon+AdamW splits, learning-rate ratios, and wall-clock tradeoffs." },
   ],
   frontier: [
-    { id: "2412.19437", note: "FP8 mixed-precision pretraining, MLA, and auxiliary-loss-free MoE at 671B." },
-    { id: "2501.12948", note: "large-scale RLVR reasoning and distilling chain-of-thought into small models." },
-    { id: "2502.02737", note: "multi-stage data-centric pretraining recipes for high-leverage 1.7B models." },
-    { id: "2502.16982", note: "orthogonalized matrix-momentum updates scaling cleanly to multi-billion LLMs." },
-    { id: "2503.13423", note: "cross-whitespace superword merges cutting token counts and FLOPs ~25–30%." },
-    { id: "2412.09871", note: "entropy-driven dynamic byte patches replacing static BPE tokenizers." },
-    { id: "2507.07955", note: "learned end-to-end hierarchical chunk boundaries without any external tokenizer." },
-    { id: "2507.20534", note: "MuonClip (QK-Clip) stabilizing 1T-parameter MoE pretraining with zero spikes." },
-    { id: "2603.05451", note: "asymmetric hardware pipelining and kernel co-design for Blackwell-class GPUs." },
-    { id: "2409.20296", note: "tailoring alignment beyond one average preference toward individual users." },
+    { id: "2609.19969", note: "DeepSeek-V4.1-Flash pushing extreme FP4 KV-cache compression for long-horizon agent workloads." },
+    { id: "2607.24653", note: "Moonshot AI's Kimi K3 open-frontier MoE model for deep reasoning and coding." },
+    { id: "2607.02770", note: "Google's Gemma 4 open-weight dense & MoE multimodal models built for compute efficiency." },
+    { id: "2606.19348", note: "DeepSeek-V4's million-token-context MoE architecture (1.6T/49B Pro & 284B/13B Flash)." },
+    { id: "2601.07372", note: "DeepSeek Engram adding O(1) scalable N-gram lookup tables alongside MoE layers." },
+    { id: "2603.15031", note: "Kimi Attention Residuals replacing equal-weight layer sums with learned depth attention." },
+    { id: "2603.05451", note: "FlashAttention-4 asymmetric hardware pipelining co-designed for Blackwell GPUs." },
+    { id: "2608.29188", note: "Diagnoses why RLVR shrinks pass@k diversity at the very first reasoning step." },
+    { id: "2611.12832", note: "Shows FP4 pretraining can match BF16 loss curves while slowing acquisition of rare facts." },
+    { id: "2612.10927", note: "Fixes stale momentum forgetting in Muon when switching pretraining data phases." },
   ],
+};
+const lineagePlain = {
+  "1706.03762": {
+    title: "Attention Is All You Need (2017)",
+    plain: "Replaced slow word-by-word recurrence with self-attention so every word can look directly at every other word in parallel. That unlocked GPU scaling—at the cost of quadratic memory in sequence length.",
+  },
+  "2104.09864": {
+    title: "RoPE / RoFormer (2021)",
+    plain: "Instead of adding fixed position tags to words, RoPE rotates query and key vectors so their dot product naturally depends on how far apart two words sit—making long contexts generalize much better.",
+  },
+  "2205.14135": {
+    title: "FlashAttention (2022)",
+    plain: "Standard attention wrote huge N×N score matrices back and forth to slow GPU memory (HBM). FlashAttention computes exact attention in small tiles inside fast on-chip SRAM, cutting attention memory from O(N²) to O(N).",
+  },
+  "2305.13245": {
+    title: "Grouped-Query Attention (2023)",
+    plain: "During text generation, storing a separate Key/Value cache for every attention head fills GPU memory fast. GQA lets groups of query heads share one K/V head, slashing KV cache 4–8× with nearly identical accuracy.",
+  },
+  "2405.04434": {
+    title: "DeepSeek-V2 MLA (2024)",
+    plain: "Takes KV-cache compression a step further: compresses keys and values into a single tiny latent vector per token (cutting KV memory by ~93%) and reconstructs them on the fly during attention.",
+  },
+  "1711.05101": {
+    title: "AdamW (2017)",
+    plain: "Separates weight decay from adaptive gradient scaling so every parameter gets a stable step size without distorting regularization. Became the default optimizer for nearly a decade of LLM runs.",
+  },
+  "2404.06395": {
+    title: "MiniCPM WSD Schedule (2024)",
+    plain: "Cosine schedules force you to guess the final token count before step 1. Warmup-Stable-Decay holds the learning rate flat so you can branch any checkpoint and run a short cooldown on clean data whenever you want.",
+  },
+  "2502.16982": {
+    title: "Muon is Scalable (2025)",
+    plain: "Instead of scaling each weight independently like AdamW, Muon orthogonalizes whole 2D weight updates using 5 fast Newton-Schulz steps—reaching the same loss with roughly half the compute and less optimizer memory.",
+  },
+  "2507.20534": {
+    title: "Kimi K2 QK-Clip (2025)",
+    plain: "At trillion-parameter scale, Muon's bold updates can make attention scores spike and blow up training. QK-Clip gently rescales query/key weights whenever max attention logits pass a ceiling, eliminating spikes.",
+  },
+  "2603.15031": {
+    title: "Attention Residuals (2026)",
+    plain: "In very deep networks, simply adding every layer's output together lets early signals grow huge and drown out newer layers. AttnRes replaces fixed addition with learned softmax attention across prior layers.",
+  },
+  "2001.08361": {
+    title: "Kaplan Scaling Laws (2020)",
+    plain: "Showed that language-model loss isn't guesswork—it drops along clean, predictable power laws as you add parameters, tokens, and compute across orders of magnitude.",
+  },
+  "2203.15556": {
+    title: "Chinchilla Scaling Laws (2022)",
+    plain: "Proved early giant models were severely undertrained: for a fixed training budget, you get the lowest loss by scaling model size and training tokens together at roughly ~20 tokens per parameter.",
+  },
+  "2106.09685": {
+    title: "LoRA (2021)",
+    plain: "Freezes the giant base model and trains tiny low-rank adapter matrices alongside each layer—shrinking a multi-gigabyte fine-tune into a portable ~40–84 MB file that fits on a single consumer GPU.",
+  },
+  "2305.18290": {
+    title: "Direct Preference Optimization (2023)",
+    plain: "Classic RLHF required training a separate reward model and running finicky PPO loops. DPO solves preference alignment in closed form directly from chosen-vs-rejected pairs with a simple classification-like loss.",
+  },
+  "2501.12948": {
+    title: "DeepSeek-R1 / GRPO (2025)",
+    plain: "Shows that pure reinforcement learning on checkable math and code answers—comparing groups of sampled tries without a critic network—makes models spontaneously learn self-checking, backtracking, and long reasoning chains.",
+  },
 };
 const paperGuides = {
   "2203.15556": [
@@ -130,10 +193,13 @@ const paperGuides = {
   "2410.10989": [{ tag: "Dragon (8 GB)", label: "Open Dragon (8 GB) guide →", href: "guides/how-to-pretrain-your-dragon/" }],
 };
 const $ = (id) => document.getElementById(id);
-const icon = (name) =>
-  '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+const icon = (name, filled = false) =>
+  '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="' +
+  (filled ? "currentColor" : "none") +
+  '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   paths[name] +
   '"/></svg>';
+const progress = window.OPProgress || null;
 const badge = (i) => '<span class="icon" style="--c:' + colors[i] + '">' + icon(symbols[i]) + "</span>";
 const chip = (i) => '<span class="chip" style="--c:' + colors[i] + '">' + topics[i] + "</span>";
 const esc = (value) =>
@@ -163,8 +229,51 @@ const perPage = 10;
 function authors(p) {
   return p.authors.length > 2 ? p.authors[0] + " et al." : p.authors.join(" & ");
 }
+function syncSavedCount() {
+  const btn = $("saved-pl-btn");
+  if (!btn) return;
+  const count = progress ? progress.getBookmarks().length : 0;
+  btn.textContent = `Saved (${count})`;
+}
+function renderResumeBar() {
+  const bar = $("resume-bar");
+  if (!bar) return;
+  if ($("hero") && $("hero").hidden) {
+    bar.hidden = true;
+    return;
+  }
+  const summary = progress ? progress.getSummary() : null;
+  if (!summary || !summary.hasProgress) {
+    bar.hidden = true;
+    bar.innerHTML = "";
+    return;
+  }
+  const lg = summary.lastGuide;
+  const href = lg ? progress.resolveGuideHref("guides/", lg) : "guides/pretraining/";
+  const label = lg ? `Resume learning: ${lg.title}` : "Start guide 01: Pretraining";
+  const parts = [];
+  if (summary.labCount > 0) parts.push(`${summary.labCount} lab${summary.labCount === 1 ? "" : "s"}`);
+  if (summary.quizCount > 0) parts.push(`${summary.quizCount} check${summary.quizCount === 1 ? "" : "s"}`);
+  if (summary.bookmarkCount > 0) parts.push(`${summary.bookmarkCount} saved`);
+  const metaHtml = parts.length ? `<span class="rs-meta">${esc(parts.join(" · "))} · saved locally</span>` : '<span class="rs-meta">Saved locally on this device</span>';
+  const savedBtn =
+    summary.bookmarkCount > 0
+      ? `<button type="button" class="rs-saved" id="resume-saved-btn">Reading list (${summary.bookmarkCount})</button>`
+      : "";
+  bar.innerHTML =
+    `<div class="rs-copy"><span class="rs-k">Resume learning</span><a class="rs-go" href="${esc(href)}">${esc(label)} →</a>${metaHtml}</div>` +
+    (savedBtn ? `<div class="rs-actions">${savedBtn}</div>` : "");
+  bar.hidden = false;
+  const rsb = $("resume-saved-btn");
+  if (rsb) {
+    rsb.onclick = () => {
+      setPlaylist("saved");
+      $("papers").scrollIntoView();
+    };
+  }
+}
 function setPlaylist(key) {
-  activePlaylist = playlists[key] ? key : "all";
+  activePlaylist = key === "saved" || playlists[key] ? key : "all";
   const bar = $("playlists");
   if (bar) {
     bar.querySelectorAll("[data-playlist]").forEach((btn) => {
@@ -177,6 +286,8 @@ function setPlaylist(key) {
   render();
 }
 function render() {
+  syncSavedCount();
+  renderResumeBar();
   if (loading) return;
   const rawQuery = $("query").value.trim().toLowerCase(),
     query = rawQuery ? rawQuery.split(/\s+/) : [],
@@ -185,7 +296,10 @@ function render() {
   const plItems = playlists[activePlaylist];
   const plMeta = new Map();
   let source = papers;
-  if (plItems) {
+  if (activePlaylist === "saved") {
+    const savedIds = progress ? progress.getBookmarks() : [];
+    source = savedIds.map((id) => paperById.get(id)).filter(Boolean);
+  } else if (plItems) {
     source = [];
     plItems.forEach((item, idx) => {
       const p = paperById.get(item.id);
@@ -202,10 +316,16 @@ function render() {
   if (sort === "az") filtered.sort((a, b) => a.title.localeCompare(b.title));
   else if (sort) filtered.sort((a, b) => (sort === "old" ? 1 : -1) * a.published.localeCompare(b.published));
   const n = filtered.length;
+  const maxPage = Math.max(1, Math.ceil(n / perPage));
+  if (page > maxPage) page = maxPage;
   const start = (page - 1) * perPage,
     end = Math.min(start + perPage, n);
   $("count").textContent = n;
   $("summary").textContent = n + " papers found";
+  const emptyHtml =
+    activePlaylist === "saved" && (!progress || progress.getBookmarks().length === 0)
+      ? '<div class="empty">No saved papers yet. Use the bookmark icon on any paper to build a local reading list. <button type="button" class="textlink" id="reset">Browse all papers</button></div>'
+      : '<div class="empty">No papers match these filters. <button type="button" class="textlink" id="reset">Clear filters</button></div>';
   $("results").innerHTML =
     filtered
       .slice(start, end)
@@ -217,9 +337,13 @@ function render() {
         const pm = plMeta.get(p.arxiv_id);
         const plNote = pm
           ? '<span class="pl-note"><b>' + pm.step + "</b> · Read this for: " + esc(pm.note) + "</span>"
-          : "";
+          : p.why_it_matters
+            ? '<span class="why-line"><b>Why it matters:</b> ' + esc(p.why_it_matters) + "</span>"
+            : "";
+        const saved = progress ? progress.isBookmarked(p.arxiv_id) : false;
         return (
-          '<button class="paper-row" data-id="' +
+          '<div class="paper-item">' +
+          '<button type="button" class="paper-row" data-id="' +
           esc(p.arxiv_id) +
           '">' +
           badge(p.topic) +
@@ -237,11 +361,26 @@ function render() {
           "</span>" +
           chip(p.topic) +
           icon("right") +
-          "</button>"
+          "</button>" +
+          '<button type="button" class="save-btn' +
+          (saved ? " saved" : "") +
+          '" data-save-id="' +
+          esc(p.arxiv_id) +
+          '" aria-pressed="' +
+          saved +
+          '" aria-label="' +
+          (saved ? "Remove " : "Save ") +
+          esc(p.title) +
+          (saved ? " from reading list" : " to reading list") +
+          '" title="' +
+          (saved ? "Saved in reading list" : "Save to reading list") +
+          '">' +
+          icon("bookmark", saved) +
+          "</button>" +
+          "</div>"
         );
       })
-      .join("") ||
-    '<div class="empty">No papers match these filters. <button class="textlink" id="reset">Clear filters</button></div>';
+      .join("") || emptyHtml;
   $("pages").innerHTML = n
     ? "<span>Showing " +
       (start + 1) +
@@ -271,8 +410,14 @@ function paperInfo(p) {
   const guideLinks = guides
     .map((g) => '<a class="btn guide-btn" href="' + esc(g.href) + '">' + esc(g.label) + "</a>")
     .join("");
+  const saved = progress ? progress.isBookmarked(p.arxiv_id) : false;
+  const whyHtml = p.why_it_matters
+    ? '<div class="why-box"><span class="why-k">Here is why it matters</span><p>' +
+      esc(p.why_it_matters) +
+      "</p></div>"
+    : "";
   dialog.innerHTML =
-    '<button class="close" aria-label="Close">' +
+    '<button type="button" class="close" aria-label="Close">' +
     icon("close") +
     "</button>" +
     chip(p.topic) +
@@ -285,7 +430,9 @@ function paperInfo(p) {
     esc(p.published) +
     " · arXiv " +
     esc(p.arxiv_id) +
-    "</small><p>" +
+    "</small>" +
+    whyHtml +
+    '<h3 class="abs-heading">Abstract</h3><p class="abs-text">' +
     esc(p.abstract) +
     "</p>" +
     "<small>Abstract from arXiv · CC0. See the original record for the paper license.</small>" +
@@ -294,12 +441,31 @@ function paperInfo(p) {
     '" target="_blank" rel="noopener">Read on arXiv ' +
     icon("out") +
     "</a>" +
-    '<button class="btn" id="cite">Copy BibTeX</button>' +
+    '<button type="button" class="btn save-dialog-btn' +
+    (saved ? " saved" : "") +
+    '" id="save-paper" aria-pressed="' +
+    saved +
+    '">' +
+    icon("bookmark", saved) +
+    " " +
+    (saved ? "Saved" : "Save") +
+    "</button>" +
+    '<button type="button" class="btn" id="cite">Copy BibTeX</button>' +
     guideLinks +
     "</div>";
   dialog.querySelector(".close").onclick = () => dialog.close();
   dialog.showModal();
   dialog.scrollTop = 0;
+  $("save-paper").onclick = () => {
+    if (!progress) return;
+    const nowSaved = progress.toggleBookmark(p.arxiv_id);
+    const btn = $("save-paper");
+    btn.classList.toggle("saved", nowSaved);
+    btn.setAttribute("aria-pressed", String(nowSaved));
+    btn.innerHTML = icon("bookmark", nowSaved) + " " + (nowSaved ? "Saved" : "Save");
+    render();
+    $("summary").textContent = (nowSaved ? "Saved " : "Removed ") + p.title + " in local reading list";
+  };
   $("cite").onclick = async () => {
     const bib =
       "@misc{arxiv" +
@@ -342,10 +508,34 @@ if ($("playlists")) {
   };
 }
 if ($("lineage-box")) {
-  const openLineage = (el) => {
+  const explainEl = $("lineage-explain");
+  const showLineageExplain = (el) => {
     const node = el && el.closest && el.closest("[data-paper-id]");
-    if (node) paperInfo(paperById.get(node.dataset.paperId));
+    if (!node || !explainEl) return;
+    const id = node.dataset.paperId;
+    const story = lineagePlain[id];
+    const p = paperById.get(id);
+    if (!story && !p) return;
+    const title = story ? story.title : p.title;
+    const plain = story ? story.plain : p.why_it_matters || "";
+    explainEl.innerHTML =
+      `<strong>${esc(title)} · arXiv ${esc(id)}:</strong> ${esc(plain)} ` +
+      `<button type="button" class="textlink" data-open-lineage="${esc(id)}">Read full summary &amp; abstract →</button>`;
   };
+  const openLineage = (el) => {
+    const btn = el && el.closest && el.closest("[data-open-lineage]");
+    if (btn) {
+      paperInfo(paperById.get(btn.dataset.openLineage));
+      return;
+    }
+    const node = el && el.closest && el.closest("[data-paper-id]");
+    if (node) {
+      showLineageExplain(node);
+      paperInfo(paperById.get(node.dataset.paperId));
+    }
+  };
+  $("lineage-box").addEventListener("mouseover", (e) => showLineageExplain(e.target));
+  $("lineage-box").addEventListener("focusin", (e) => showLineageExplain(e.target));
   $("lineage-box").onclick = (e) => openLineage(e.target);
   $("lineage-box").onkeydown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -358,6 +548,19 @@ if ($("lineage-box")) {
   };
 }
 $("results").onclick = (e) => {
+  const saveBtn = e.target.closest("[data-save-id]");
+  if (saveBtn) {
+    if (progress) {
+      const id = saveBtn.dataset.saveId;
+      const nowSaved = progress.toggleBookmark(id);
+      const p = paperById.get(id);
+      render();
+      if (p) {
+        $("summary").textContent = (nowSaved ? "Saved " : "Removed ") + p.title + " in local reading list";
+      }
+    }
+    return;
+  }
   const row = e.target.closest("[data-id]");
   if (row) paperInfo(paperById.get(row.dataset.id));
   if (e.target.id === "reset") {
@@ -411,6 +614,7 @@ function route() {
   $("hero").hidden = $("papers").hidden = !library;
   if ($("start-strip")) $("start-strip").hidden = !library;
   if ($("new-strip")) $("new-strip").hidden = !library;
+  renderResumeBar();
   $("page").hidden = library;
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
@@ -441,6 +645,7 @@ fetch("papers.json")
       p.index = [
         p.title,
         p.short_label,
+        p.why_it_matters || "",
         p.arxiv_id,
         p.authors.join(" "),
         topics[p.topic],
