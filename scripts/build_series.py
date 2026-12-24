@@ -118,7 +118,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         if use_katex
         else ""
     )
-    v = "?v=20261223b"
+    v = "?v=20261223c"
     script_tag = (
         f'\n<script defer src="{relative}{script_name}{v}"></script>'
         if script_name
@@ -641,7 +641,7 @@ def render_chapter(i, g):
         dragon_specimen_plate = '''<section class="dragon-plate-band" id="specimen-plate" aria-label="Interactive Dragon-8GB Field Specimen"><div class="guide-wrap">
   <div class="dragon-plate" data-dragon-plate data-mood="healthy">
     <div class="dp-art" data-dp-poke title="Click to poke Dragon-8GB">
-      <img src="../../assets/dragon-hero-blueprint.webp" width="1344" height="756" alt="Technical blueprint engraving of Dragon-8GB perched on a single 8 GB dual-fan GPU with research papers under its claw, breathing amber gradient sparks" decoding="async" />
+      <img src="../../assets/dragon-hatchling-specimen.webp?v=20261223c" width="934" height="720" alt="Editorial illustration of cheeky green Hatchling perched on research papers and a single GPU card, breathing warm amber pixel-token fire" decoding="async" />
       <div class="dp-sparks" aria-hidden="true"></div>
       <span class="dp-stamp" data-dp-stamp>NOMINAL · 2.09 GB</span>
     </div>
