@@ -46,6 +46,7 @@ expected_elevator_toys = {
     "attn_sticky",
     "opt_valley",
     "opt_ns5",
+    "opt_bf16",
     "post_stages",
     "post_grpo",
     "pers_taste",
@@ -87,7 +88,8 @@ with sync_playwright() as pw:
     # Verify XML sitemap and robots.txt
     sm_root = ET.fromstring((_repo_root / "sitemap.xml").read_text(encoding="utf-8"))
     sm_locs = [el.text for el in sm_root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
-    assert len(sm_locs) == 13, sm_locs
+    assert len(sm_locs) == 14, sm_locs
+    assert "https://openpretrain.ai/timeline/" in sm_locs
     assert "https://openpretrain.ai/guides/" in sm_locs
     assert "https://openpretrain.ai/guides/read-chinchilla/" in sm_locs
     assert "https://openpretrain.ai/playground/" in sm_locs
@@ -329,5 +331,27 @@ with sync_playwright() as pw:
     assert not berrors, berrors
     blocked_ctx.close()
     print("Local progress persistence, Resume learning, skim mode & blocked-storage checks passed", flush=True)
+
+    # The optimizers guide quotes these results in its text.
+    op = browser.new_page(viewport={"width": 1280, "height": 850})
+    op.goto(base + "guides/optimizers/")
+
+    def stats(toy):
+        return op.locator(f"#toy-{toy} .el-stats").inner_text().split("\n")
+
+    op.click("#toy-opt_valley [data-guess=sgd]")
+    for degrees in range(0, 91, 5):
+        op.locator("[data-ov-deg]").evaluate("(el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }", degrees)
+        got = stats("opt_valley")
+        assert "13 steps" in got and "10 steps" in got, (degrees, got)
+        if degrees in (0, 45, 90):
+            assert f"{12 if degrees == 45 else 7} steps" in got, (degrees, got)
+    for _ in range(5):
+        op.click("[data-ns-step]")
+    assert "1.09 : 1" in stats("opt_ns5"), stats("opt_ns5")
+    op.click('[data-bf-add="100"]')
+    assert "1.3000" in stats("opt_bf16") and "1.0000" in stats("opt_bf16"), stats("opt_bf16")
+    op.close()
+    print("Optimizers demos match the numbers in the guide")
 
     browser.close()

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 from chapters import chapters
+from timeline_data import UPDATED as TIMELINE_DATE
 
 root = Path(__file__).resolve().parents[1]
 dest = root / "guides"
@@ -113,7 +114,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
-    v = "?v=20261223k"
+    v = "?v=20261224a"
     katex_tag = (
         f'<link rel="stylesheet" href="{relative}katex/katex.min.css{v}">'
         if use_katex
@@ -150,11 +151,11 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
 <link rel="stylesheet" href="{prefix}style.css{v}"><link rel="stylesheet" href="{relative}guide.css{v}">{katex_tag}{progress_tag}{script_tag}</head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="{prefix}" title="Open Pretraining Home"><img src="{prefix}assets/mark.svg{v}" alt="" width="36" height="36">Open Pretraining</a>
-<div class="trail" role="navigation" aria-label="Main"><a href="{prefix}">Home</a><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}#contribute">Contribute</a></div>
+<div class="trail" role="navigation" aria-label="Main"><a href="{prefix}">Home</a><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}timeline/">Timeline</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg{v}" alt="" width="30" height="30">Open Pretraining</a>
-<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}timeline/">Timeline</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 </body></html>
 '''
 
@@ -1451,6 +1452,7 @@ def build_sitemaps():
             for g in chapters
         ],
         ("https://openpretrain.ai/guides/read-chinchilla/", latest_date, "0.9"),
+        ("https://openpretrain.ai/timeline/", TIMELINE_DATE, "0.9"),
         ("https://openpretrain.ai/playground/", latest_date, "0.9"),
         ("https://openpretrain.ai/about/", latest_date, "0.8"),
         ("https://openpretrain.ai/sitemap/", latest_date, "0.5"),
@@ -1591,12 +1593,12 @@ def build_sitemaps():
 <meta property="og:description" content="{e(sm_desc)}">
 <meta property="og:url" content="https://openpretrain.ai/sitemap/">
 <meta property="og:image" content="https://openpretrain.ai/assets/og-series.png">
-<link rel="icon" href="../assets/mark.svg?v=20261223k">
-<link rel="stylesheet" href="../style.css?v=20261223k"><link rel="stylesheet" href="../guides/guide.css?v=20261223k">
+<link rel="icon" href="../assets/mark.svg?v=20261224a">
+<link rel="stylesheet" href="../style.css?v=20261224a"><link rel="stylesheet" href="../guides/guide.css?v=20261224a">
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261223k" alt="" width="36" height="36">Open Pretraining</a>
-<div class="trail" role="navigation" aria-label="Main"><a href="../">Home</a><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
+<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261224a" alt="" width="36" height="36">Open Pretraining</a>
+<div class="trail" role="navigation" aria-label="Main"><a href="../">Home</a><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../timeline/">Timeline</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
 <section class="band lead-band"><div class="guide-wrap">
@@ -1619,6 +1621,7 @@ def build_sitemaps():
       <ul class="sitemap-list">
         <li><a href="../#papers">Searchable {len(papers)}-paper arXiv catalog</a><a class="sm-lab" href="../#papers">Browse →</a></li>
         <li><a href="../guides/">Interactive Guides overview</a><a class="sm-lab" href="../guides/">Explore →</a></li>
+        <li><a href="../timeline/">Timeline: how language models got here, 1951 to today</a><a class="sm-lab" href="../timeline/">Scroll →</a></li>
         <li><a href="../playground/">Micro-Hatchling Live Browser Transformer Playground</a><a class="sm-lab" href="../playground/">Train live →</a></li>
         <li><a href="../guides/read-chinchilla/">Annotated First Paper: Chinchilla (arXiv:2203.15556)</a><a class="sm-lab" href="../guides/read-chinchilla/">Read →</a></li>
         <li><a href="../#calculators">Standalone quick calculators</a><a class="sm-lab" href="../#calculators">Open →</a></li>
@@ -1676,8 +1679,8 @@ def build_sitemaps():
   </div>
 </div></section>
 </main>
-<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223k" alt="" width="30" height="30">Open Pretraining</a>
-<a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
+<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261224a" alt="" width="30" height="30">Open Pretraining</a>
+<a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../timeline/">Timeline</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 <script>
 (() => {{
   const inp = document.getElementById("sm-filter");

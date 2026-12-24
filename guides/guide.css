@@ -5920,3 +5920,13 @@ body.skim-mode #estimates:not(.expanded) .el-quiz-grid .question:nth-child(n+2) 
     outline: none;
   }
 }
+
+/* Optimizers guide: the needle rounds out as each step is applied */
+.ns-shape {
+  transition: rx 0.45s ease-out, ry 0.45s ease-out;
+}
+
+.toy-card .tbtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

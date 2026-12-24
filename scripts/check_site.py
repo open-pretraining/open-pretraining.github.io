@@ -158,7 +158,7 @@ with sync_playwright() as pw:
                 tops = page.locator("nav a").evaluate_all(
                     "els => els.map(a => Math.round(a.getBoundingClientRect().top))"
                 )
-                assert len(tops) == 5 and len(set(tops)) == 1, (width, tops)
+                assert len(tops) == 6 and len(set(tops)) == 1, (width, tops)
             if route.startswith("calculators/"):
                 assert page.locator('#page a[href$=".md"]').count() == 0
                 links = page.locator(

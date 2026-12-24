@@ -669,7 +669,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-fetch("papers.json?v=20261223k")
+fetch("papers.json?v=20261224a")
   .then((res) => res.json())
   .then((data) => {
     papers = data;

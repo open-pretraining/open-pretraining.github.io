@@ -9,17 +9,17 @@ guide = dict(
     topic="How models learn",
     read_min=5,
     hook="Imagine standing on the steep wall of a narrow canyon in thick fog. Why does walking straight downhill bounce you from wall to wall instead of carrying you along the valley floor?",
-    summary="From walking downhill in thick fog to AdamW, Muon’s 5-step Newton-Schulz matrix updates, BF16 master weights, WSD river-valley schedules, and QK-Clip — an intuitive bridge to real optimizer papers.",
-    lead="At step 1,400 of a trillion-token run, loss is gliding smoothly — then one attention head spikes and turns the whole model into <code>NaN</code>. Start in a foggy 2D canyon with zero math, watch why rotating the valley breaks AdamW, and see how Muon and QK-Clip keep weights moving.",
+    summary="Turn a canyon and watch AdamW stumble. Round out a needle with Muon. Add 0.003 to 1 and get 1. Three surprises that explain how optimizers work, and the papers behind them.",
+    lead="Turn a canyon 45° and AdamW needs 12 steps instead of 7, though the canyon got no harder. Add 0.003 to 1 in BF16, a number format used to train big models, and you get 1. Try both here, then see why they happen.",
     hero_stats=[
-        ("20:1 → 1.09:1", "Singular-value squeeze from 5 matrix multiplies of Newton-Schulz"),
-        ("0.0039", "BF16 rounding dead zone near 1.0 — smaller steps vanish without FP32 masters"),
-        ("~25% less", "Total static training memory when Muon drops AdamW’s v buffer on 2D layers"),
+        ("7 → 12 steps", "AdamW, after you turn the canyon 45°. SGD and Muon don’t change"),
+        ("20:1 → 1.09:1", "How far Muon evens out a lopsided update in five rounds"),
+        ("1 + 0.003 = 1", "In BF16, however many times you add it"),
     ],
     index_facts=[
-        ("20:1 → 1.09:1", "5-step Newton-Schulz squeeze"),
-        ("16 → ~12.5 B", "static bytes/weight with Muon"),
-        ("√(τ / S_max)", "QK-Clip attention guardrail"),
+        ("7 → 12 steps", "AdamW in a turned canyon"),
+        ("20:1 → 1.09:1", "Muon’s five rounds"),
+        ("1 + 0.003 = 1", "in BF16"),
     ],
     index_cta="From the foggy canyon to Muon",
     starter_anchor="toy-opt_valley",
@@ -38,17 +38,18 @@ guide = dict(
             badge_cls="f0",
             title="Walking downhill in thick fog",
             prose=[
-                "<p>Training a neural network is a blindfolded hike toward lower error. At every step, calculus hands you just one local clue: the <b>gradient</b> — which way slopes steepest downhill right beneath your boots.</p>",
-                "<p>Here is the trap: a real loss surface is never a round bowl. It is a <b>long, narrow canyon</b> whose side walls slope fifty times steeper than the gentle floor leading to the exit. Follow the steepest slope blindly (plain <b>SGD</b>), and you rocket down one wall, overshoot the floor, climb the opposite wall, and bounce back and forth while barely moving forward.</p>",
-                "<p><b>AdamW</b> cures that bounce when the canyon lines up with the grid (<code>0°</code>) by giving every weight its own shock absorber — shrinking steps across steep walls and stretching them along the flat floor. Twist the canyon diagonally (<code>45°</code>) so directions couple together, though, and per-knob scaling still zig-zags.</p>",
+                "<p>Training a neural network is a blindfolded hike toward lower error. At every step, calculus hands you one local clue: the <b>gradient</b>, the steepest way down right beneath your boots.</p>",
+                "<p>Here is the trap: a real loss surface is never a round bowl. It is a <b>long, narrow canyon</b> with steep walls and a gentle floor leading to the exit. Follow the steepest slope blindly (plain <b>SGD</b>) and you rocket down one wall, overshoot the floor, climb the other wall, and bounce back and forth while barely moving forward.</p>",
+                "<p><b>AdamW</b> cures the bounce by giving every weight its own step size: short steps across the walls, long ones along the floor. <b>Muon</b> looks at all the weights in a layer together. Both beat SGD in the canyon below. Then you turn it.</p>",
             ],
             toy=dict(
                 id="opt_valley",
-                kicker="Play with the canyon",
-                sub="Press Animate steps at 0° to see AdamW cure SGD’s wall-to-wall bounce — then flip to 45° to watch diagonal coupling trip AdamW up while Muon cuts straight down the valley.",
+                kicker="Turn the canyon",
+                sub="Make your guess, then drag. The graph underneath fills in as you go.",
             ),
             after_prose=[
-                "<p>Notice what just happened at <code>45°</code>: the canyon did not get any steeper, yet twisting it broke AdamW’s clean shortcut. To walk straight through coupled directions, the optimizer has to see how weights work <em>together</em>.</p>",
+                "<p><b>Two flat lines and a hill.</b> SGD and Muon take the same number of steps at every angle, because neither knows which way x and y point. AdamW does. It keeps a separate step size for x and for y. That is its strength when the canyon lines up with them, and its blind spot when it doesn’t.</p>",
+                "<p>Nothing makes a real canyon line up with your weights. To handle one at any angle, an optimizer has to see how weights work <em>together</em>. (This toy has four weights. It shows the mechanism, and it can’t tell you which optimizer wins on a real model.)</p>",
             ],
         ),
         dict(
@@ -59,12 +60,12 @@ guide = dict(
             prose=[
                 "<p>AdamW looks at a hidden layer of weights and sees millions of unrelated volume knobs, rescaling each entry by its own gradient history. <b>Muon</b> steps back and treats each hidden layer as what it truly is: a <b>2D matrix</b> that stretches and rotates incoming signals along coupled directions.</p>",
                 "<p>Most raw gradient matrices are heavily lopsided — a few loud directions (large <b>singular values</b>) dominate the update while quieter, useful features barely move. The ideal geometric fix is the matrix’s <b>polar factor <code>UVᵀ</code></b>, which preserves every direction while mapping every nonzero singular value to an exact <b>1.0</b> so faint directions learn just as fast as loud ones.</p>",
-                "<p>Running an exact SVD on every step would be far too slow, so Muon approximates the polar factor with <b>five fast polynomial steps (quintic Newton-Schulz, <code>NS₅</code>)</b>. Crucially, five steps do <em>not</em> snap singular values to an exact <code>1.0</code>: on <code>diag(1.0, 0.05)</code> — a <b>20:1</b> imbalance — <code>NS₅</code> outputs <b><code>(0.698, 0.758)</code></b>, compressing a 20:1 spread down to <b>1.09:1</b> in five quick matrix multiplies.</p>",
+                "<p>Running an exact SVD on every step would be far too slow, so Muon approximates the polar factor with <b>five fast polynomial steps (quintic Newton-Schulz, <code>NS₅</code>)</b>. Crucially, five rounds do <em>not</em> snap singular values to an exact <code>1.0</code>: on <code>diag(1.0, 0.05)</code> — a <b>20:1</b> imbalance — <code>NS₅</code> outputs <b><code>(0.698, 0.758)</code></b>, compressing a 20:1 spread down to <b>1.09:1</b> with nothing but matrix multiplication.</p>",
             ],
             toy=dict(
                 id="opt_ns5",
-                kicker="Watch 5 polynomial steps flatten a spectrum",
-                sub="Step through Muon’s quintic Newton-Schulz iteration to see quiet singular values surge upward while loud ones settle — compressing 20:1 to 1.09:1 without paying for an SVD.",
+                kicker="Turn a needle into a circle",
+                sub="The shape is one update. Long and thin means one direction drowns out the other. Press the button five times.",
             ),
             callout=(
                 "Ideal polar factor vs. 5-step Newton-Schulz",
@@ -128,7 +129,7 @@ guide = dict(
             cards=[
                 (
                     "1. Why BF16 needs an FP32 master copy",
-                    r"Half-precision <b>BF16</b> keeps only 7 mantissa bits, so adjacent representable numbers near \(1.0\) sit \(2^{-7} \approx 0.0078\) apart. Any nudge smaller than half a tick (\(0.0039\)) rounds right back to zero! Because real steps are often \(\sim 10^{-4}\), mixed-precision runs keep a full-precision <b>FP32 master copy</b> to accumulate tiny updates safely.",
+                    r"<b>BF16</b> stores a number with only 7 mantissa bits, so the values it can hold near \(1.0\) sit \(2^{-7} \approx 0.0078\) apart. A nudge smaller than half that gap (\(0.0039\)) rounds back to where it started. Training steps are often \(\sim 10^{-4}\), so mixed-precision runs keep an <b>FP32 master copy</b> to add them up. Try it under this list.",
                     "",
                 ),
                 (
@@ -145,6 +146,11 @@ guide = dict(
             callout=(
                 "Why rectangular layers need one tiny scale factor",
                 r"A semi-orthogonal \(m \times n\) matrix has entry RMS \(1 / \sqrt{\max(m, n)}\), so wide MLP layers and square attention layers would step at different magnitudes under raw Muon. Multiplying updates by \(0.2 \cdot \sqrt{\max(m, n)}\) matches AdamW’s steady ~0.2 update scale so one learning rate transfers cleanly across shapes.",
+            ),
+            toy=dict(
+                id="opt_bf16",
+                kicker="Add 0.003 to 1. Get 1",
+                sub="Same nudge, two number formats. Press the button and watch who moves.",
             ),
             workbench=dict(
                 id="wb_optimizers",
@@ -207,14 +213,14 @@ guide = dict(
     ),
     quiz=[
         (
-            "Why does AdamW still zig-zag when a narrow loss canyon is rotated diagonally (45°)?",
+            "You turn a narrow canyon 45°. SGD and Muon take as many steps as before. Why does AdamW need more?",
             [
                 "AdamW turns off momentum whenever a gradient has negative entries",
-                "AdamW rescales each coordinate axis independently, so it cannot undo curvature coupled across coordinates",
+                "AdamW keeps one step size per axis, and the canyon no longer runs along an axis",
                 "AdamW can only optimize 1D bias vectors, not 2D weight matrices",
             ],
             1,
-            "AdamW’s 1 / √v̂ scaling acts like an axis-aligned shock absorber. That turns a 0° canyon into a round bowl, but leaves diagonal 45° coupling untouched — which is why matrix optimizers like Muon help.",
+            "AdamW’s 1 / √v̂ scaling works on x and y separately. At 0° that matches the canyon’s own directions. At 45° every step across the wall is a mix of x and y, so no pair of separate step sizes fits.",
         ),
         (
             "Apply Muon’s 5-step quintic Newton-Schulz polynomial to diag(1.0, 0.05) (a 20:1 singular-value spread). What comes out?",
@@ -224,7 +230,7 @@ guide = dict(
                 "Still roughly (1.000, 0.050) — five steps barely change faint directions",
             ],
             1,
-            "Five quintic Newton-Schulz steps stop slightly below 1 rather than snapping to the exact polar factor UVᵀ, yet still compress a 20:1 spread down to 1.09:1 using fast matrix multiplies.",
+            "Five quintic Newton-Schulz steps stop slightly below 1 rather than snapping to the exact polar factor UVᵀ, yet still compress a 20:1 spread down to 1.09:1 using matrix multiplication alone.",
         ),
         (
             "Under QK-Clip with cap τ = 100, a head’s maximum attention logit spikes to S_max = 400. By what factor are W_Q and W_K each rescaled?",
@@ -256,9 +262,13 @@ guide = dict(
         "2507.20534",
         "2610.37647",
     ],
-    verified_date="2026-12-23",
-    check="Verified all 17 arXiv citations against papers.json. Checked ideal polar factor UVᵀ vs. 5-step quintic Newton-Schulz behavior on diag(1.0, 0.05) → (0.698, 0.758) (20:1 → 1.09:1), BF16 mantissa spacing ulp(1.0) = 2⁻⁷ (rounding dead zone 2⁻⁸ ≈ 0.0039), Muon rectangular RMS matching 0.2·√max(m, n), and Kimi K2 QK-Clip bilinear rescaling √(τ / S_max).",
+    verified_date="2026-12-24",
+    check="Verified all 17 arXiv citations against papers.json. Checked ideal polar factor UVᵀ vs. 5-step quintic Newton-Schulz behavior on diag(1.0, 0.05) → (0.698, 0.758) (20:1 → 1.09:1), the canyon race on a 2 × 2 weight matrix (SGD 13 steps and Muon 10 at every angle, AdamW 7 at 0° and 12 at 45°), BF16 mantissa spacing ulp(1.0) = 2⁻⁷ (rounding dead zone 2⁻⁸ ≈ 0.0039), Muon rectangular RMS matching 0.2·√max(m, n), and Kimi K2 QK-Clip bilinear rescaling √(τ / S_max).",
     revisions=[
+        (
+            "2026-12-24",
+            "Three new demos: turn the canyon, round out an update, add 0.003 to 1 in BF16. Corrected the canyon race, which had given Muon the canyon's angle. It now runs Muon's Newton-Schulz rounds on a 2 × 2 weight matrix.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math and AdamW vs. Muon memory workbench.",
