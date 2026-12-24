@@ -1451,11 +1451,11 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261224a" />
-    <link rel="stylesheet" href="../../style.css?v=20261224a" />
-    <link rel="stylesheet" href="../guide.css?v=20261224a" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224a" />
-    <script defer src="../../progress.js?v=20261224a"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261224b" />
+    <link rel="stylesheet" href="../../style.css?v=20261224b" />
+    <link rel="stylesheet" href="../guide.css?v=20261224b" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224b" />
+    <script defer src="../../progress.js?v=20261224b"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
@@ -1463,7 +1463,7 @@ def build_page():
     <header>
       <div class="wrap top">
         <a class="brand" href="../../" title="Open Pretraining Home"
-          ><img src="../../assets/mark.svg?v=20261224a" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../../">Home</a><a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
@@ -1484,7 +1484,7 @@ def build_page():
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261224a" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers ({n_papers})</a><a href="../">Guides</a
         ><a href="../../timeline/">Timeline</a

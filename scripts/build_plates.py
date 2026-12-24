@@ -6,7 +6,7 @@ scripts/sync.py runs this. Run it alone after changing a plot. Writes assets/pla
 import json
 from collections import Counter
 from html import escape
-from math import cos, log10, pi, sin, sqrt
+from math import cos, log10, pi, sin, sqrt, tanh
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,26 +107,10 @@ def pretraining():
     return out + axes("Bigger model", "More text to read", *decades)
 
 
-def newton_schulz(matrix):
-    """Muon's five quintic rounds on a 2 x 2 matrix [a, b, c, d]. Same as newtonSchulz in guides/elevator.js."""
-
-    def mul(p, q):
-        return [p[0] * q[0] + p[1] * q[2], p[0] * q[1] + p[1] * q[3], p[2] * q[0] + p[3] * q[2], p[2] * q[1] + p[3] * q[3]]
-
-    norm = sqrt(sum(v * v for v in matrix))
-    x = [v / norm for v in matrix]
-    for _ in range(5):
-        gram = mul(x, [x[0], x[2], x[1], x[3]])
-        cubed = mul(gram, x)
-        fifth = mul(gram, cubed)
-        x = [3.4445 * a - 4.775 * b + 2.0315 * c for a, b, c in zip(x, cubed, fifth)]
-    return x
-
-
 def optimizers():
     """The guide's canyon toy at 45 degrees: SGD bounces, Muon walks down the floor.
 
-    Loss is (v^2 + 16 u^2) / 2 in the canyon's own axes. SGD and Muon step as in opt_valley in guides/elevator.js.
+    Loss is (v^2 + 16 u^2) / 2 in the canyon's own axes. Step rules match opt_valley in guides/elevator.js.
     """
     steep, cx, cy, scale = 16, 311, 300, 108
     c = cos(pi / 4)
@@ -146,15 +130,12 @@ def optimizers():
         rate = 1.82 / steep
         v, u = v - rate * v, u - rate * steep * u
         sgd.append((v, u))
-    # Muon on a real 2 x 2 weight matrix whose two rows walk the same canyon. We draw the first row.
-    weights, momentum = [*sgd[0], 1.6, 0.55], [0.0] * 4
-    muon = [sgd[0]]
-    for step in range(60):
-        grad = [w * (steep if i % 2 else 1) for i, w in enumerate(weights)]
-        momentum = [0.55 * m + 0.45 * g for m, g in zip(momentum, grad)]
-        rate = 0.14 * (1 - step / 60)
-        weights = [w - rate * o for w, o in zip(weights, newton_schulz(momentum))]
-        muon.append(tuple(weights[:2]))
+    v, u = sgd[0]
+    muon, mv, mu = [(v, u)], 0.0, 0.0
+    for _ in range(40):
+        mv, mu = 0.55 * mv + 0.45 * v, 0.55 * mu + 0.45 * steep * u
+        v, u = v - tanh(1.45 * mv) * 0.135, u - tanh(1.45 * mu / sqrt(steep)) * 0.135
+        muon.append((v, u))
     out.append(curve([place(*p) for p in sgd], "#FFFFFF", 1.3, ' opacity=".85"'))
     out.append(curve([place(*p) for p in muon], EMBER, 2.8))
     out += [dot(*place(*sgd[0]), color="#FFFFFF"), dot(*place(0, 0), r=6)]

@@ -12,7 +12,7 @@ from timeline_poster import OPEN, ROAD_Y, render
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "timeline" / "index.html"
-VERSION = "?v=20261224a"  # keep in step with the other pages' asset version
+VERSION = "?v=20261224b"  # keep in step with the other pages' asset version
 ISSUES = "https://github.com/open-pretraining/open-pretraining.github.io/issues/new"
 EVENTS = {event["id"]: event for chapter in CHAPTERS for event in chapter["events"]}
 ACCESS = {"paper": "Open research", "weights": "Open model", "closed": "Closed model", "event": "News"}

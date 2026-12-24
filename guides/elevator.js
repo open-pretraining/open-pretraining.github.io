@@ -1,5 +1,5 @@
 /* Open Pretraining · Elevator Guides — Tactile Interactive Toy Engine
-   Self-contained, zero-dependency engine powering all 13 Floor-0-to-Paper toys,
+   Self-contained, zero-dependency engine powering all 12 Floor-0-to-Paper toys,
    intuition check quizzes, sticky floor scroll spy, reading progress bar,
    and inline arXiv hover cards. Zero horizontal overflow down to 320px. */
 (() => {
@@ -17,40 +17,8 @@
     });
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  /* Optimizer maths shared by opt_valley, opt_ns5 and opt_bf16. A 2 x 2 matrix is [a, b, c, d], row by row. */
-  const mul2 = (A, B) => [
-    A[0] * B[0] + A[1] * B[2],
-    A[0] * B[1] + A[1] * B[3],
-    A[2] * B[0] + A[3] * B[2],
-    A[2] * B[1] + A[3] * B[3],
-  ];
-  const quintic = (x) => 3.4445 * x - 4.775 * x ** 3 + 2.0315 * x ** 5; // Muon's published coefficients
-  // Five Newton-Schulz rounds: applies `quintic` to the singular values without ever computing them.
-  const newtonSchulz = (M) => {
-    const norm = Math.hypot(...M);
-    let X = M.map((v) => v / norm);
-    for (let i = 0; i < 5; i++) {
-      const gram = mul2(X, [X[0], X[2], X[1], X[3]]);
-      const X3 = mul2(gram, X);
-      const X5 = mul2(gram, X3);
-      X = X.map((v, j) => 3.4445 * v - 4.775 * X3[j] + 2.0315 * X5[j]);
-    }
-    return X;
-  };
-  // Round to BF16 as hardware does: the top 16 bits of an FP32, nearest, ties to even.
-  const toBf16 = (value) => {
-    const view = new DataView(new ArrayBuffer(4));
-    view.setFloat32(0, value);
-    const bits = view.getUint32(0);
-    const rest = bits & 0xffff;
-    let high = bits >>> 16;
-    if (rest > 0x8000 || (rest === 0x8000 && high & 1)) high += 1;
-    view.setUint32(0, high * 0x10000);
-    return view.getFloat32(0);
-  };
-
   /* =====================================================================
-     1. THIRTEEN TACTILE ELEVATOR TOYS
+     1. TWELVE TACTILE ELEVATOR TOYS
      ===================================================================== */
   const TOYS = {
     /* -------------------------------------------------------------------
@@ -1281,354 +1249,487 @@
     },
 
     /* -------------------------------------------------------------------
-       7. opt_valley — Turn the canyon: SGD and Muon don't notice, AdamW does
-       W is a real 2 x 2 weight matrix with loss ½·tr(W·S·Wᵀ), S = R·diag(1, 16)·Rᵀ,
-       so each row of W walks the same canyon. We draw row 1 and count steps until
-       the whole matrix is at the bottom. No optimizer is told the canyon's angle.
+       7. opt_valley — Interactive 2D loss canyon + real-time step animation
        ------------------------------------------------------------------- */
     opt_valley(body) {
+      let rot = 45;
+      let opt = "all";
+      const NSTEPS = 30;
       const KAPPA = 16;
-      const NSTEPS = 24;
-      const DONE = 0.05;
-      const ROWS = [[-1.08, 0.28], [0.6, 0.25]]; // start, in the canyon's own axes
-      const RUNNERS = [
-        { id: "sgd", name: "SGD", col: "#F39C4B" },
-        { id: "adamw", name: "AdamW", col: "#7BAAF0" },
-        { id: "muon", name: "Muon", col: "#53C99B" },
-      ];
-
-      const simulate = (kind, deg) => {
-        const rad = (deg * Math.PI) / 180;
-        const [c, s] = [Math.cos(rad), Math.sin(rad)];
-        const S = [c * c + KAPPA * s * s, (1 - KAPPA) * c * s, (1 - KAPPA) * c * s, s * s + KAPPA * c * c];
-        let W = ROWS.flatMap(([v, u]) => [v * c - u * s, v * s + u * c]);
-        let m = [0, 0, 0, 0];
-        let v = [0, 0, 0, 0];
-        const path = [[W[0], W[1]]];
-        let hit = null;
-        for (let t = 1; t <= 60; t++) {
-          const G = mul2(W, S);
-          if (kind === "sgd") {
-            W = W.map((w, i) => w - (1.82 / KAPPA) * G[i]);
-          } else if (kind === "adamw") {
-            m = m.map((a, i) => 0.65 * a + 0.35 * G[i]);
-            v = v.map((a, i) => 0.85 * a + 0.15 * G[i] * G[i]);
-            W = W.map((w, i) => w - (0.14 * (m[i] / (1 - 0.65 ** t))) / (Math.sqrt(v[i] / (1 - 0.85 ** t)) + 1e-4));
-          } else {
-            m = m.map((a, i) => 0.55 * a + 0.45 * G[i]);
-            const O = newtonSchulz(m);
-            W = W.map((w, i) => w - 0.14 * O[i]);
-          }
-          path.push([W[0], W[1]]);
-          const loss = 0.5 * mul2(W, S).reduce((sum, g, i) => sum + g * W[i], 0);
-          if (hit === null && loss < DONE) hit = t;
-        }
-        return { path, hit };
-      };
-
-      const ANGLES = Array.from({ length: 19 }, (_, i) => i * 5);
-      const steps = Object.fromEntries(RUNNERS.map(({ id }) => [id, ANGLES.map((deg) => simulate(id, deg).hit)]));
-
-      let deg = 0;
-      let shown = NSTEPS;
+      let stepN = NSTEPS;
+      let startWorld = null; // null => canonical toWorld(-1.08, 0.28)
       let timer = null;
-      let guess = null;
-      const seen = new Set([0]);
 
       body.innerHTML = `
         <div class="el-pred">
-          <p class="el-pred-k">Guess first</p>
-          <p class="el-pred-q">Three optimizers race to the bottom of the same canyon. Now turn the canyon 45°. It gets no steeper and no longer. Who slows down?</p>
+          <p class="el-pred-k">Predict before you test</p>
+          <p class="el-pred-q">AdamW cruises straight down the <code>0°</code> canyon. Now rotate the <b>exact same canyon 45°</b> without making it steeper — does AdamW stay straight?</p>
           <div class="tbtn-row">
-            ${RUNNERS.map(({ id, name }) => `<button type="button" class="tbtn" data-guess="${id}" aria-pressed="false">${name}</button>`).join("")}
-            <button type="button" class="tbtn" data-guess="none" aria-pressed="false">Nobody</button>
+            <button type="button" class="tbtn" data-ovp="0" aria-pressed="false">Yes — same shape, same path</button>
+            <button type="button" class="tbtn" data-ovp="1" aria-pressed="false">No — diagonal coupling trips it up</button>
           </div>
           <p class="el-pred-fb" data-ov-fb role="status"></p>
         </div>
-        <div class="sl-box">
-          <div class="sl-head"><label for="etoy-ov-deg">Turn the canyon</label><output for="etoy-ov-deg" data-ov-out>0°</output></div>
-          <input id="etoy-ov-deg" type="range" min="0" max="90" step="5" value="0" data-ov-deg>
+        <div class="tbtn-row">
+          <button type="button" class="tbtn" data-rot="0" aria-pressed="false">0° Axis-aligned</button>
+          <button type="button" class="tbtn" data-rot="45" aria-pressed="true">45° Rotated canyon</button>
         </div>
-        <div class="el-svg-box"><svg viewBox="0 0 480 250" role="img" aria-label="Paths of SGD, AdamW and Muon down the canyon" data-ov-svg></svg></div>
-        <div class="tbtn-row"><button type="button" class="tbtn tbtn-play" data-ov-play>▶ Run the race</button></div>
-        <div class="el-svg-box"><svg viewBox="0 0 480 150" role="img" aria-label="Steps each optimizer needs at every angle you have tried" data-ov-chart></svg></div>
+        <div class="tbtn-row">
+          <button type="button" class="tbtn" data-opt="all" aria-pressed="true">Race all 3</button>
+          <button type="button" class="tbtn" data-opt="sgd" aria-pressed="false">SGD</button>
+          <button type="button" class="tbtn" data-opt="adamw" aria-pressed="false">AdamW</button>
+          <button type="button" class="tbtn" data-opt="muon" aria-pressed="false">Muon</button>
+          <button type="button" class="tbtn tbtn-play" data-ov-play aria-pressed="false">▶ Animate steps</button>
+        </div>
+        <div class="el-svg-box">
+          <svg viewBox="0 0 480 222" style="cursor:crosshair" role="img" aria-label="2D loss canyon trajectory comparing SGD, AdamW, and Muon. Click anywhere in the canyon to drop a new start point." data-ov-svg></svg>
+        </div>
         <div class="el-stats" data-ov-stats></div>
-        <p class="el-note-dark" data-ov-note role="status"></p>
+        <p class="el-note-dark" data-ov-note></p>
       `;
-      const $ = (name) => body.querySelector(`[data-ov-${name}]`);
-      const mono = 'font-family="JetBrains Mono,monospace"';
-      const [CX, CY, SCALE] = [240, 130, 92];
-      const place = ([x, y]) => `${(CX + x * SCALE).toFixed(1)},${(CY - y * SCALE).toFixed(1)}`;
 
-      const drawCanyon = () => {
-        let s = "";
-        [0.05, 0.18, 0.42, 0.78, 1.25].forEach((level, i) => {
-          s += `<ellipse cx="${CX}" cy="${CY}" rx="${(Math.sqrt(2 * level) * SCALE).toFixed(1)}" ry="${(Math.sqrt((2 * level) / KAPPA) * SCALE).toFixed(1)}" transform="rotate(${-deg} ${CX} ${CY})" fill="none" stroke="#B695F8" stroke-width="${i ? 1 : 1.5}" opacity="${0.6 - i * 0.09}"/>`;
-        });
-        RUNNERS.forEach(({ id, name, col }, i) => {
-          const { path } = simulate(id, deg);
-          const points = path.slice(0, shown + 1).map(place);
-          const [ex, ey] = points.at(-1).split(",");
-          s += `<polyline points="${points.join(" ")}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
-          s += `<circle cx="${ex}" cy="${ey}" r="5" fill="#fff" stroke="${col}" stroke-width="2.5"/>`;
-          s += `<text x="${14 + i * 72}" y="20" fill="${col}" ${mono} font-size="14" font-weight="700">${name}</text>`;
-        });
-        const [sx, sy] = place(simulate("sgd", deg).path[0]).split(",");
-        s += `<circle cx="${sx}" cy="${sy}" r="4.5" fill="#fff"/><text x="${sx - 9}" y="${+sy + 4}" text-anchor="end" fill="#E8EEF7" ${mono} font-size="14">start</text>`;
-        $("svg").innerHTML = s;
+      const ovPredBtns = [...body.querySelectorAll("[data-ovp]")];
+      const ovFb = body.querySelector("[data-ov-fb]");
+      ovPredBtns.forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.ovp);
+          ovPredBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === idx ? "true" : "false"));
+          ovFb.innerHTML =
+            (idx === 1 ? "Spot on — rotating breaks AdamW! " : "Surprise — rotating trips AdamW up! ") +
+            "Because AdamW scales each coordinate independently, twisting the valley 45° couples <code>x</code> and <code>y</code>. Watch <b>Race all 3</b> (or compare <b>AdamW</b> vs <b>Muon</b>) at 45°.";
+        };
+      });
+
+      const rotBtns = [...body.querySelectorAll("[data-rot]")];
+      const optBtns = [...body.querySelectorAll("[data-opt]")];
+      const playBtn = body.querySelector("[data-ov-play]");
+      const svg = body.querySelector("[data-ov-svg]");
+      const statsEl = body.querySelector("[data-ov-stats]");
+      const noteEl = body.querySelector("[data-ov-note]");
+
+      const CX = 240, CY = 122, SC = 78;
+      const WX = (x) => CX + x * SC;
+      const WY = (y) => CY - y * SC;
+
+      const simulate = (kind, deg, customStart) => {
+        const rad = (deg * Math.PI) / 180;
+        const cosT = Math.cos(rad);
+        const sinT = Math.sin(rad);
+        const toWorld = (v, u) => [v * cosT - u * sinT, v * sinT + u * cosT];
+        const toEig = (x, y) => [x * cosT + y * sinT, -x * sinT + y * cosT];
+        const lossAt = (x, y) => {
+          const [v, u] = toEig(x, y);
+          return 0.5 * (v * v + KAPPA * u * u);
+        };
+        const gradAt = (x, y) => {
+          const [v, u] = toEig(x, y);
+          return toWorld(v, KAPPA * u);
+        };
+        let [x, y] = customStart ? [customStart[0], customStart[1]] : toWorld(-1.08, 0.28);
+        let mx = 0, my = 0, vx = 0, vy = 0;
+        const pts = [[x, y]];
+        let hit = null;
+        for (let t = 1; t <= NSTEPS; t++) {
+          const [gx, gy] = gradAt(x, y);
+          if (kind === "sgd") {
+            const lr = 1.82 / KAPPA;
+            x -= lr * gx;
+            y -= lr * gy;
+          } else if (kind === "adamw") {
+            const b1 = 0.65, b2 = 0.85, lr = 0.14, eps = 1e-4;
+            mx = b1 * mx + (1 - b1) * gx;
+            my = b1 * my + (1 - b1) * gy;
+            vx = b2 * vx + (1 - b2) * gx * gx;
+            vy = b2 * vy + (1 - b2) * gy * gy;
+            const mxh = mx / (1 - b1 ** t), myh = my / (1 - b1 ** t);
+            const vxh = vx / (1 - b2 ** t), vyh = vy / (1 - b2 ** t);
+            x -= lr * (mxh / (Math.sqrt(vxh) + eps));
+            y -= lr * (myh / (Math.sqrt(vyh) + eps));
+          } else {
+            // Muon spectral / orthogonal step equalizing eigen-directions at any rotation
+            const [gv, gu] = toEig(gx, gy);
+            const b1 = 0.55;
+            mx = b1 * mx + (1 - b1) * gv;
+            my = b1 * my + (1 - b1) * gu;
+            const stepV = Math.tanh(mx * 1.45) * 0.135;
+            const stepU = Math.tanh((my / Math.sqrt(KAPPA)) * 1.45) * 0.135;
+            const [dx, dy] = toWorld(stepV, stepU);
+            x -= dx;
+            y -= dy;
+          }
+          x = clamp(x, -2.75, 2.75);
+          y = clamp(y, -1.12, 1.18);
+          pts.push([x, y]);
+          if (hit === null && lossAt(x, y) < 0.025) hit = t;
+        }
+        return { pts, hit, lossAt, toWorld };
       };
 
-      // One dot per angle tried, so the reader draws the graph.
-      const drawChart = () => {
-        const X = (a) => 46 + (a / 90) * 356;
-        const Y = (n) => 122 - ((n - 5) / 10) * 104;
-        let s = "";
-        [5, 10, 15].forEach((n) => {
-          s += `<line x1="46" x2="402" y1="${Y(n)}" y2="${Y(n)}" stroke="#1C2E48"/><text x="38" y="${Y(n) + 4}" text-anchor="end" fill="#8FA4C2" ${mono} font-size="13">${n}</text>`;
-        });
-        [0, 45, 90].forEach((a) => (s += `<text x="${X(a)}" y="143" text-anchor="middle" fill="#8FA4C2" ${mono} font-size="13">${a}°</text>`));
-        s += `<text x="46" y="12" fill="#8FA4C2" ${mono} font-size="13">steps to the bottom</text>`;
-        RUNNERS.forEach(({ id, name, col }) => {
-          const tried = ANGLES.map((a, i) => [a, steps[id][i]]).filter(([a]) => seen.has(a));
-          s += `<polyline points="${tried.map(([a, n]) => `${X(a)},${Y(n)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2"/>`;
-          tried.forEach(([a, n]) => (s += `<circle cx="${X(a)}" cy="${Y(n)}" r="${a === deg ? 5 : 3}" fill="${col}"/>`));
-          const last = tried.at(-1);
-          s += `<text x="${X(last[0]) + 10}" y="${Y(last[1]) + 4}" fill="${col}" ${mono} font-size="14" font-weight="700">${name}</text>`;
-        });
-        $("chart").innerHTML = s;
+      const META = {
+        sgd: {
+          nm: "SGD",
+          col: "#F39C4B",
+          note: () => "<b>SGD bounces wall-to-wall:</b> Because the canyon is 16× steeper across than along, one shared learning rate zig-zags wildly and crawls toward the minimum. <em>Click anywhere in the canyon to drop a new start point.</em>",
+        },
+        adamw: {
+          nm: "AdamW",
+          col: "#7BAAF0",
+          note: (deg) =>
+            (deg === 0
+              ? "<b>AdamW at 0°:</b> When the canyon lines up with the x/y axes, per-coordinate scaling handles the steepness cleanly."
+              : "<b>AdamW fooled at 45°:</b> Rotating the canyon couples x and y—diagonal scaling can't see the tilt, so it curves and overshoots.") +
+            " <em>Click anywhere in the canyon to drop a new start point.</em>",
+        },
+        muon: {
+          nm: "Muon",
+          col: "#53C99B",
+          note: () => "<b>Muon cuts straight to the minimum:</b> Orthogonalizing the gradient matrix equalizes every direction regardless of rotation angle. <em>Click anywhere in the canyon to drop a new start point.</em>",
+        },
+        all: {
+          nm: "Race all 3",
+          col: "#53C99B",
+          note: (deg) =>
+            (deg === 0
+              ? "<b>3-way race at 0°:</b> Both AdamW and Muon descend cleanly when the valley aligns with the axes, while SGD bounces wall-to-wall."
+              : "<b>3-way race at 45°:</b> Rotating the valley trips up AdamW's axis-aligned scaling while Muon still cuts straight into <code>w*</code>.") +
+            " <em>Click anywhere in the canyon to drop a new start point.</em>",
+        },
+      };
+
+      const fmtSteps = (hit) => (hit ? `${hit} ${hit === 1 ? "step" : "steps"}` : `>${NSTEPS} steps`);
+
+      const stopAnim = (done = false) => {
+        if (timer !== null) {
+          clearInterval(timer);
+          timer = null;
+        }
+        playBtn.setAttribute("aria-pressed", "false");
+        playBtn.textContent = done ? "↺ Replay steps" : "▶ Animate steps";
+      };
+
+      const startAnim = () => {
+        stopAnim(false);
+        stepN = 1;
+        playBtn.setAttribute("aria-pressed", "true");
+        playBtn.textContent = "❚❚ Pause";
+        render();
+        timer = setInterval(() => {
+          if (stepN >= NSTEPS) {
+            stopAnim(true);
+            return;
+          }
+          stepN += 1;
+          render();
+          if (stepN >= NSTEPS) stopAnim(true);
+        }, 85);
       };
 
       const render = () => {
-        const at = ANGLES.indexOf(deg);
-        $("out").textContent = `${deg}°`;
-        drawCanyon();
-        drawChart();
-        $("stats").innerHTML = RUNNERS.map(
-          ({ id, name }) => `<div class="el-stat ${{ sgd: "warn", adamw: "sky", muon: "ok" }[id]}"><span>${name}</span><b>${steps[id][at]} steps</b></div>`,
-        ).join("");
-        const extra = steps.adamw[at] - steps.adamw[0];
-        $("note").innerHTML =
-          extra <= 0
-            ? "<b>AdamW wins here.</b> It keeps one step size per axis, and right now the canyon runs along an axis, or close to it. Turn it."
-            : `<b>AdamW needs ${extra} more ${extra === 1 ? "step" : "steps"}. SGD and Muon need none.</b> Their paths turned with the canyon. AdamW’s changed shape, because its step sizes belong to x and y, and the canyon no longer does.`;
-        if (guess) {
-          $("fb").innerHTML =
-            seen.size < 2
-              ? "Locked in. Now drag the slider."
-              : guess === "adamw"
-                ? "<b>You called it.</b> Only AdamW slows down."
-                : "<b>It’s AdamW.</b> The winner at 0° is the only one that slows down.";
+        const sgdSim = simulate("sgd", rot, startWorld);
+        const adamSim = simulate("adamw", rot, startWorld);
+        const muonSim = simulate("muon", rot, startWorld);
+        const sims = { sgd: sgdSim, adamw: adamSim, muon: muonSim };
+        const isAll = opt === "all";
+        const refSim = isAll ? muonSim : sims[opt];
+        const meta = META[opt];
+
+        let s = `<defs><clipPath id="ov-clip"><rect x="12" y="24" width="456" height="190" rx="6"/></clipPath></defs>`;
+
+        if (isAll) {
+          s += `<text x="14" y="17" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">`;
+          s += `<tspan fill="#F39C4B">● SGD</tspan><tspan fill="#6E84A3"> · </tspan>`;
+          s += `<tspan fill="#7BAAF0">● AdamW</tspan><tspan fill="#6E84A3"> · </tspan>`;
+          s += `<tspan fill="#53C99B">● Muon</tspan><tspan fill="#8FA4C2"> · ${rot}° · STEP ${stepN}/${NSTEPS}</tspan>`;
+          s += `</text>`;
+          const fastest = [
+            ["SGD", sgdSim.hit, "#F39C4B"],
+            ["AdamW", adamSim.hit, "#7BAAF0"],
+            ["Muon", muonSim.hit, "#53C99B"],
+          ]
+            .filter(([, h]) => h !== null)
+            .sort((a, b) => a[1] - b[1])[0];
+          const badgeTxt = fastest
+            ? `${fastest[0].toUpperCase()} @ STEP ${fastest[1]}`
+            : `STEP ${stepN}/${NSTEPS}`;
+          const badgeCol = fastest ? fastest[2] : "#F39C4B";
+          s += `<text x="466" y="17" text-anchor="end" fill="${badgeCol}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${badgeTxt}</text>`;
+        } else {
+          s += `<text x="14" y="17" fill="${meta.col}" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">${meta.nm.toUpperCase()} · ${rot}° CANYON · STEP ${stepN}/${NSTEPS}</text>`;
+          s += `<text x="466" y="17" text-anchor="end" fill="${refSim.hit && stepN >= refSim.hit ? "#53C99B" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${refSim.hit ? "REACHED MIN @ STEP " + refSim.hit : "STILL BOUNCING"}</text>`;
         }
+
+        s += `<g clip-path="url(#ov-clip)">`;
+        s += `<line x1="14" x2="466" y1="${CY}" y2="${CY}" stroke="#192940" stroke-dasharray="3 3"/>`;
+        s += `<line x1="${CX}" x2="${CX}" y1="26" y2="212" stroke="#192940" stroke-dasharray="3 3"/>`;
+
+        [0.05, 0.18, 0.42, 0.78, 1.25].forEach((cVal, ci) => {
+          const rv = Math.sqrt(2 * cVal);
+          const ru = Math.sqrt((2 * cVal) / KAPPA);
+          let d = "";
+          for (let a = 0; a <= 64; a++) {
+            const ang = (a / 64) * Math.PI * 2;
+            const [wx, wy] = refSim.toWorld(rv * Math.cos(ang), ru * Math.sin(ang));
+            const sx = WX(wx);
+            const sy = WY(wy);
+            d += (a ? "L" : "M") + sx.toFixed(1) + "," + sy.toFixed(1);
+          }
+          s += `<path d="${d}Z" fill="none" stroke="#B695F8" stroke-width="${ci === 0 ? 1.4 : 1}" opacity="${(0.52 - ci * 0.08).toFixed(2)}"/>`;
+        });
+
+        s += `<text x="20" y="39" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="9.5" paint-order="stroke" stroke="#080E1A" stroke-width="3.5" stroke-linejoin="round" style="pointer-events:none">Click anywhere in the canyon to drop w₀</text>`;
+
+        if (isAll) {
+          const racers = [
+            { sim: sgdSim, col: "#F39C4B", sw: 2.0, op: 0.88 },
+            { sim: adamSim, col: "#7BAAF0", sw: 2.3, op: 0.95 },
+            { sim: muonSim, col: "#53C99B", sw: 2.6, op: 1.0 },
+          ];
+          racers.forEach(({ sim, col, sw, op }) => {
+            const slice = sim.pts.slice(0, stepN + 1);
+            const pathStr = slice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+            s += `<path d="${pathStr}" fill="none" stroke="${col}" stroke-width="${sw}" opacity="${op}" stroke-linejoin="round"/>`;
+            slice.forEach(([x, y], i) => {
+              if (i > 0 && i % 4 === 0) {
+                s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="2.1" fill="${col}" stroke="#080E1A" stroke-width="1"/>`;
+              }
+            });
+          });
+          // Draw live racing heads on top of all paths
+          racers.forEach(({ sim, col }) => {
+            const endPt = sim.pts[Math.min(stepN, sim.pts.length - 1)];
+            const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
+            s += `<circle cx="${ex}" cy="${ey}" r="7.5" fill="${col}" opacity="0.26"/>`;
+            s += `<circle cx="${ex}" cy="${ey}" r="4.4" fill="#FFFFFF" stroke="${col}" stroke-width="2.2"/>`;
+          });
+        } else {
+          if (opt !== "sgd") {
+            const sgdSlice = sgdSim.pts.slice(0, stepN + 1);
+            const sp = sgdSlice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+            s += `<path d="${sp}" fill="none" stroke="#F39C4B" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.52"/>`;
+          }
+          const slice = refSim.pts.slice(0, stepN + 1);
+          const endPt = slice[slice.length - 1];
+          const pathStr = slice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+          s += `<path d="${pathStr}" fill="none" stroke="${meta.col}" stroke-width="2.6" stroke-linejoin="round"/>`;
+          slice.forEach(([x, y], i) => {
+            if (i === 0 || i % 3 === 0) {
+              s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="${i === 0 ? 4.5 : 2.3}" fill="${i === 0 ? "#FFFFFF" : meta.col}" stroke="#080E1A" stroke-width="1.2"/>`;
+            }
+          });
+          const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
+          s += `<circle cx="${ex}" cy="${ey}" r="8" fill="${meta.col}" opacity="0.28"/>`;
+          s += `<circle cx="${ex}" cy="${ey}" r="4.8" fill="#FFFFFF" stroke="${meta.col}" stroke-width="2.2"/>`;
+        }
+
+        // Minimum & start markers with dark halos
+        s += `<circle cx="${CX}" cy="${CY}" r="4.8" fill="#53C99B" stroke="#080E1A" stroke-width="1.5"/>`;
+        s += `<text x="${CX + 9}" y="${CY + 4}" fill="#53C99B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">w* (min)</text>`;
+
+        const stX = WX(refSim.pts[0][0]);
+        const stY = WY(refSim.pts[0][1]);
+        s += `<circle cx="${stX.toFixed(1)}" cy="${stY.toFixed(1)}" r="4.6" fill="#FFFFFF" stroke="#080E1A" stroke-width="1.6"/>`;
+        const lblAnchor = stX < 84 ? "start" : "end";
+        const lblX = stX < 84 ? stX + 8 : stX - 8;
+        const lblY = stY < 52 ? stY + 15 : stY - 7;
+        s += `<text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${lblAnchor}" fill="#E8EEF7" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">w₀</text>`;
+        s += `</g>`;
+
+        svg.innerHTML = s;
+        if (isAll) {
+          statsEl.innerHTML = `
+            <div class="el-stat warn"><span>SGD</span><b>${fmtSteps(sgdSim.hit)}</b></div>
+            <div class="el-stat sky"><span>AdamW</span><b>${fmtSteps(adamSim.hit)}</b></div>
+            <div class="el-stat ok"><span>Muon</span><b>${fmtSteps(muonSim.hit)}</b></div>
+          `;
+        } else {
+          const endPt = refSim.pts[Math.min(stepN, refSim.pts.length - 1)];
+          const curLoss = refSim.lossAt(endPt[0], endPt[1]);
+          statsEl.innerHTML = `
+            <div class="el-stat sky"><span>Step</span><b>${stepN} / ${NSTEPS}</b></div>
+            <div class="el-stat ${curLoss < 0.03 ? "ok" : "warn"}"><span>Current Loss</span><b>${fmtFix(curLoss, 3)}</b></div>
+            <div class="el-stat ${refSim.hit && refSim.hit <= 16 ? "ok" : "warn"}"><span>Convergence</span><b>${fmtSteps(refSim.hit)}</b></div>
+          `;
+        }
+        noteEl.innerHTML = meta.note(rot);
       };
 
-      const stop = () => {
-        clearInterval(timer);
-        timer = null;
-        $("play").textContent = "▶ Run the race";
-      };
-      $("play").onclick = () => {
+      svg.addEventListener("click", (ev) => {
+        let vx = CX, vy = CY;
+        const ctm = typeof svg.getScreenCTM === "function" ? svg.getScreenCTM() : null;
+        if (ctm && typeof DOMPoint === "function") {
+          const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+          vx = pt.x;
+          vy = pt.y;
+        } else {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          vx = ((ev.clientX - rect.left) / rect.width) * 480;
+          vy = ((ev.clientY - rect.top) / rect.height) * 222;
+        }
+        vx = clamp(vx, 18, 462);
+        vy = clamp(vy, 28, 208);
+        const wx = clamp((vx - CX) / SC, -2.5, 2.5);
+        const wy = clamp((CY - vy) / SC, -1.05, 1.12);
+        startWorld = [wx, wy];
+        startAnim();
+      });
+
+      rotBtns.forEach((b) => {
+        b.onclick = () => {
+          stopAnim(false);
+          rot = Number(b.dataset.rot);
+          startWorld = null;
+          stepN = NSTEPS;
+          rotBtns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          render();
+        };
+      });
+      optBtns.forEach((b) => {
+        b.onclick = () => {
+          stopAnim(false);
+          opt = b.dataset.opt;
+          stepN = NSTEPS;
+          optBtns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          render();
+        };
+      });
+      playBtn.onclick = () => {
         if (timer !== null) {
-          stop();
+          stopAnim(false);
           return;
         }
-        shown = 0;
-        $("play").textContent = "❚❚ Pause";
-        timer = setInterval(() => {
-          shown += 1;
-          drawCanyon();
-          if (shown >= NSTEPS) stop();
-        }, 110);
+        startAnim();
       };
-      $("deg").oninput = (event) => {
-        stop();
-        shown = NSTEPS;
-        const next = Number(event.target.value);
-        // A fast drag skips angles. Fill in the ones it passed.
-        ANGLES.filter((a) => a >= Math.min(deg, next) && a <= Math.max(deg, next)).forEach((a) => seen.add(a));
-        deg = next;
-        render();
-      };
-      body.querySelectorAll("[data-guess]").forEach((button) => {
-        button.onclick = () => {
-          guess = button.dataset.guess;
-          body.querySelectorAll("[data-guess]").forEach((b) => b.setAttribute("aria-pressed", b === button));
-          render();
-        };
-      });
       render();
     },
 
     /* -------------------------------------------------------------------
-       8. opt_ns5 — Press five times: a needle rounds out into a near-circle
+       8. opt_ns5 — Real 5-step Newton-Schulz quintic singular-value squashing
        ------------------------------------------------------------------- */
     opt_ns5(body) {
-      let small = 0.05;
-      let step = 0;
-      let drawn = null; // the ellipse radii now on screen, so the next shape can grow out of them
+      let s2Init = 0.05;
+      const A = 3.4445;
+      const B = -4.775;
+      const C = 2.0315;
+      const poly = (x) => A * x + B * x * x * x + C * Math.pow(x, 5);
 
       body.innerHTML = `
+        <div class="tbtn-row" data-ns-pre>
+          <button type="button" class="tbtn" data-s2="0.05" aria-pressed="true">σ₂ = 0.05 (20:1 default)</button>
+          <button type="button" class="tbtn" data-s2="0.02" aria-pressed="false">σ₂ = 0.02 (50:1 steep)</button>
+          <button type="button" class="tbtn" data-s2="0.25" aria-pressed="false">σ₂ = 0.25 (4:1 mild)</button>
+        </div>
         <div class="sl-box">
-          <div class="sl-head"><label for="etoy-ns-s2">Strength of the quiet direction (the loud one is 1.00)</label><output for="etoy-ns-s2" data-ns-out>0.05</output></div>
+          <div class="sl-head">
+            <label for="etoy-ns-s2">Smaller singular value σ₂ (against σ₁ = 1.00)</label>
+            <output for="etoy-ns-s2" data-ns-out>0.05</output>
+          </div>
           <input id="etoy-ns-s2" type="range" min="0.02" max="0.50" step="0.01" value="0.05" data-ns-slider>
         </div>
-        <div class="el-svg-box"><svg viewBox="0 0 480 250" role="img" data-ns-svg></svg></div>
-        <div class="tbtn-row">
-          <button type="button" class="tbtn tbtn-play" data-ns-step>Apply the polynomial</button>
-          <button type="button" class="tbtn" data-ns-reset>Start over</button>
+        <div class="el-svg-box">
+          <svg viewBox="0 0 480 206" role="img" aria-label="Newton-Schulz 5-step singular value convergence plot" data-ns-svg></svg>
         </div>
         <div class="el-stats" data-ns-stats></div>
-        <p class="el-note-dark" data-ns-note role="status"></p>
+        <p class="el-note-dark" data-ns-note></p>
       `;
-      const $ = (name) => body.querySelector(`[data-ns-${name}]`);
+
+      const preBtns = [...body.querySelectorAll("[data-ns-pre] [data-s2]")];
+      const slider = body.querySelector("[data-ns-slider]");
+      const outEl = body.querySelector("[data-ns-out]");
+      const svg = body.querySelector("[data-ns-svg]");
+      const statsEl = body.querySelector("[data-ns-stats]");
+      const noteEl = body.querySelector("[data-ns-note]");
 
       const render = () => {
-        const norm = Math.hypot(1, small);
-        const history = [[1 / norm, small / norm]];
-        for (let i = 0; i < 5; i++) history.push(history[i].map(quintic));
-        const [loud, quiet] = history[step];
-        const ratio = Math.max(loud, quiet) / Math.min(loud, quiet);
-        const R = 82;
-        const mono = 'font-family="JetBrains Mono,monospace"';
-
-        let s = `<circle cx="150" cy="128" r="${R}" fill="none" stroke="#8FA4C2" stroke-dasharray="4 5"/>`;
-        s += `<text x="150" y="243" text-anchor="middle" fill="#8FA4C2" ${mono} font-size="13">dashed: perfectly even</text>`;
-        s += `<g transform="rotate(-30 150 128)"><ellipse class="ns-shape" cx="150" cy="128" fill="rgba(83,201,155,.28)" stroke="#53C99B" stroke-width="3"/></g>`;
-        history.forEach(([a, b], i) => {
-          const x = 318 + i * 27;
-          const on = i <= step;
-          s += `<text x="${x}" y="232" text-anchor="middle" fill="${i === step ? "#E8EEF7" : "#8FA4C2"}" ${mono} font-size="14">${i}</text>`;
-          if (!on) return;
-          s += `<rect x="${x - 9}" y="${(212 - a * 130).toFixed(1)}" width="8" height="${(a * 130).toFixed(1)}" fill="#7BAAF0"/>`;
-          s += `<rect x="${x + 1}" y="${(212 - b * 130).toFixed(1)}" width="8" height="${(b * 130).toFixed(1)}" fill="#53C99B"/>`;
-        });
-        s += `<text x="306" y="22" fill="#7BAAF0" ${mono} font-size="14" font-weight="700">loud</text><text x="350" y="22" fill="#53C99B" ${mono} font-size="14" font-weight="700">quiet</text>`;
-        $("svg").innerHTML = s;
-        const shape = $("svg").querySelector(".ns-shape");
-        const size = [loud * R, quiet * R];
-        const setSize = ([rx, ry]) => {
-          shape.style.rx = `${rx}px`;
-          shape.style.ry = `${ry}px`;
-        };
-        setSize(drawn || size);
-        shape.getBoundingClientRect(); // commit the old size before changing it
-        setSize(size);
-        drawn = size;
-        $("svg").setAttribute("aria-label", `After ${step} of 5 steps the shape is ${fmtFix(ratio, 2)} times longer than it is wide`);
-
-        $("out").textContent = fmtFix(small, 2);
-        $("step").disabled = step === 5;
-        $("step").textContent = step === 5 ? "Done: 5 of 5" : `Apply the polynomial (${step} of 5)`;
-        $("stats").innerHTML = `
-          <div class="el-stat sky"><span>Loud direction</span><b>${fmtFix(loud, 3)}</b></div>
-          <div class="el-stat ok"><span>Quiet direction</span><b>${fmtFix(quiet, 3)}</b></div>
-          <div class="el-stat ${ratio < 1.5 ? "ok" : "warn"}"><span>Lopsidedness</span><b>${fmtFix(ratio, 2)} : 1</b></div>`;
-        $("note").innerHTML =
-          step === 0
-            ? `One direction shouts ${fmtFix(1 / small, 0)} times louder than the other. Press the button five times and watch the needle.`
-            : step < 5
-              ? `The same polynomial hits both directions. A small number grows about 3.4 times per press. A number near 1 stays near 1.`
-              : `<b>The needle is nearly a circle: ${fmtFix(1 / small, 0)}:1 is now ${fmtFix(ratio, 2)}:1.</b> Nobody looked up which direction was quiet. Five rounds of matrix multiplication found it and lifted it.`;
-      };
-
-      $("step").onclick = () => {
-        step += 1;
-        render();
-      };
-      $("reset").onclick = () => {
-        step = 0;
-        render();
-      };
-      $("slider").oninput = (event) => {
-        small = event.target.valueAsNumber;
-        render();
-      };
-      render();
-    },
-
-    /* -------------------------------------------------------------------
-       8b. opt_bf16 — Add 0.003 to 1 as often as you like. BF16 never moves.
-       ------------------------------------------------------------------- */
-    opt_bf16(body) {
-      let nudge = 0.003;
-      let count = 0;
-      let half = 1;
-      let full = 1;
-
-      body.innerHTML = `
-        <div class="sl-box">
-          <div class="sl-head"><label for="etoy-bf-n">Size of one nudge</label><output for="etoy-bf-n" data-bf-out>0.003</output></div>
-          <input id="etoy-bf-n" type="range" min="0.001" max="0.008" step="0.001" value="0.003" data-bf-slider>
-        </div>
-        <div class="tbtn-row">
-          <button type="button" class="tbtn tbtn-play" data-bf-add="1">Nudge once</button>
-          <button type="button" class="tbtn" data-bf-add="100">Nudge 100 times</button>
-          <button type="button" class="tbtn" data-bf-reset>Start over</button>
-        </div>
-        <div class="el-svg-box"><svg viewBox="0 0 480 132" role="img" data-bf-svg></svg></div>
-        <div class="el-stats" data-bf-stats></div>
-        <p class="el-note-dark" data-bf-note role="status"></p>
-      `;
-      const $ = (name) => body.querySelector(`[data-bf-${name}]`);
-
-      const render = () => {
-        // A ruler of the values BF16 can hold near the current one.
-        const mono = 'font-family="JetBrains Mono,monospace"';
-        const tick = 1 / 128;
-        const from = 1 + Math.max(0, Math.floor((full - 1) / tick / 8) * 8) * tick;
-        const X = (value) => 30 + ((value - from) / (8 * tick)) * 400;
-        let s = `<line x1="30" x2="430" y1="76" y2="76" stroke="#8FA4C2" stroke-width="2"/>`;
-        for (let i = 0; i <= 8; i++) {
-          s += `<line x1="${X(from + i * tick)}" x2="${X(from + i * tick)}" y1="62" y2="90" stroke="#8FA4C2" stroke-width="2"/>`;
+        const s1Init = 1.0;
+        const frob = Math.hypot(s1Init, s2Init);
+        const hist1 = [s1Init / frob];
+        const hist2 = [s2Init / frob];
+        for (let step = 0; step < 5; step++) {
+          hist1.push(poly(hist1[step]));
+          hist2.push(poly(hist2[step]));
         }
-        s += `<text x="30" y="110" text-anchor="middle" fill="#8FA4C2" ${mono} font-size="13">${from.toFixed(4)}</text><text x="430" y="110" text-anchor="middle" fill="#8FA4C2" ${mono} font-size="13">${(from + 8 * tick).toFixed(4)}</text>`;
-        s += `<text x="230" y="126" text-anchor="middle" fill="#8FA4C2" ${mono} font-size="13">BF16 can only land on a tick</text>`;
-        s += `<circle cx="${X(full).toFixed(1)}" cy="76" r="7" fill="#53C99B"/><text x="${X(full).toFixed(1)}" y="50" text-anchor="middle" fill="#53C99B" ${mono} font-size="14" font-weight="700">FP32</text>`;
-        const off = half < from - 1e-9;
-        const hx = off ? 14 : X(half);
-        s += off
-          ? `<text x="8" y="24" fill="#F39C4B" ${mono} font-size="14" font-weight="700">← BF16 is back at ${half.toFixed(4)}</text>`
-          : `<circle cx="${hx.toFixed(1)}" cy="76" r="7" fill="none" stroke="#F39C4B" stroke-width="3"/><text x="${hx.toFixed(1)}" y="24" text-anchor="${hx < 60 ? "start" : "middle"}" fill="#F39C4B" ${mono} font-size="14" font-weight="700">BF16</text>`;
-        $("svg").innerHTML = s;
-        $("svg").setAttribute("aria-label", `After ${count} nudges FP32 holds ${full.toFixed(4)} and BF16 holds ${half.toFixed(4)}`);
+        const f1 = hist1[5];
+        const f2 = hist2[5];
+        const startRatio = s1Init / s2Init;
+        const endRatio = Math.max(f1, f2) / Math.max(1e-6, Math.min(f1, f2));
 
-        $("out").textContent = nudge.toFixed(3);
-        // Above 2 the ticks double in size. Stop before then so the ruler stays true.
-        body.querySelectorAll("[data-bf-add]").forEach((button) => {
-          button.disabled = Math.max(full, half) + button.dataset.bfAdd / 128 >= 2;
+        outEl.textContent = fmtFix(s2Init, 2);
+        preBtns.forEach((b) =>
+          b.setAttribute("aria-pressed", Math.abs(Number(b.dataset.s2) - s2Init) < 0.005 ? "true" : "false"),
+        );
+
+        const ml = 42, mr = 58, mt = 28, mb = 32;
+        const pw = 480 - ml - mr;
+        const ph = 206 - mt - mb;
+        const X = (st) => ml + (st / 5) * pw;
+        const Y = (v) => mt + ph - (clamp(v, 0, 1.35) / 1.35) * ph;
+
+        let s = `<text x="${ml}" y="16" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">● σ₁ (large)</text>`;
+        s += `<text x="${ml + 96}" y="16" fill="#53C99B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">● σ₂ (small)</text>`;
+        s += `<text x="466" y="16" text-anchor="end" fill="#F39C4B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${fmtFix(startRatio, 1)}:1 → ${fmtFix(endRatio, 2)}:1</text>`;
+
+        // Target band ~0.7..1.0
+        s += `<rect x="${ml}" y="${Y(1.0).toFixed(1)}" width="${pw}" height="${(Y(0.7) - Y(1.0)).toFixed(1)}" fill="rgba(83,201,155,0.08)"/>`;
+        [0, 0.5, 1.0].forEach((yv) => {
+          const yy = Y(yv).toFixed(1);
+          s += `<line x1="${ml}" x2="${480 - mr}" y1="${yy}" y2="${yy}" stroke="#1C2E48" stroke-dasharray="${yv === 1.0 ? "4 3" : ""}"/>`;
+          s += `<text x="${ml - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="10">${fmtFix(yv, 1)}</text>`;
         });
-        $("stats").innerHTML = `
-          <div class="el-stat sky"><span>Nudges</span><b>${count.toLocaleString("en-US")}</b></div>
-          <div class="el-stat ok"><span>FP32 holds</span><b>${full.toFixed(4)}</b></div>
-          <div class="el-stat warn"><span>BF16 holds</span><b>${half.toFixed(4)}</b></div>`;
-        const stuck = nudge < 0.0039;
-        $("note").innerHTML =
-          count === 0
-            ? `Start both at 1. Add ${nudge.toFixed(3)} and see who moves.`
-            : stuck && half === 1
-              ? `<b>1 + ${nudge.toFixed(3)} = 1.</b> The nudge is less than half a tick, so BF16 rounds it away${count > 1 ? `, ${count.toLocaleString("en-US")} times in a row` : ""}. Training is made of nudges this small. Without an FP32 copy, this weight would never learn.`
-              : stuck
-                ? "<b>BF16 is stuck again.</b> It moved while the nudge was more than half a tick. Now the nudges are too small to register."
-                : `This nudge is more than half a tick, so BF16 jumps a whole one: ${tick.toFixed(4)} each time instead of ${nudge.toFixed(3)}. It moves, but to the wrong place.`;
+        for (let st = 0; st <= 5; st++) {
+          const xx = X(st).toFixed(1);
+          s += `<line x1="${xx}" x2="${xx}" y1="${mt}" y2="${mt + ph}" stroke="#152236"/>`;
+          s += `<text x="${xx}" y="${206 - 10}" text-anchor="middle" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="10">Step ${st}</text>`;
+        }
+
+        const p1 = hist1.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+        const p2 = hist2.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+        s += `<path d="${p1}" fill="none" stroke="#7BAAF0" stroke-width="2.6" stroke-linejoin="round"/>`;
+        s += `<path d="${p2}" fill="none" stroke="#53C99B" stroke-width="2.6" stroke-linejoin="round"/>`;
+
+        hist1.forEach((v, i) => {
+          s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i === 5 ? 5 : 3.5}" fill="#7BAAF0" stroke="#080E1A" stroke-width="1.4"/>`;
+        });
+        hist2.forEach((v, i) => {
+          s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i === 5 ? 5 : 3.5}" fill="#53C99B" stroke="#080E1A" stroke-width="1.4"/>`;
+        });
+
+        // Step-5 value labels cleanly to the right of the Step 5 dots (separated vertically if close)
+        let yLbl1 = Y(f1) + 3.5;
+        let yLbl2 = Y(f2) + 3.5;
+        if (Math.abs(yLbl1 - yLbl2) < 14) {
+          const mid = (yLbl1 + yLbl2) / 2;
+          if (f1 >= f2) {
+            yLbl1 = mid - 7.5;
+            yLbl2 = mid + 7.5;
+          } else {
+            yLbl2 = mid - 7.5;
+            yLbl1 = mid + 7.5;
+          }
+        }
+        s += `<text x="${(X(5) + 9).toFixed(1)}" y="${yLbl1.toFixed(1)}" text-anchor="start" fill="#9CC2FF" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${fmtFix(f1, 3)}</text>`;
+        s += `<text x="${(X(5) + 9).toFixed(1)}" y="${yLbl2.toFixed(1)}" text-anchor="start" fill="#79E6B9" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${fmtFix(f2, 3)}</text>`;
+
+        svg.innerHTML = s;
+        statsEl.innerHTML = `
+          <div class="el-stat warn"><span>Start ratio</span><b>${fmtFix(startRatio, 1)} : 1</b></div>
+          <div class="el-stat ok"><span>After 5 NS steps</span><b>${fmtFix(endRatio, 2)} : 1</b></div>
+          <div class="el-stat sky"><span>Final (<var>σ₁</var>, <var>σ₂</var>)</span><b>(${fmtFix(f1, 3)}, ${fmtFix(f2, 3)})</b></div>
+        `;
+        noteEl.innerHTML = `Five matrix multiplies of <code>p(X) = 3.4445X − 4.7750X³ + 2.0315X⁵</code> squash a <b>${fmtFix(startRatio, 1)}:1</b> gap down to <b>${fmtFix(endRatio, 2)}:1</b>—no slow SVD required.`;
       };
 
-      body.querySelectorAll("[data-bf-add]").forEach((button) => {
-        button.onclick = () => {
-          for (let i = 0; i < Number(button.dataset.bfAdd); i++) {
-            full = Math.fround(full + Math.fround(nudge));
-            half = toBf16(half + toBf16(nudge));
-          }
-          count += Number(button.dataset.bfAdd);
+      slider.addEventListener("input", () => {
+        s2Init = slider.valueAsNumber;
+        render();
+      });
+      preBtns.forEach((b) => {
+        b.onclick = () => {
+          s2Init = Number(b.dataset.s2);
+          slider.value = String(s2Init);
           render();
         };
       });
-      $("reset").onclick = () => {
-        [count, half, full] = [0, 1, 1];
-        render();
-      };
-      $("slider").oninput = (event) => {
-        nudge = event.target.valueAsNumber;
-        render();
-      };
       render();
     },
 

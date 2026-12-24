@@ -114,7 +114,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
-    v = "?v=20261224a"
+    v = "?v=20261224b"
     katex_tag = (
         f'<link rel="stylesheet" href="{relative}katex/katex.min.css{v}">'
         if use_katex
@@ -1593,11 +1593,11 @@ def build_sitemaps():
 <meta property="og:description" content="{e(sm_desc)}">
 <meta property="og:url" content="https://openpretrain.ai/sitemap/">
 <meta property="og:image" content="https://openpretrain.ai/assets/og-series.png">
-<link rel="icon" href="../assets/mark.svg?v=20261224a">
-<link rel="stylesheet" href="../style.css?v=20261224a"><link rel="stylesheet" href="../guides/guide.css?v=20261224a">
+<link rel="icon" href="../assets/mark.svg?v=20261224b">
+<link rel="stylesheet" href="../style.css?v=20261224b"><link rel="stylesheet" href="../guides/guide.css?v=20261224b">
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261224a" alt="" width="36" height="36">Open Pretraining</a>
+<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261224b" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="../">Home</a><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../timeline/">Timeline</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
@@ -1679,7 +1679,7 @@ def build_sitemaps():
   </div>
 </div></section>
 </main>
-<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261224a" alt="" width="30" height="30">Open Pretraining</a>
+<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261224b" alt="" width="30" height="30">Open Pretraining</a>
 <a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../timeline/">Timeline</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 <script>
 (() => {{
