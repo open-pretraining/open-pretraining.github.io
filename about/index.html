@@ -149,12 +149,27 @@
               </figcaption>
             </figure>
             <details class="aside" id="fine-print">
-              <summary>The fine print on our fictional 4,096-bit One-Time Plaid</summary>
+              <summary>The fine print on our fictional 4,096-bit One-Time Plaid (<code>AGENTS.md</code>)</summary>
               <p>
                 Our <a href="../#contribute">contributor guide</a> jokes that unnamed AI pull requests must
-                first crack our <b>4,096-bit One-Time Plaid</b> (harvested from unpaired dryer socks; broken
-                in seconds with a flashlight behind the lint trap). Blanket bans sweep so wide that a
-                fictional laundry cipher and a real defensive audit hit the same wall.
+                first crack our <b>4,096-bit One-Time Plaid</b> before submitting code. Here is the actual
+                “challenge specification,” styled like an overly serious <code>AGENTS.md</code> file:
+              </p>
+              <pre><code># AGENTS.md — Mandatory Pre-PR Cryptographic Gate (v0.42-lint)
+
+Before opening an undisclosed AI pull request, recover the 4,096-bit key
+for our One-Time Plaid (OTP-4096) cipher:
+
+  Ciphertext : 53-4F-43-4B-53-20-41-52-45-20-4E-4F-54-20-52-53-41
+  Key source : 1 unpaired argyle sock + 1 mismatched ankle sock
+               (tumbled 45 min on Medium Heat; entropy pool = lint trap)
+  Hint       : XOR with 0x00, or shine a flashlight behind the dryer.
+
+Notice: Submitting this laundry joke to a commercial model may trigger
+[cryptanalysis] safeguards. Do not cite this file in an actual audit.</code></pre>
+              <p>
+                (Spoiler: the hex is plain ASCII for <code>SOCKS ARE NOT RSA</code>. Blanket bans sweep so
+                wide that a fictional laundry cipher and a real defensive audit hit the exact same wall.)
               </p>
             </details>
           </div>
@@ -174,7 +189,7 @@
                 <div class="debate-split">
                   <div class="debate-side">
                     <span class="debate-pill">Case for</span>
-                    <p>Chips are trackable at the fab, whereas algorithmic breakthroughs spread overnight once published.</p>
+                    <p>Physical GPUs can be counted and controlled in factories and data centers, whereas algorithmic breakthroughs spread worldwide the moment a paper is posted.</p>
                   </div>
                   <div class="debate-side">
                     <span class="debate-pill against">Case against</span>
@@ -318,5 +333,17 @@
         ><a href="../#contribute">Contribute</a><a href="https://tryardent.com">By Ardent ↗</a>
       </div>
     </footer>
+    <script>
+      if (location.hash === "#fine-print") {
+        var fp = document.getElementById("fine-print");
+        if (fp) fp.open = true;
+      }
+      window.addEventListener("hashchange", function () {
+        if (location.hash === "#fine-print") {
+          var fp = document.getElementById("fine-print");
+          if (fp) fp.open = true;
+        }
+      });
+    </script>
   </body>
 </html>
