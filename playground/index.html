@@ -7,7 +7,7 @@
     <title>Micro-Hatchling Live · Open Pretraining</title>
     <meta
       name="description"
-      content="Train a real ~8K-parameter character-level Transformer from random weights live in your browser—exact analytical backprop, AdamW vs. SGD, live loss curves, text sampling, and 2-head causal attention heatmaps."
+      content="Train a real ~7.4K-parameter character-level Transformer from random weights live in your browser—exact analytical backprop, AdamW vs. SGD, live loss curves, text sampling, and 2-head causal attention heatmaps."
     />
     <link rel="canonical" href="https://openpretrain.ai/playground/" />
     <meta property="og:type" content="website" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="Micro-Hatchling Live · Open Pretraining" />
     <meta
       property="og:description"
-      content="Paste any text, click Train, and watch a real ~8,000-parameter Transformer learn from random weights right in your browser—real gradients, real attention heads, zero install."
+      content="Paste any text, click Train, and watch a real ~7,400-parameter Transformer learn from random weights right in your browser—real gradients, real attention heads, zero install."
     />
     <meta property="og:url" content="https://openpretrain.ai/playground/" />
     <meta property="og:image" content="https://openpretrain.ai/assets/og-dragon.png" />
@@ -25,9 +25,9 @@
       name="twitter:description"
       content="Zero-dependency pure-JS Transformer with exact analytical autograd training live in your browser."
     />
-    <link rel="icon" href="../assets/mark.svg?v=20261223d" />
-    <link rel="stylesheet" href="../style.css" />
-    <link rel="stylesheet" href="../guides/guide.css" />
+    <link rel="icon" href="../assets/mark.svg?v=20261223f" />
+    <link rel="stylesheet" href="../style.css?v=20261223f" />
+    <link rel="stylesheet" href="../guides/guide.css?v=20261223f" />
     <style>
       /* Micro-Hatchling Live — Scoped Workbench Styles (Daylight Paper + Dark Blueprint) */
       .pg-wrap {
@@ -716,7 +716,7 @@
     <header>
       <div class="wrap top">
         <a class="brand" href="../"
-          ><img src="../assets/mark.svg?v=20261223d" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../assets/mark.svg?v=20261223f" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../#papers">Papers</a><a href="../guides/">Guides</a
@@ -993,7 +993,7 @@
         <div class="pg-wrap">
           <div class="pg-bridge-card">
             <div class="pg-bridge-copy">
-              <h2>Ready to scale from ~8K weights in JS to 85.7M weights on an 8 GB GPU?</h2>
+              <h2>Ready to scale from ~7.4K weights in JS to 85.7M weights on an 8 GB GPU?</h2>
               <p>
                 Every tensor you just watched train—embeddings, RMSNorm, causal multi-head attention, MLP,
                 cross-entropy loss, and decoupled weight decay—is the exact same math inside our single-file
@@ -1026,16 +1026,16 @@
     <footer>
       <div class="wrap bottom">
         <a href="../" class="brand"
-          ><img src="../assets/mark.svg?v=20261223d" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../assets/mark.svg?v=20261223f" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../#papers">Papers</a><a href="../guides/">Guides</a
         ><a href="../#calculators">Calculators</a><a href="../about/">About</a
-        ><a href="../sitemap/">Site map</a><a href="../guides/#verification">Methods</a
+        ><a href="../sitemap/">Site map</a><a href="../guides/#corrections">Revisions</a
         ><a href="../#contribute">Contribute</a><a href="https://tryardent.com">By Ardent ↗</a>
       </div>
     </footer>
 
-    <script src="./micro_hatchling.js"></script>
+    <script src="./micro_hatchling.js?v=20261223f"></script>
     <script>
       (function () {
         "use strict";
@@ -1193,7 +1193,7 @@
               fmtNum(tl, 2) +
               ", val " +
               fmtNum(vl, 2) +
-              "):</strong> On the exact same seed and batch order, plain SGD moves far slower than AdamW because every weight shares one unscaled step size. Compare by clicking <b>1. Watch words emerge</b> (AdamW hits ~2.1 in 250 steps).";
+              "):</strong> On the exact same seed and batch order, plain SGD moves far slower than AdamW because every weight shares one unscaled step size. Compare by clicking <b>1. Watch words emerge</b> (AdamW hits ~2.26 in 250 steps).";
             return;
           }
           if (st < 80) {
@@ -1495,7 +1495,10 @@
           renderAttentionHead(elAttnSvg1, 1, attn.chars, attn.heads[1], attn.seqLen, "123,170,240");
 
           if (elAttnReadout) {
-            if (model.stepCount === 0) {
+            if (model.exploded) {
+              elAttnReadout.innerHTML =
+                "<b>Weights diverged:</b> Attention weights are non-finite after gradient explosion. Click <b>Lower to Healthy LR &amp; Reset</b> above to restore clean attention maps.";
+            } else if (model.stepCount === 0) {
               elAttnReadout.innerHTML =
                 "<b>Step 0 (untrained):</b> Both triangles are flat uniform gray because random weights spread attention evenly over past letters. Run <b>1. Watch words emerge</b> and watch stripes form—or hover any square.";
             } else {
@@ -1513,10 +1516,15 @@
                   }
                 }
               }
-              const qCh = escHtml(fmtChar(attn.chars[bestR] || "?"));
-              const kCh = escHtml(fmtChar(attn.chars[bestC] || "?"));
-              elAttnReadout.innerHTML =
-                `<b>Step ${model.stepCount}:</b> Bright stripes show learned specialization (e.g., Head 0 links <b>'${qCh}' → '${kCh}'</b> at <b>${(bestP * 100).toFixed(0)}%</b>). Hover or tap any square to inspect it.`;
+              if (bestP >= 0) {
+                const qCh = escHtml(fmtChar(attn.chars[bestR] || "?"));
+                const kCh = escHtml(fmtChar(attn.chars[bestC] || "?"));
+                elAttnReadout.innerHTML =
+                  `<b>Step ${model.stepCount}:</b> Bright stripes show learned specialization (e.g., Head 0 links <b>'${qCh}' → '${kCh}'</b> at <b>${(bestP * 100).toFixed(0)}%</b>). Hover or tap any square to inspect it.`;
+              } else {
+                elAttnReadout.innerHTML =
+                  `<b>Step ${model.stepCount}:</b> Hover or tap any colored square above to inspect attention weights.`;
+              }
             }
           }
         }
@@ -1614,6 +1622,9 @@
           document.querySelectorAll("[data-opt]").forEach((b) =>
             b.setAttribute("aria-pressed", b.dataset.opt === currentOpt ? "true" : "false")
           );
+          document.querySelectorAll("[data-ctx]").forEach((b) =>
+            b.setAttribute("aria-pressed", parseInt(b.dataset.ctx, 10) === currentBlockSize ? "true" : "false")
+          );
           document.querySelectorAll("[data-lr]").forEach((b) =>
             b.setAttribute("aria-pressed", b.dataset.lr === currentLrMode ? "true" : "false")
           );
@@ -1634,6 +1645,7 @@
             currentCorpusKey = cfg.corpus;
             currentOpt = cfg.opt;
             currentLrMode = cfg.lr;
+            currentBlockSize = 24;
             elCorpusInput.value = BUILTIN_CORPORA[currentCorpusKey].text;
             syncControlPressed();
             buildModel(true);
@@ -1657,14 +1669,15 @@
         });
 
         btnReset.addEventListener("click", () => {
+          activeExp = null;
+          syncControlPressed();
           buildModel(false);
         });
 
         btnFixLr.addEventListener("click", () => {
+          activeExp = null;
           currentLrMode = "healthy";
-          document.querySelectorAll("[data-lr]").forEach((b) => {
-            b.setAttribute("aria-pressed", b.dataset.lr === "healthy" ? "true" : "false");
-          });
+          syncControlPressed();
           buildModel(false);
         });
 
@@ -1685,10 +1698,9 @@
         // Optimizer buttons (same seed reset for fair AdamW vs SGD race!)
         document.querySelectorAll("[data-opt]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            activeExp = null;
             currentOpt = btn.dataset.opt;
-            document.querySelectorAll("[data-opt]").forEach((b) => {
-              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-            });
+            syncControlPressed();
             buildModel(false);
           });
         });
@@ -1696,10 +1708,9 @@
         // Context length buttons
         document.querySelectorAll("[data-ctx]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            activeExp = null;
             currentBlockSize = parseInt(btn.dataset.ctx, 10) || 24;
-            document.querySelectorAll("[data-ctx]").forEach((b) => {
-              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-            });
+            syncControlPressed();
             buildModel(false);
           });
         });
@@ -1707,10 +1718,9 @@
         // LR preset buttons (can switch live mid-training OR from scratch!)
         document.querySelectorAll("[data-lr]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            activeExp = null;
             currentLrMode = btn.dataset.lr;
-            document.querySelectorAll("[data-lr]").forEach((b) => {
-              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-            });
+            syncControlPressed();
             const cfg = LR_CONFIGS[currentLrMode];
             if (model) {
               model.lr = cfg.lr;
@@ -1722,10 +1732,9 @@
         // Corpus preset buttons
         document.querySelectorAll("[data-corpus]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            activeExp = null;
             currentCorpusKey = btn.dataset.corpus;
-            document.querySelectorAll("[data-corpus]").forEach((b) => {
-              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-            });
+            syncControlPressed();
             elCorpusInput.value = BUILTIN_CORPORA[currentCorpusKey].text;
             buildModel(true);
           });
@@ -1735,10 +1744,9 @@
         elCorpusInput.addEventListener("input", () => {
           clearTimeout(corpusDebounce);
           corpusDebounce = setTimeout(() => {
-            document.querySelectorAll("[data-corpus]").forEach((b) => {
-              b.setAttribute("aria-pressed", "false");
-            });
+            activeExp = null;
             currentCorpusKey = "custom";
+            syncControlPressed();
             buildModel(false);
           }, 260);
         });

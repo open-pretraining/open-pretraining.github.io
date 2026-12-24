@@ -19,6 +19,7 @@ text = (root / "abstracts.txt").read_text()
 for record, item in zip(records, corpus):
     assert record["arxiv_id"] == item["arxiv_id"]
     assert record["abstract"] == item["abstract"] and item["abstract"] in text
+    assert record.get("tldr", "").strip(), record["arxiv_id"]
     assert record.get("why_it_matters", "").strip(), record["arxiv_id"]
     assert item["abs_url"] == "https://arxiv.org/abs/" + item["arxiv_id"]
     assert item["abs_url"] in text
@@ -85,9 +86,11 @@ with sync_playwright() as pw:
     assert page.evaluate("document.activeElement.id") == "query"
     page.fill("#query", "2203.15556")
     assert page.inner_text("#count") == "1"
-    assert "Why it matters:" in page.locator(".paper-row").first.inner_text()
+    row_text = page.locator(".paper-row").first.inner_text()
+    assert "TL;DR:" in row_text and "Why it matters:" in row_text
     page.click(".paper-row")
-    assert "here is why it matters" in page.inner_text("#paper .why-box").lower()
+    assert "tl;dr" in page.inner_text("#paper .brief-tldr").lower()
+    assert "why it matters" in page.inner_text("#paper .brief-why").lower()
     assert page.inner_text("#paper .abs-text").strip()
     assert page.get_attribute("#paper a", "href") == "https://arxiv.org/abs/2203.15556"
     page.click("#cite")

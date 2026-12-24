@@ -8,7 +8,7 @@ guide = dict(
     quick="tokenizer",
     topic="Text representation",
     read_min=4,
-    hook="A language model never sees a single letter—only a stream of integer IDs. Add one extra entry to a 65,536-word dictionary and your dataset doubles on disk overnight.",
+    hook="A language model never sees a single letter—only a stream of integer IDs. Add one extra entry to a 65,536-token dictionary and your dataset doubles on disk overnight.",
     summary="An intuitive floor-by-floor guide to tokenization: why models read integer IDs instead of letters, how the 65,537 binary cliff doubles shard storage, why Bits Per Byte exposes lying perplexity scores, and how vocabulary scaling, multilingual fertility, SuperBPE, and byte patches work.",
     lead="Your vocabulary holds 65,536 tokens and your training corpus sits neatly in 2 GB on disk. Add one single special token — entry #65,537 — and the exact same text swells to 4 GB overnight.",
     hero_stats=[
@@ -112,8 +112,8 @@ guide = dict(
                 ],
                 worked=dict(
                     label="Worked example · Model A (raw loss 2.2) vs. Model B (raw loss 3.1)",
-                    tex=r"\mathrm{BPB}_A = \frac{2.2 / \ln 2}{3.5} = 0.907, \qquad \mathrm{BPB}_B = \frac{3.1 / \ln 2}{5.5} = 0.813",
-                    note="Put on the same byte-level yardstick, Model B—whose raw loss looked 41% worse—actually beats Model A by <b>10.4%</b>!",
+                    tex=r"\mathrm{BPB}_A = \frac{2.2 / \ln 2}{3.5} \approx 0.907, \qquad \mathrm{BPB}_B = \frac{3.1 / \ln 2}{5.5} \approx 0.813",
+                    note="Put on the same byte-level yardstick, Model B—whose raw loss looked 41% worse—actually beats Model A by <b>10.3%</b>!",
                 ),
             ),
             after_prose=[],

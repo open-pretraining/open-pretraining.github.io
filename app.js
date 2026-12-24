@@ -335,11 +335,15 @@ function render() {
           ? '<span class="guide-tag">Guide: ' + esc(guides[0].tag) + "</span>"
           : "";
         const pm = plMeta.get(p.arxiv_id);
+        const tldrLine = p.tldr
+          ? '<span class="tldr-line"><b>TL;DR:</b> ' + esc(p.tldr) + "</span>"
+          : "";
+        const whyLine = p.why_it_matters
+          ? '<span class="why-line"><b>Why it matters:</b> ' + esc(p.why_it_matters) + "</span>"
+          : "";
         const plNote = pm
-          ? '<span class="pl-note"><b>' + pm.step + "</b> · Read this for: " + esc(pm.note) + "</span>"
-          : p.why_it_matters
-            ? '<span class="why-line"><b>Why it matters:</b> ' + esc(p.why_it_matters) + "</span>"
-            : "";
+          ? '<span class="pl-note"><b>' + pm.step + "</b> · Read this for: " + esc(pm.note) + "</span>" + tldrLine
+          : tldrLine + whyLine;
         const saved = progress ? progress.isBookmarked(p.arxiv_id) : false;
         return (
           '<div class="paper-item">' +
@@ -411,11 +415,22 @@ function paperInfo(p) {
     .map((g) => '<a class="btn guide-btn" href="' + esc(g.href) + '">' + esc(g.label) + "</a>")
     .join("");
   const saved = progress ? progress.isBookmarked(p.arxiv_id) : false;
-  const whyHtml = p.why_it_matters
-    ? '<div class="why-box"><span class="why-k">Here is why it matters</span><p>' +
-      esc(p.why_it_matters) +
-      "</p></div>"
-    : "";
+  const briefParts = [];
+  if (p.tldr) {
+    briefParts.push(
+      '<div class="brief-row brief-tldr"><span class="brief-k">TL;DR</span><p>' +
+        esc(p.tldr) +
+        "</p></div>",
+    );
+  }
+  if (p.why_it_matters) {
+    briefParts.push(
+      '<div class="brief-row brief-why"><span class="brief-k">Why it matters</span><p>' +
+        esc(p.why_it_matters) +
+        "</p></div>",
+    );
+  }
+  const briefHtml = briefParts.length ? '<div class="paper-brief">' + briefParts.join("") + "</div>" : "";
   dialog.innerHTML =
     '<button type="button" class="close" aria-label="Close">' +
     icon("close") +
@@ -431,7 +446,7 @@ function paperInfo(p) {
     " · arXiv " +
     esc(p.arxiv_id) +
     "</small>" +
-    whyHtml +
+    briefHtml +
     '<h3 class="abs-heading">Abstract</h3><p class="abs-text">' +
     esc(p.abstract) +
     "</p>" +
@@ -604,6 +619,7 @@ const guideSlugs = {
 };
 function route() {
   const [view, sub] = location.hash.slice(1).split("/");
+  if (view === "main" || view === "top") return;
   if (view === "guides") {
     const slug = sub && guideSlugs[sub] ? guideSlugs[sub] + "/" : "";
     location.replace("guides/" + slug);
@@ -612,8 +628,6 @@ function route() {
   const library = !["calculators", "about", "contribute"].includes(view);
   $("paper").close();
   $("hero").hidden = $("papers").hidden = !library;
-  if ($("start-strip")) $("start-strip").hidden = !library;
-  if ($("new-strip")) $("new-strip").hidden = !library;
   renderResumeBar();
   $("page").hidden = library;
   document.querySelectorAll("nav a").forEach((link) => {
@@ -635,7 +649,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-fetch("papers.json")
+fetch("papers.json?v=20261223f")
   .then((res) => res.json())
   .then((data) => {
     papers = data;
@@ -645,6 +659,7 @@ fetch("papers.json")
       p.index = [
         p.title,
         p.short_label,
+        p.tldr || "",
         p.why_it_matters || "",
         p.arxiv_id,
         p.authors.join(" "),

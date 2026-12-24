@@ -14,11 +14,11 @@ guide = dict(
     hero_stats=[
         ("20:1 → 1.09:1", "Singular-value squeeze from 5 matrix multiplies of Newton-Schulz"),
         ("0.0039", "BF16 rounding dead zone near 1.0 — smaller steps vanish without FP32 masters"),
-        ("~25% less", "Static optimizer memory when Muon drops AdamW’s v buffer on 2D layers"),
+        ("~25% less", "Total static training memory when Muon drops AdamW’s v buffer on 2D layers"),
     ],
     index_facts=[
         ("20:1 → 1.09:1", "5-step Newton-Schulz squeeze"),
-        ("16 → ~12.4 B", "static bytes/weight with Muon"),
+        ("16 → ~12.5 B", "static bytes/weight with Muon"),
         ("√(τ / S_max)", "QK-Clip attention guardrail"),
     ],
     index_cta="Ride the elevator from the foggy canyon to Muon",
@@ -59,7 +59,7 @@ guide = dict(
             prose=[
                 "<p>AdamW looks at a hidden layer of weights and sees millions of unrelated volume knobs, rescaling each entry by its own gradient history. <b>Muon</b> steps back and treats each hidden layer as what it truly is: a <b>2D matrix</b> that stretches and rotates incoming signals along coupled directions.</p>",
                 "<p>Most raw gradient matrices are heavily lopsided — a few loud directions (large <b>singular values</b>) dominate the update while quieter, useful features barely move. The ideal geometric fix is the matrix’s <b>polar factor <code>UVᵀ</code></b>, which preserves every direction while mapping every nonzero singular value to an exact <b>1.0</b> so faint directions learn just as fast as loud ones.</p>",
-                "<p>Running an exact SVD on every step would be far too slow, so Muon approximates the polar factor with <b>five fast polynomial steps (quintic Newton-Schulz, <code>NS₅</code>)</b>. Crucially, five steps do <em>not</em> snap singular values to an exact <code>1.0</code>: on <code>diag(1.0, 0.05)</code> — a <b>20:1</b> imbalance — <code>NS₅</code> outputs <b><code>(0.758, 0.698)</code></b>, compressing a 20:1 spread down to <b>1.09:1</b> in five quick matrix multiplies.</p>",
+                "<p>Running an exact SVD on every step would be far too slow, so Muon approximates the polar factor with <b>five fast polynomial steps (quintic Newton-Schulz, <code>NS₅</code>)</b>. Crucially, five steps do <em>not</em> snap singular values to an exact <code>1.0</code>: on <code>diag(1.0, 0.05)</code> — a <b>20:1</b> imbalance — <code>NS₅</code> outputs <b><code>(0.698, 0.758)</code></b>, compressing a 20:1 spread down to <b>1.09:1</b> in five quick matrix multiplies.</p>",
             ],
             toy=dict(
                 id="opt_ns5",
@@ -68,7 +68,7 @@ guide = dict(
             ),
             callout=(
                 "Ideal polar factor vs. 5-step Newton-Schulz",
-                r"An exact polar factor \(U V^{\top}\) snaps every nonzero singular value to <b>1.000</b>. Muon’s 5-step quintic approximation stops slightly below 1 (mapping \(\mathrm{diag}(1.0, 0.05)\) to \(0.758\) and \(0.698\)), yet still crushes a 20:1 spread down to <b>1.09:1</b> using pure matrix multiplications.",
+                r"An exact polar factor \(U V^{\top}\) snaps every nonzero singular value to <b>1.000</b>. Muon’s 5-step quintic approximation stops slightly below 1 (mapping \(\mathrm{diag}(1.0, 0.05)\) to \(0.698\) and \(0.758\)), yet still crushes a 20:1 spread down to <b>1.09:1</b> using pure matrix multiplications.",
             ),
         ),
         dict(
@@ -220,7 +220,7 @@ guide = dict(
             "Apply Muon’s 5-step quintic Newton-Schulz polynomial to diag(1.0, 0.05) (a 20:1 singular-value spread). What comes out?",
             [
                 "Exact (1.000, 1.000), identical to a full SVD polar factor",
-                "Roughly (0.758, 0.698) — a 1.09:1 ratio, tightly compressed without landing on exact 1.0",
+                "Roughly (0.698, 0.758) — a 1.09:1 ratio, tightly compressed without landing on exact 1.0",
                 "Still roughly (1.000, 0.050) — five steps barely change faint directions",
             ],
             1,
@@ -257,7 +257,7 @@ guide = dict(
         "2610.37647",
     ],
     verified_date="2026-12-23",
-    check="Verified all 17 arXiv citations against papers.json. Checked ideal polar factor UVᵀ vs. 5-step quintic Newton-Schulz behavior on diag(1.0, 0.05) → (0.758, 0.698) (20:1 → 1.09:1), BF16 mantissa spacing ulp(1.0) = 2⁻⁷ (rounding dead zone 2⁻⁸ ≈ 0.0039), Muon rectangular RMS matching 0.2·√max(m, n), and Kimi K2 QK-Clip bilinear rescaling √(τ / S_max).",
+    check="Verified all 17 arXiv citations against papers.json. Checked ideal polar factor UVᵀ vs. 5-step quintic Newton-Schulz behavior on diag(1.0, 0.05) → (0.698, 0.758) (20:1 → 1.09:1), BF16 mantissa spacing ulp(1.0) = 2⁻⁷ (rounding dead zone 2⁻⁸ ≈ 0.0039), Muon rectangular RMS matching 0.2·√max(m, n), and Kimi K2 QK-Clip bilinear rescaling √(τ / S_max).",
     revisions=[
         (
             "2026-12-23",

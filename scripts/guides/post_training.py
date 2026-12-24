@@ -61,7 +61,7 @@ guide = dict(
             toy=dict(
                 id="post_grpo",
                 kicker="Roll a group of drafts & watch GRPO grade them",
-                sub="Vary single-try solve rate and group size to see how GRPO turns pass/fail scores into group-relative advantages — and how oracle pass@k climbs with independent tries.",
+                sub="Toggle any of the 4 rollouts between pass and fail to shift μ and see how GRPO assigns group-relative advantages — then slide k to see oracle pass@k climb with independent tries.",
             ),
             callout=(
                 "Generation vs. selection",
@@ -182,7 +182,7 @@ guide = dict(
                 aid="2501.12948",
                 label="DeepSeek-R1 · Pure-RL Reasoning",
                 accent="p2",
-                start_here="Section 2.2 (DeepSeek-R1-Zero): watching self-verification and longer reasoning chains emerge directly from verifiable rewards.",
+                start_here="Section 2 (DeepSeek-R1-Zero, §§2.2–2.3 & Fig. 1–2): watching self-verification and longer reasoning chains emerge directly from verifiable rewards.",
                 skip_first="Long distillation comparison tables in Section 3 on your first read.",
             ),
         ],

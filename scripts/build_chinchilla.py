@@ -897,6 +897,22 @@ ISOFLOP_SCRIPT = r"""
 
   // Initial state: 10^21 FLOPs preset (clearly shows both valley min and user dot)
   setPreset("e21");
+
+  // Record last-read guide in local-only OPProgress once deferred progress.js loads
+  var recordGuide = function () {
+    if (window.OPProgress) {
+      window.OPProgress.setLastGuide({
+        slug: "read-chinchilla",
+        title: "Read Chinchilla With Me",
+        section: location.hash || "",
+      });
+    }
+  };
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", recordGuide);
+  } else {
+    recordGuide();
+  }
 })();
 """
 
@@ -1149,7 +1165,7 @@ def build_body():
     <div class="toy-card" id="isoflop-toy">
       <span class="toy-k">Interactive &sect;3.2 Lab &middot; Live IsoFLOP Parabola</span>
       <p class="toy-sub">
-        Slide compute budget \(C\) from \(10^{{19}}\) to \(10^{{23}}\) FLOPs (or click a preset, from our
+        Slide compute budget \(C\) from \(8.8\times 10^{{17}}\) to \(5.8\times 10^{{23}}\) FLOPs (or click a preset, from our
         8 GB Dragon run up to Chinchilla’s \(5.8\times 10^{{23}}\) FLOPs) and drag your test model size
         \(N\) along the exact parametric valley.
       </p>
@@ -1170,7 +1186,7 @@ def build_body():
               <label for="iso-c-slider">Compute budget \(C\) (log scale)</label>
               <output id="iso-c-out" for="iso-c-slider">1.00&times;10&sup2;&sup1; FLOPs</output>
             </div>
-            <input id="iso-c-slider" type="range" min="17.9445" max="23.7634" step="0.01" value="21.0" />
+            <input id="iso-c-slider" type="range" min="17.9444" max="23.7635" step="0.0001" value="21.0" />
           </div>
           <div class="sl-box">
             <div class="sl-head">
@@ -1342,12 +1358,12 @@ def build_body():
         <span class="rc-note-k">What the authors didn’t shout from the rooftops</span>
         <p>
           Two subtle details tucked into &sect;4 and Appendix F: first, Gopher trained with
-          <b>Adafactor</b>, whereas Chinchilla switched to <b>AdamW</b> (plus minor MassiveText mix and
+          <b>Adam</b>, whereas Chinchilla switched to <b>AdamW</b> (plus minor MassiveText mix and
           tokenizer updates) — small-scale ablations confirmed AdamW helped modestly, though the
           4&times;-smaller / 4.7&times;-more-data rebalance drove the bulk of the gain. Second, if you
           multiply \(6 \times 280\text{{B}} \times 300\text{{B}} = 5.04\times 10^{{23}}\) vs.
           \(6 \times 70\text{{B}} \times 1.4\text{{T}} = 5.88\times 10^{{23}}\), they differ slightly
-          from Table A3’s matched \(5.76\times 10^{{23}}\) because \(6ND\) is a clean shortcut that
+          from Table 3’s matched \(5.76\times 10^{{23}}\) because \(6ND\) is a clean shortcut that
           drops attention \(O(L^2)\) and embedding FLOPs!
         </p>
       </div>
@@ -1520,10 +1536,11 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261223d" />
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="../guide.css" />
-    <link rel="stylesheet" href="../katex/katex.min.css" />
+    <link rel="icon" href="../../assets/mark.svg?v=20261223f" />
+    <link rel="stylesheet" href="../../style.css?v=20261223f" />
+    <link rel="stylesheet" href="../guide.css?v=20261223f" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223f" />
+    <script defer src="../../progress.js?v=20261223f"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
@@ -1531,7 +1548,7 @@ def build_page():
     <header>
       <div class="wrap top">
         <a class="brand" href="../../"
-          ><img src="../../assets/mark.svg?v=20261223d" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261223f" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
@@ -1551,11 +1568,11 @@ def build_page():
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261223d" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261223f" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers ({n_papers})</a><a href="../">Guides</a
         ><a href="../../#calculators">Calculators</a><a href="../../about/">About</a
-        ><a href="../../sitemap/">Site map</a><a href="../#verification">Methods</a
+        ><a href="../../sitemap/">Site map</a><a href="../#corrections">Revisions</a
         ><a href="../../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a
         ><a href="https://tryardent.com">By Ardent ↗</a>
       </div>

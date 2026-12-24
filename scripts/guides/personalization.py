@@ -54,7 +54,7 @@ guide = dict(
             badge_cls="f1",
             title="Did it actually learn your taste — or did you get lucky?",
             prose=[
-                "<p><b>Reported findings from PersonalLLM (<code>2409.20296</code>):</b> First, simply pasting a demographic persona into a prompt barely escapes the average voice. Across 10,402 open-ended prompts, 500 distinct PersonaHub personas still collapsed onto the exact same majority winner <b>~90% of the time</b>, whereas sparse individual preference mixtures cut that collapse to <b>~50%</b>.</p>",
+                "<p><b>Reported findings from PersonalLLM (<code>2409.20296</code>):</b> First, simply pasting a demographic persona into a prompt barely escapes the average voice. Across the 1,000-prompt test set (from 10,402 open-ended prompts), 500 distinct PersonaHub personas still collapsed onto the exact same majority winner <b>~90% of the time</b>, whereas sparse individual preference mixtures cut that collapse to <b>~50%</b>.</p>",
                 "<p>Second, when steering <b>Llama-3-8B-Instruct</b> in-context with a user’s past choices, showing <b>Winning-Only examples</b> beat showing Winning + Losing pairs. Attention has no “anti-copy” switch: putting rejected answers inside the prompt still primes the model to echo the very phrasing you disliked!</p>",
                 "<p><b>A proposed single-user workflow worth testing:</b> Before trusting any personalized setup, lock away a held-out split of real prompts and run a <b>blind, position-randomized A/B test</b> against your baseline. Tiny vibe checks fool everyone: preferring your tuned model on <b>13 of 20</b> blind pairs (<b>65%</b>) still has a <b>Wilson 95% lower bound of 43.3%</b> — well below a 50% coin flip.</p>",
             ],
@@ -158,7 +158,7 @@ guide = dict(
                 aid="2409.20296",
                 label="PersonalLLM · Mixtures & Winning-Only ICL",
                 accent="",
-                start_here="Sections 3 and 5: the ~90% vs. ~50% persona-collapse result, the Dirichlet(α = 0.05) reward mixture, and the Llama-3-8B-Instruct Winning-Only ICL finding.",
+                start_here="Sections 3 and 4: the ~90% vs. ~50% persona-collapse result, the Dirichlet(α = 0.05) reward mixture, and the Llama-3-8B-Instruct Winning-Only ICL finding.",
                 skip_first="Full per-reward-model appendix tables on your first pass.",
             ),
             dict(
@@ -257,7 +257,7 @@ guide = dict(
         "2504.07070",
     ],
     verified_date="2026-12-23",
-    check="Verified all 20 arXiv citations against papers.json. Separated reported PersonalLLM (2409.20296) findings (~90% vs. ~50% top-1 collapse across 10,402 prompts, Winning-Only ICL outperforming Win+Lose on Llama-3-8B-Instruct, Dirichlet α = 0.05 mixtures) and PRISM (2404.16019) findings (1,500 users, 75 countries) from the proposed single-user blind A/B workflow. Verified exact Wilson 95% lower bound at n = 20, 13/20 = 65% → 43.3%.",
+    check="Verified all 20 arXiv citations against papers.json. Separated reported PersonalLLM (2409.20296) findings (~90% vs. ~50% top-1 collapse on the 1,000-prompt test set of 10,402 prompts, Winning-Only ICL outperforming Win+Lose on Llama-3-8B-Instruct, Dirichlet α = 0.05 mixtures) and PRISM (2404.16019) findings (1,500 users, 75 countries) from the proposed single-user blind A/B workflow. Verified exact Wilson 95% lower bound at n = 20, 13/20 = 65% → 43.3%.",
     revisions=[
         (
             "2026-12-23",

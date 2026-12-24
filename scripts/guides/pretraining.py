@@ -12,12 +12,12 @@ guide = dict(
     summary="An intuitive floor-by-floor guide to LLM pretraining: why next-word prediction builds understanding, how the 6ND compute seesaw trades size against data, how to read the Chinchilla equation, and where modern data curation, MoE, and low-precision papers go next.",
     lead="Training Llama 3 8B meant feeding one neural network 15 trillion tokens — roughly 150 million paperback novels, or reading a whole book every second for nearly five years. Hold the computer budget fixed, though, and doubling the model's size cuts its reading list in half.",
     hero_stats=[
-        ("C ≈ 6ND", "Multiply-adds per dense run: 2 forward, 4 backward per weight per token"),
+        ("C ≈ 6ND", "FLOPs per dense run: 2 forward, 4 backward per weight per token"),
         ("~150M novels", "Rough paperback equivalent of Llama 3 8B’s 15T-token reading diet"),
         ("~4 passes", "Times you can reread clean text before extra epochs lose steam"),
     ],
     index_facts=[
-        ("C ≈ 6ND", "multiply-adds per dense training run"),
+        ("C ≈ 6ND", "FLOPs per dense training run"),
         ("~20 : 1", "Chinchilla tokens-per-weight balance"),
         ("~4 passes", "before rereading text loses steam"),
     ],
@@ -128,7 +128,7 @@ guide = dict(
                 ],
                 worked=dict(
                     label="Worked example · Dragon (85.7M, 20:1 Chinchilla)",
-                    tex=r"C \approx 6 \times 85.7{\times}10^{6} \times 1.71{\times}10^{9} \approx 8.80{\times}10^{17}\ \text{FLOPs}",
+                    tex=r"C \approx 6 \times 85.7{\times}10^{6} \times 1.71{\times}10^{9} \approx 8.79{\times}10^{17}\ \text{FLOPs}",
                     note=r"Divide by \(15\ \text{TFLOP/s} \times 3{,}600\ \text{s/h}\) on a consumer 8 GB GPU and you get <b>16.3 hours projected</b> — the exact baseline in Dragon.",
                 ),
             ),

@@ -2347,7 +2347,7 @@
         { nm: "GPT-2 (124M MHA)", L: 12, kvH: 12, dh: 64, mla: false, wGb: 0.25 },
         { nm: "Llama 3 (8B GQA 4:1)", L: 32, kvH: 8, dh: 128, mla: false, wGb: 16.0 },
         { nm: "Llama 3 (70B GQA 8:1)", L: 80, kvH: 8, dh: 128, mla: false, wGb: 140.0 },
-        { nm: "DeepSeek-V3 (MLA)", L: 61, kvH: 1, dh: 576, mla: true, wGb: 671.0 },
+        { nm: "DeepSeek-V3 (37B act. MLA)", L: 61, kvH: 1, dh: 576, mla: true, wGb: 74.0 },
       ];
       let idx = 1;
       let ctxK = 32;
@@ -2371,10 +2371,11 @@
       const render = () => {
         const m = CAST[idx];
         const S = ctxK * 1024;
-        // BF16 KV cache: 2 * L * kvH * dh * 2 bytes (or MLA compressed latent ~1 * L * 576 * 2 bytes)
+        // Decimal GB & KB so Per Token * S = KV Cache cleanly
         const bytesPerTok = m.mla ? m.L * m.dh * 2 : 2 * m.L * m.kvH * m.dh * 2;
         const kvGb = (bytesPerTok * S) / 1e9;
-        // H100 SXM HBM3 bandwidth ~3.35 TB/s; ceiling tokens/s per single stream reading weights + KV
+        const kbPerTok = bytesPerTok / 1000;
+        // Idealized single-GPU H100 SXM HBM3 bandwidth ceiling (~3.35 TB/s) reading active BF16 weights + KV
         const streamReadGb = m.wGb + kvGb;
         const maxTokS = 3350 / streamReadGb;
         outEl.textContent = `${ctxK}k tokens`;
@@ -2382,10 +2383,10 @@
         castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
         statsEl.innerHTML = `
           <div class="el-stat sky"><span>KV Cache (BF16)</span><b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b></div>
-          <div class="el-stat ok"><span>Per Token</span><b>${fmt(bytesPerTok / 1024, 1)} KB</b></div>
-          <div class="el-stat warn"><span>H100 BW Ceiling</span><b>${fmt(maxTokS, 0)} tok/s</b></div>
+          <div class="el-stat ok"><span>Per Token</span><b>${fmt(kbPerTok, 1)} KB</b></div>
+          <div class="el-stat warn"><span>1× H100 BW Ceiling</span><b>${fmt(maxTokS, 0)} tok/s</b></div>
         `;
-        noteEl.innerHTML = `<b>${esc(m.nm)} @ ${ctxK}k context:</b> One conversation holds <b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b> of BF16 KV cache (${fmt(bytesPerTok / 1024, 1)} KB per token). Notice how DeepSeek-V3’s MLA latent cache is smaller than Llama 3 8B’s despite 80× more total weights!`;
+        noteEl.innerHTML = `<b>${esc(m.nm)} @ ${ctxK}k context:</b> One conversation holds <b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b> of BF16 KV cache (${fmt(kbPerTok, 1)} KB/tok). Bandwidth ceiling uses active BF16 weights (${fmtFix(m.wGb, m.wGb < 1 ? 2 : 0)} GB; multi-GPU models shard weights across cards). Notice DeepSeek-V3’s MLA latent cache is smaller than Llama 3 8B’s despite 80× more total weights!`;
       };
       sl.addEventListener("input", () => { ctxK = sl.valueAsNumber; render(); });
       render();
@@ -2421,8 +2422,8 @@
       const statsEl = body.querySelector("[data-wbpo-stats]");
       const noteEl = body.querySelector("[data-wbpo-note]");
       const render = () => {
-        // 8B Llama-3-like 32 layers, 7 linear projections per layer ~ 2 * 4096 * r * 7 * 32 (approx)
-        const loraM = (32 * 2 * (4 * 4096 + 3 * 9216) * rank) / 1e6;
+        // Llama 3 8B (32 layers): GQA q/o (4096->4096) + k/v (4096->1024) + SwiGLU 3x(4096+14336)
+        const loraM = (32 * 2 * (2 * 4096 + 2 * 2560 + 3 * 9216) * rank) / 1e6;
         const pct = (loraM / 8030) * 100;
         // Total KV traffic reading a growing scratchpad of T tokens: 0.5 * T^2 * 131 KB/tok (Llama 3 8B)
         const T = thinkK * 1024;
@@ -2467,21 +2468,21 @@
       const render = () => {
         // Illustrative cost model: ICL adds ~2,000 prompt tokens @ $1/1M input = $0.002/turn;
         // Best-of-4 adds ~3 extra 400-tok drafts @ $3/1M output = $0.0036/turn;
-        // QLoRA DPO: ~$6 one-time rental (300-1k pairs on 8B @ 1x GPU) + $0 extra prompt tokens.
+        // QLoRA DPO: ~$6.00 all-in budget (includes prep, eval & sweeps; raw 1x H100 compute for 1,000 pairs is ~$0.92).
         const iclUsd = turns * 0.002;
-        const bonUsd = turns * 0.004;
+        const bonUsd = turns * 0.0036;
         const dpoUsd = 6.0;
         outEl.textContent = `${fmt(turns, 0)} turns`;
         preBtns.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.t) === turns ? "true" : "false"));
         statsEl.innerHTML = `
           <div class="el-stat ${iclUsd <= dpoUsd ? "ok" : "warn"}"><span>Winning-Only ICL</span><b>$${fmtFix(iclUsd, 2)}</b></div>
           <div class="el-stat warn"><span>Best-of-4 Proxy</span><b>$${fmtFix(bonUsd, 2)}</b></div>
-          <div class="el-stat ${dpoUsd < iclUsd ? "ok" : "sky"}"><span>QLoRA DPO (1× run)</span><b>~$${fmtFix(dpoUsd, 2)}</b></div>
+          <div class="el-stat ${dpoUsd < iclUsd ? "ok" : "sky"}"><span>QLoRA DPO (all-in)</span><b>~$${fmtFix(dpoUsd, 2)}</b></div>
         `;
         noteEl.innerHTML =
           iclUsd < dpoUsd
-            ? `<b>ICL wins on cost right now:</b> At ${fmt(turns, 0)} turns, paying extra prompt tokens (~$${fmtFix(iclUsd, 2)}) stays cheaper than even a $6 QLoRA fine-tune—plus you can edit examples instantly.`
-            : `<b>QLoRA DPO pays back past ~3,000 turns:</b> At ${fmt(turns, 0)} turns, recurring ICL prompt tokens ($${fmtFix(iclUsd, 2)}) surpass a one-time ~$6 adapter run. <span style="color:#8FA4C2">(Illustrative cost model: $1/M in, $3/M out.)</span>`;
+            ? `<b>ICL wins on cost right now:</b> At ${fmt(turns, 0)} turns, paying extra prompt tokens (~$${fmtFix(iclUsd, 2)}) stays cheaper than a ~$6 all-in QLoRA fine-tune (raw 8B compute is ~$0.92, plus prep/eval/sweeps) — and you can edit examples instantly.`
+            : `<b>QLoRA DPO pays back past ~3,000 turns:</b> At ${fmt(turns, 0)} turns, recurring ICL prompt tokens ($${fmtFix(iclUsd, 2)}) surpass a ~$6 all-in adapter run (raw 8B compute ~$0.92 + prep/sweeps). <span style="color:#8FA4C2">(Illustrative model: $1/M in, $3/M out.)</span>`;
       };
       sl.addEventListener("input", () => { turns = sl.valueAsNumber; render(); });
       preBtns.forEach((b) => { b.onclick = () => { turns = Number(b.dataset.t); sl.value = String(turns); render(); }; });
@@ -2552,7 +2553,12 @@
       TOYS[id](body);
       const actKey = `toy:${id}`;
       card.addEventListener("click", (ev) => {
-        if (ev.target.closest("button")) markActivityDone(actKey, true);
+        if (ev.target.closest('button, [role="button"]')) markActivityDone(actKey, true);
+      });
+      card.addEventListener("keydown", (ev) => {
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest('[role="button"]')) {
+          markActivityDone(actKey, true);
+        }
       });
       card.addEventListener("input", () => markActivityDone(actKey, true));
     }
@@ -2564,7 +2570,12 @@
       WORKBENCHES[id](body);
       const actKey = `wb:${id}`;
       card.addEventListener("click", (ev) => {
-        if (ev.target.closest("button")) markActivityDone(actKey, true);
+        if (ev.target.closest('button, [role="button"]')) markActivityDone(actKey, true);
+      });
+      card.addEventListener("keydown", (ev) => {
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest('[role="button"]')) {
+          markActivityDone(actKey, true);
+        }
       });
       card.addEventListener("input", () => markActivityDone(actKey, true));
     }
@@ -2640,9 +2651,18 @@
     });
   }
 
-  if (location.hash) {
-    const hashTarget = document.getElementById(location.hash.slice(1));
-    if (hashTarget) expandSection(hashTarget.closest(".el-floor, #estimates"));
+  const expandForHash = (hash) => {
+    if (!hash || hash.length < 2) return;
+    const target = document.getElementById(hash.slice(1));
+    if (target) expandSection(target.closest(".el-floor, #estimates"));
+  };
+  expandForHash(location.hash);
+  window.addEventListener("hashchange", () => expandForHash(location.hash));
+  if (articleEl) {
+    articleEl.addEventListener("click", (ev) => {
+      const a = ev.target.closest('a[href^="#"]');
+      if (a) expandForHash(a.getAttribute("href") || "");
+    });
   }
 
   /* =====================================================================

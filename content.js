@@ -11,7 +11,7 @@ const guides = [
     file: "pretraining",
     title: "How much compute does a training run need?",
     intro:
-      "Estimate FLOPs, GPU-hours, and cost across Chinchilla scaling (20 tokens/param), inference-driven overtraining (such as Llama 3 8B at 1,950 tokens per parameter, or 97.5× Chinchilla), and FP8 throughput.",
+      "Estimate FLOPs, GPU-hours, and cost across Chinchilla scaling (20 tokens/param), inference-driven overtraining (such as Llama 3 8B on 15.6T tokens — 1,950 tokens/param, or 97.5× Chinchilla), and FP8 throughput.",
     refs: [
       ["2001.08361", "Kaplan et al. · Scaling Laws for Neural Language Models, §2.1"],
       ["2203.15556", "Hoffmann et al. · Training Compute-Optimal Large Language Models"],
@@ -195,7 +195,7 @@ const guides = [
       ["Target projections per layer", 7, 1, false, 16],
     ],
     formula: "Trainable ≈ 2 × r × d × L × projections · Static QLoRA ≈ 0.55 × B + 16 × trainable",
-    note: "Proposed QLoRA workflow proxy using square d×d projections (wide SwiGLU MLPs add ~30–40% more adapter weights). Static VRAM counts 4-bit NF4 base weights (~0.55 B/param) plus FP32 AdamW adapter states, excluding activations. See the Personalizing Your Model guide for how this contrasts with PersonalLLM's reported benchmark findings.",
+    note: "Proposed QLoRA workflow proxy using square d×d projections (~59 MB BF16 at default 8B/r=16; wide SwiGLU MLPs like Llama 3 8B add ~40%, reaching ~84 MB). Static VRAM counts 4-bit NF4 base weights (~0.55 B/param) plus FP32 AdamW adapter states, excluding activations. See the How to Teach a Model Your Taste guide for how this contrasts with PersonalLLM's reported benchmark findings.",
     calculate([baseB, r, d, l, proj]) {
       const trainable = 2 * r * d * l * proj,
         pct = (trainable / (baseB * 1e9)) * 100,
@@ -229,7 +229,7 @@ const guides = [
     fields: [
       ["Micro-batch (B)", 4, 1, false, 64],
       ["Sequence length (S)", 1024, 1, false, 8192],
-      ["Vocab (thousands)", 16, 1, false, 256],
+      ["Vocab (× 1,024)", 16, 1, false, 256],
     ],
     formula: "Peak GB = Static (Hybrid Muon) + Activations (ckpt) + Logits (256-tok chunk) + 0.80 Runtime",
     note: "Decimal GB (10⁹ B) matching open-pretrain/scripts/dragon_train.py (dragon-8gb: L=12, d=640, d_ff=2752, 75.20M 2D Muon weights + tied V×d embeddings), BF16 mixed precision, block checkpointing, 256-token chunked CE, and 0.80 GB CUDA/MPS runtime overhead.",
@@ -352,6 +352,7 @@ function showTool(id) {
   };
   if (preset)
     preset.onchange = () => {
+      if (preset.selectedIndex === 0) return;
       const values = [
         [124, 2.5],
         [123.883776, 2.5165824],
@@ -375,7 +376,7 @@ function about() {
     '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every frontier model running today grew from public papers, public code, and the grad student who actually put the learning rate in Appendix C. This site is a fast, inspectable reading room for that craft—no login, no trackers, all math runs locally.</p>' +
     '<div class="about-grid">' +
     '<div class="about-stat"><b>240 metadata-checked papers</b><span>Curated across 9 topics with CC0 arXiv abstracts and zero paywalled PDFs.</span></div>' +
-    '<div class="about-stat"><b>6 Elevator guides + Dragon</b><span>LaTeX equation decoders, 12 interactive toys, 6 By-the-Numbers workbenches, and an 8 GB capstone.</span></div>' +
+    '<div class="about-stat"><b>6 Elevator guides + Dragon</b><span>LaTeX equation decoders, 12 interactive toys, 6 workbenches, a live browser Playground, an Annotated Chinchilla walkthrough, and an 8 GB capstone.</span></div>' +
     '<div class="about-stat"><b>1 canonical 8 GB trainer</b><span><a href="' +
     repo +
     '/blob/main/scripts/dragon_train.py">scripts/dragon_train.py</a> with committed baseline &amp; failure manifests.</span></div>' +

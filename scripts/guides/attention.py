@@ -213,11 +213,11 @@ guide = dict(
                 label="FlashAttention: IO-Aware Exact Attention (Dao et al., 2022)",
                 accent="p3",
                 start_here="Section 2's SRAM vs. HBM memory hierarchy figure and Section 3.1's tiled online-softmax walkthrough.",
-                skip_first="Algorithm 2's backward-pass tiling indices on your first pass.",
+                skip_first="Algorithm 4's backward-pass tiling indices on your first pass.",
             ),
             dict(
                 aid="2305.13245",
-                label="GQA: Generalized Multi-Query Attention (Ainslie et al., 2023)",
+                label="GQA: Grouped-Query Attention (Ainslie et al., 2023)",
                 accent="",
                 start_here="Figure 2 contrasting MHA, GQA, and MQA side by side—then follow the thread to DeepSeek-V2's MLA (2405.04434) for low-rank KV compression.",
                 skip_first="Full uptraining checkpoint ablation grids until you are converting a model yourself.",

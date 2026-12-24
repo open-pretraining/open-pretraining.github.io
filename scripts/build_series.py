@@ -113,12 +113,12 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
+    v = "?v=20261223f"
     katex_tag = (
-        f'<link rel="stylesheet" href="{relative}katex/katex.min.css">'
+        f'<link rel="stylesheet" href="{relative}katex/katex.min.css{v}">'
         if use_katex
         else ""
     )
-    v = "?v=20261223e"
     progress_tag = f'\n<script defer src="{prefix}progress.js{v}"></script>'
     script_tag = (
         f'\n<script defer src="{relative}{script_name}{v}"></script>'
@@ -649,7 +649,7 @@ def render_chapter(i, g):
     <div class="dp-body">
       <p class="dp-kicker">Field Specimen Plate 01 &middot; Care &amp; Feeding</p>
       <h2>How to keep an 8 GB dragon alive</h2>
-      <p class="dp-lead">Tap a feeding mistake below to see how <code>scripts/dragon_train.py</code> actually reacts—every number is measured or modeled from the four runs in this guide.</p>
+      <p class="dp-lead">Tap a feeding mistake below to see how <code>scripts/dragon_train.py</code> actually reacts—every number is measured or modeled from the committed runs in this guide.</p>
       <div class="dp-btns" role="group" aria-label="Dragon care scenarios">
         <button type="button" class="dp-btn" data-dp-mood="healthy" aria-pressed="true">2.09 GB &middot; Healthy (Muon)</button>
         <button type="button" class="dp-btn" data-dp-mood="oom" aria-pressed="false">9.00 GB &middot; Feed 50K Vocab (OOM)</button>
@@ -659,7 +659,7 @@ def render_chapter(i, g):
       <div class="dp-telemetry" aria-live="polite">
         <div class="dp-stats">
           <span><b>VRAM</b> <em data-dp-vram>2.09 GB / 8.00 GB</em></span>
-          <span><b>VAL BPB</b> <em data-dp-bpb>3.534 &rarr; 1.884</em></span>
+          <span><b>VAL BPB</b> <em data-dp-bpb>3.534 &rarr; 1.923</em></span>
           <span><b>TEMPERAMENT</b> <em data-dp-temp>Calm &middot; Breathing &nabla;</em></span>
         </div>
         <p class="dp-note" data-dp-note>Well-fed on a 16K uint16 vocab, Hybrid Muon, and chunked CE. Do not read Anthropic&rsquo;s safeguard list aloud during warmup.</p>
@@ -902,7 +902,7 @@ def _render_elevator_cards(cards):
                 kicker, title, body = str(c[1]), str(c[2]), str(c[3])
         cls_attr = f"sticky {e(cls)}" if cls else "sticky"
         k_html = f'<span class="sticky-k">{e(kicker)}</span>' if kicker else ""
-        t_html = f"<strong>{title}</strong>" if title else ""
+        t_html = f"<strong>{e(title)}</strong>" if title else ""
         b_html = body if body.lstrip().startswith("<") else f"<p>{body}</p>"
         out.append(f'<div class="{cls_attr}">{k_html}{t_html}{b_html}</div>')
     return f'<div class="notes-grid">{"".join(out)}</div>'
@@ -1152,11 +1152,14 @@ def render_elevator_chapter(i, g):
                 f'<div class="el-floor-depth">{prose_html}{cards_html}{toy_html}{eq_html}{after_html}{callout_html}{wb_html}</div>'
                 f"</div></section>"
             )
-    floors_html = "".join(floors_chunks)
-    paper_bridge_open = _render_paper_bridge(pb)
-    paper_bridge_html = f"{paper_bridge_open}{render_margin_note(slug)}</div></div></section>"
-
+    floors_html = _render_inline_tex("".join(floors_chunks))
     pb_aids = [item["aid"] if isinstance(item, dict) else item[0] for item in pb["papers"]]
+    missing_pb = [aid for aid in pb_aids if aid not in papers]
+    assert not missing_pb, f"Missing paper_bridge arXiv IDs in {slug}: {missing_pb}"
+    paper_bridge_open = _render_paper_bridge(pb)
+    paper_bridge_html = _render_inline_tex(f"{paper_bridge_open}{render_margin_note(slug)}</div></div></section>")
+    lead_html = _render_inline_tex(g["lead"])
+
     inline_refs = re.findall(
         r'href="#ref-([0-9]{4}\.[0-9]{4,5})"',
         floors_html + paper_bridge_html + g.get("lead", ""),
@@ -1240,7 +1243,7 @@ def render_elevator_chapter(i, g):
 <section class="band lead-band el-lead-band" id="top"><div class="el-wrap">
   <p class="series-kicker"><a href="../">← Guides</a> &middot; {i:02d} of {total_ch:02d} &middot; {e(g["topic"])} &middot; ~{read_min} min read &middot; zero prerequisites</p>
   <h1>{h1_html}</h1>
-  <p class="el-lead">{g["lead"]}</p>
+  <p class="el-lead">{lead_html}</p>
   <p class="el-skim-row"><button type="button" class="inline-skim-btn" data-skim-toggle aria-pressed="false">⚡ Switch to Skim mode</button><span class="el-skim-hint">One idea, one interaction, one check — expand deeper floors anytime.</span></p>{hero_stats_html}
   <div class="elevator-map" role="navigation" aria-label="Elevator floors">{el_map_html}</div>
 </div></section>
@@ -1282,7 +1285,6 @@ def render_elevator_chapter(i, g):
 {refs_script}
 </article>'''
 
-    content = _render_inline_tex(content)
     folder = dest / slug
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(
@@ -1299,8 +1301,6 @@ def render_elevator_chapter(i, g):
 
 def build_all():
     cards = ""
-    starters = []
-    rev_items = []
     accents = [
         "var(--c1)",
         "var(--c3)",
@@ -1313,6 +1313,11 @@ def build_all():
     elevator_count = sum(1 for g in chapters if g.get("format") == "elevator")
     total_toys = sum(
         sum(1 for f in g.get("floors", []) if f.get("toy"))
+        for g in chapters
+        if g.get("format") == "elevator"
+    )
+    total_workbenches = sum(
+        sum(1 for f in g.get("floors", []) if f.get("workbench"))
         for g in chapters
         if g.get("format") == "elevator"
     )
@@ -1332,9 +1337,6 @@ def build_all():
             kicker_txt = f'{i:02d} / {e(g["topic"])} · ~{rmin} min · Floor 0 → Papers'
             card_cls = "chapter chapter-elevator"
             cta_txt = g.get("index_cta") or "Start on Floor 0"
-            first_toy = next((f["toy"]["id"] for f in g.get("floors", []) if f.get("toy")), "")
-            s_anchor = g.get("starter_anchor") or (f"toy-{first_toy}" if first_toy else "f0")
-            s_label = g.get("starter_label") or f'{g["title"]}: interactive toy'
         else:
             kicker_txt = (
                 f'{i:02d} / Hands-On 8 GB Capstone · {len(g.get("parts", []))} Deep SVG Labs'
@@ -1343,8 +1345,6 @@ def build_all():
             )
             card_cls = "chapter chapter-capstone" if is_capstone else "chapter"
             cta_txt = g.get("index_cta") or "Open the 8 GB build guide"
-            s_anchor = g.get("starter_anchor", "top")
-            s_label = g.get("starter_label") or g["title"]
 
         badge_html = (
             '<span class="capstone-pill">Hands-On 8 GB Capstone</span>'
@@ -1363,33 +1363,9 @@ def build_all():
   <dl class="facts">{facts_html}</dl>
   <span class="go">{e(cta_txt)} →</span>
 </a>'''
-        starters.append(f'<a href="{slug}/#{s_anchor}">{e(s_label)}</a>')
-        revisions = g.get("revisions") or [
-            (g.get("verified_date", "2026-12-23"), "Updated guide edition.")
-        ]
-        latest_date, latest_note = revisions[0]
-        rev_items.append(
-            f'<li>{fmt_date(latest_date)}<div><a href="{slug}/#revisions"><b>{e(g["title"])}</b></a> &middot; {e(latest_note)}</div></li>'
-        )
-
-    roadmap_rows = [
-        ("How large a model can I afford?", "Pretraining", "pretraining/"),
-        ("How should I represent my text?", "Tokenizers", "tokenizers/"),
-        ("Why did I run out of memory?", "Attention & Kernels", "attention-and-kernels/"),
-        ("How do I make it learn efficiently?", "Optimizers", "optimizers/"),
-        ("How do I make it reason & follow instructions?", "Post-training & Reasoning", "post-training-and-personal-llms/"),
-        ("How do I teach it my taste?", "Personalizing Your Model", "personalization/"),
-        ("Can I put all of this together?", "How to Pretrain Your Dragon (an LLM)", "how-to-pretrain-your-dragon/"),
-    ]
-    roadmap_html = "".join(
-        f'<div class="rm-row"><span class="rm-step">{idx:02d}</span>'
-        f'<span class="rm-q">{e(q)}</span>'
-        f'<a class="rm-go" href="{href}">{e(name)} →</a></div>'
-        for idx, (q, name, href) in enumerate(roadmap_rows, 1)
-    )
 
     kicker_summary = (
-        f"{elevator_count} Floor-0 Elevator guides ({total_toys} toys + 6 By-the-Numbers workbenches) &middot; "
+        f"{elevator_count} Floor-0 Elevator guides ({total_toys} toys + {total_workbenches} By-the-Numbers workbenches) &middot; "
         f"1 Hands-On 8 GB Dragon Capstone ({total_labs} deep SVG labs)"
         if elevator_count
         else f"{len(chapters)} interactive field guides &middot; {total_labs} SVG labs"
@@ -1432,7 +1408,7 @@ def build_all():
   <details class="sidebar-drawer" style="margin-top:14px">
     <summary>Full verification checklist, model affiliations &amp; privacy scope</summary>
     <ol class="std-grid" style="margin-top:10px">
-      <li><b>1. Recalculate examples</b>Default and preset browser outputs are checked against Python assertions in <code>scripts/check_series.py</code>.</li>
+      <li><b>1. Recalculate examples</b>Default and preset outputs in the Dragon capstone are checked against Python assertions in <code>scripts/check_series.py</code>; Elevator toys and workbenches are verified for finite outputs and interactive state updates.</li>
       <li><b>2. Credit primary research</b>Every guide links directly to source arXiv papers with full author rosters.</li>
       <li><b>3. Test across widths</b>Toys, sliders, toggles, SVG charts, quizzes, and zero overflow are verified in Chrome at 1280, 820, 390, and 320 px.</li>
       <li><b>4. Publish dated revisions</b>Substantive changes are logged on each guide and in the <a href="{repo}/blob/main/CHANGELOG.md">research</a> and <a href="{site}/blob/main/CHANGELOG.md">website</a> changelogs.</li>
@@ -1587,7 +1563,7 @@ def build_sitemaps():
         ("tokenizer", "Vocabulary & Shard Budget", "Embedding share, uint16 vs. uint32 disk cliff, and multilingual fertility."),
         ("attention", "Context Window & KV Cache", "MHA, GQA, and MLA key-value cache memory across sequence lengths and batch sizes."),
         ("rollouts", "RL Rollout Token Budget", "Prompts, group size, completion length, and RLVR generation volume."),
-        ("personal", "Personalization Strategy", "Prompting, RAG, LoRA adapters, and continual pretraining trade-offs."),
+        ("personal", "Personalization Strategy", "Winning-Only ICL context vs. rank-r QLoRA adapter parameter and static VRAM budgets."),
         ("dragon", "Dragon 8 GB VRAM Budget", "Exact static, activation, logit, and CUDA memory slices for an 8 GB consumer GPU."),
     ]
     calc_items = "".join(
@@ -1615,11 +1591,11 @@ def build_sitemaps():
 <meta property="og:description" content="{e(sm_desc)}">
 <meta property="og:url" content="https://openpretrain.ai/sitemap/">
 <meta property="og:image" content="https://openpretrain.ai/assets/og-series.png">
-<link rel="icon" href="../assets/mark.svg?v=20261223d">
-<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../guides/guide.css">
+<link rel="icon" href="../assets/mark.svg?v=20261223f">
+<link rel="stylesheet" href="../style.css?v=20261223f"><link rel="stylesheet" href="../guides/guide.css?v=20261223f">
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg?v=20261223d" alt="" width="36" height="36">Open Pretraining</a>
+<header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg?v=20261223f" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
@@ -1700,7 +1676,7 @@ def build_sitemaps():
   </div>
 </div></section>
 </main>
-<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223d" alt="" width="30" height="30">Open Pretraining</a>
+<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223f" alt="" width="30" height="30">Open Pretraining</a>
 <a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 <script>
 (() => {{

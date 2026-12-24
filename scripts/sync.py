@@ -8,9 +8,12 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 library = root.parent / "open-pretrain"
-records = json.loads((library / "manifest.json").read_text())
+records = json.loads((library / "manifest.json").read_text(encoding="utf-8"))
+paper_notes = json.loads((library / "catalog" / "paper_notes.json").read_text(encoding="utf-8"))
 papers = []
 for record in records:
+    aid = record["arxiv_id"]
+    note = paper_notes[aid]
     item = {
         k: record[k]
         for k in (
@@ -20,9 +23,11 @@ for record in records:
             "abstract",
             "published",
             "short_label",
-            "why_it_matters",
         )
     }
+    item["tldr"] = note["tldr"].strip()
+    item["why_it_matters"] = note["why"].strip() or record["why_it_matters"].strip()
+    assert item["tldr"] and item["why_it_matters"], f"Missing tldr/why for {aid}"
     item["topic"] = int(record["category"][:2]) - 1
     assert 0 <= item["topic"] < 9
     papers.append(item)

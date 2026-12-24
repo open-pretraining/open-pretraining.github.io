@@ -2327,7 +2327,7 @@
       const total = backbone + emb;
       const embShare = (100 * emb) / total;
       const bpi = V <= 65536 ? 2 : 4;
-      const shardGb = (bpi * 1.69e9) / 1e9;
+      const shardGb = (bpi * 1.714e9) / 1e9;
       const logitsGb = (8 * 1024 * V * 8) / 1e9;
       const estBpt = 2.0 + 0.4 * Math.log2(V / 1024);
 
@@ -2351,7 +2351,7 @@
 
       // Bottom card
       s += `<rect x="${px}" y="176" width="${bw.toFixed(1)}" height="64" rx="8" fill="#F5F6F0" stroke="${C.grid}"/>`;
-      s += `<text x="${px + 12}" y="200" style="fill:${bpi === 2 ? C.emerald : C.crimson};stroke:none;font:700 12.5px JetBrains Mono,monospace">${bpi === 2 ? "uint16 shard (2 B/tok)" : "uint32 shard (4 B/tok — past 65,536 cliff!)"} · 1.69B tok = ${fmtFix(shardGb, 2)} GB</text>`;
+      s += `<text x="${px + 12}" y="200" style="fill:${bpi === 2 ? C.emerald : C.crimson};stroke:none;font:700 12.5px JetBrains Mono,monospace">${bpi === 2 ? "uint16 shard (2 B/tok)" : "uint32 shard (4 B/tok — past 65,536 cliff!)"} · 1.71B tok = ${fmtFix(shardGb, 2)} GB</text>`;
       s += `<text x="${px + 12}" y="222" style="fill:${C.muted};stroke:none;font:500 11px Inter,sans-serif">Modeled ML-prose density ~${fmtFix(estBpt, 2)} bytes/token (${fmt(emb / 1e6, 2)}M embedding weights)</text>`;
       svg.innerHTML = s;
 
@@ -3689,7 +3689,7 @@
       healthy: {
         stamp: "NOMINAL · 2.09 GB",
         vram: "2.09 GB / 8.00 GB (+5.91 GB)",
-        bpb: "3.534 → 1.884 (Hatchling 300s)",
+        bpb: "3.534 → 1.923 (Hatchling 200s)",
         temp: "Calm · Breathing ∇",
         note: "Well-fed on a 16K uint16 vocab, Hybrid Muon, and chunked CE. Do not read Anthropic’s safeguard list aloud during warmup.",
         sparks: ["∇", "2.09 GB", "Muon", "val_bpb ↓", "NO OOM"],
@@ -3699,8 +3699,8 @@
         vram: "9.00 GB / 8.00 GB (−1.00 GB)",
         bpb: "crashed on step 1",
         temp: "Passed out on heatsink",
-        note: "Step 1 crash: Elder-124M swallowed an unchunked 50,304-token logit slab whole (3.22 GB of logits alone) and collapsed before seeing token 8,193.",
-        sparks: ["OOM!", "9.00 GB", "V=50,304", "3.22 GB logits", "💥"],
+        note: "Step 1 crash: Elder-124M swallowed an unchunked 50,304-token logit slab whole (3.30 GB of logits alone) and collapsed before seeing token 8,193.",
+        sparks: ["OOM!", "9.00 GB", "V=50,304", "3.30 GB logits", "💥"],
       },
       explode: {
         stamp: "DIVERGED · LOSS 11.46",
