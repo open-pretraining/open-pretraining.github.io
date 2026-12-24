@@ -223,11 +223,11 @@
             <!-- Left crate: Model Size N -->
             <rect x="76" y="${(117 - nBoxH).toFixed(1)}" width="114" height="${nBoxH.toFixed(1)}" rx="8" fill="#192D4A" stroke="#7BAAF0" stroke-width="2"/>
             <text x="133" y="${(117 - nBoxH / 2 - 4).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700">${fmtFix(N, 1)}B</text>
-            <text x="133" y="${(117 - nBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#9CC2FF" font-family="Inter,sans-serif" font-size="10">Model Size (N)</text>
+            <text x="133" y="${(117 - nBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#9CC2FF" font-family="Manrope,sans-serif" font-size="10">Model Size (N)</text>
             <!-- Right crate: Training Tokens D -->
             <rect x="290" y="${(117 - dBoxH).toFixed(1)}" width="114" height="${dBoxH.toFixed(1)}" rx="8" fill="#13332C" stroke="#53C99B" stroke-width="2"/>
             <text x="347" y="${(117 - dBoxH / 2 - 4).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700">${fmtFix(D, 1)}B</text>
-            <text x="347" y="${(117 - dBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#8AF0C4" font-family="Inter,sans-serif" font-size="10">Tokens Read (D)</text>
+            <text x="347" y="${(117 - dBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#8AF0C4" font-family="Manrope,sans-serif" font-size="10">Tokens Read (D)</text>
           </g>
           ${isSweet ? `<rect x="172" y="34" width="136" height="22" rx="11" fill="rgba(83,201,155,0.2)" stroke="#53C99B"/><text x="240" y="49" text-anchor="middle" fill="#79E6B9" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">⚖ 20:1 Sweet Spot</text>` : ""}
           <text x="240" y="180" text-anchor="middle" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="10">Doubling N cuts D in half — and quarters tokens per weight (D / N)</text>
@@ -1072,7 +1072,7 @@
             s += `<text x="${cx.toFixed(1)}" y="${baseY - 7}" text-anchor="middle" fill="#7D93B2" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">−∞</text>`;
           }
           s += `<rect x="${(cx - pw / 2).toFixed(1)}" y="${baseY}" width="${pw.toFixed(1)}" height="28" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isSrc || (hit && hit.pct >= 20) ? 1.8 : 1}"${isMasked ? ' stroke-dasharray="3 2" opacity="0.6"' : ""}/>`;
-          s += `<text x="${cx.toFixed(1)}" y="${baseY + 18}" text-anchor="middle" fill="${txtCol}" font-family="Inter,sans-serif" font-size="${c.words.length > 9 ? 10.8 : 12}" font-weight="${isSrc || (hit && hit.pct >= 20) ? 700 : 500}"${isMasked ? ' opacity="0.65"' : ""}>${esc(w)}</text>`;
+          s += `<text x="${cx.toFixed(1)}" y="${baseY + 18}" text-anchor="middle" fill="${txtCol}" font-family="Manrope,sans-serif" font-size="${c.words.length > 9 ? 10.8 : 12}" font-weight="${isSrc || (hit && hit.pct >= 20) ? 700 : 500}"${isMasked ? ' opacity="0.65"' : ""}>${esc(w)}</text>`;
           s += `</g>`;
         });
 

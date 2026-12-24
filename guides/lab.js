@@ -214,7 +214,7 @@
 
       // Compact MFU bar
       const y2 = 224, mfuW = (state.slider / 100) * bw;
-      s += `<text x="${px}" y="${y2 - 5}" style="fill:#d6e0f0;stroke:none;font:600 10.5px Inter,sans-serif">Sustained MFU (${fmt(g.tf * mfu, 0)} of ${fmt(g.tf, 0)} TF peak)</text>`;
+      s += `<text x="${px}" y="${y2 - 5}" style="fill:#d6e0f0;stroke:none;font:600 10.5px Manrope,sans-serif">Sustained MFU (${fmt(g.tf * mfu, 0)} of ${fmt(g.tf, 0)} TF peak)</text>`;
       s += `<text x="${W - px}" y="${y2 - 5}" text-anchor="end" style="fill:#f39c4b;stroke:none;font:600 10.5px JetBrains Mono,monospace">${state.slider}% MFU</text>`;
       s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="16" rx="4" fill="#172438" stroke="#2c4466"/>`;
       s += `<rect x="${px}" y="${y2}" width="${mfuW.toFixed(1)}" height="16" rx="4" fill="#f39c4b"/>`;
@@ -441,7 +441,7 @@
 
       [["bytes", "Raw UTF-8 bytes", smp.bytes], ["bpe50", "50k BPE", smp.bpe50.length], ["bpe128", "128k BPE", smp.bpe128.length], ["superbpe", "SuperBPE 200k", smp.superbpe.length], ["blt", "BLT Patches", smp.blt.length]].forEach(([k, lbl, c], i) => {
         const y = 42 + i * 48, sel = k === state.scheme, wBar = Math.max(8, (c / smp.bytes) * (bw * 0.72)), aRatio = Math.pow(c / baseCount, 2);
-        s += `<text x="${px}" y="${y}" style="fill:${sel ? "#ffffff" : "#9eb2cc"};stroke:none;font:${sel ? 700 : 500} ${narrow ? 10.5 : 11.5}px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y}" style="fill:${sel ? "#ffffff" : "#9eb2cc"};stroke:none;font:${sel ? 700 : 500} ${narrow ? 10.5 : 11.5}px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${sel ? "#f39c4b" : "#8fa4c2"};stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">${c} pos &middot; ${aRatio < 10 ? fmtFix(aRatio, 2) : fmt(aRatio, 0)}× L²</text>`;
         s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="18" rx="4" fill="#131e30"/>`;
         s += `<rect x="${px}" y="${y + 6}" width="${wBar.toFixed(1)}" height="18" rx="4" fill="${sel ? "#53c99b" : "#7baaf0"}" opacity="${sel ? 1 : 0.45}"/>`;
@@ -481,25 +481,25 @@
       const hY = 28, hH = 58;
       s += `<rect x="${px}" y="${hY}" width="${(bw * 0.43).toFixed(1)}" height="${hH}" rx="7" fill="#0d1728" stroke="${cur.tiled ? "#2d4566" : "#e06678"}" stroke-width="1.4"/>`;
       s += `<text x="${(px + 9).toFixed(1)}" y="${hY + 18}" style="fill:${cur.tiled ? "#9eb0cc" : "#ff9aa8"};stroke:none;font:700 10px JetBrains Mono,monospace">OFF-CHIP HBM (80 GB)</text>`;
-      s += `<text x="${(px + 9).toFixed(1)}" y="${hY + 34}" style="fill:#d6e0f0;stroke:none;font:500 9.5px Inter,sans-serif">${cur.tiled ? "Only Q, K, V, O + O(S) stats" : "Writes full S×S matrix!"}</text>`;
+      s += `<text x="${(px + 9).toFixed(1)}" y="${hY + 34}" style="fill:#d6e0f0;stroke:none;font:500 9.5px Manrope,sans-serif">${cur.tiled ? "Only Q, K, V, O + O(S) stats" : "Writes full S×S matrix!"}</text>`;
       s += `<text x="${(px + 9).toFixed(1)}" y="${hY + 49}" style="fill:${cur.tiled ? "#53c99b" : "#e06678"};stroke:none;font:700 9.5px JetBrains Mono,monospace">${activeMem >= 1 ? fmtFix(activeMem, 1) + " GiB" : fmtFix(activeMem * 1024, 0) + " MiB"} @ ${state.slider}K</text>`;
       const midL = px + bw * 0.43, midR = px + bw * 0.55;
       s += `<line x1="${(midL + 4).toFixed(1)}" x2="${(midR - 4).toFixed(1)}" y1="${hY + 29}" y2="${hY + 29}" stroke="${cur.tiled ? "#53c99b" : "#e06678"}" stroke-width="2" stroke-dasharray="${cur.tiled ? "" : "3 2"}"/>`;
       s += `<text x="${((midL + midR) / 2).toFixed(1)}" y="${hY + 22}" text-anchor="middle" style="fill:#9eb0cc;stroke:none;font:600 8.5px JetBrains Mono,monospace">${cur.tiled ? "tiles" : "S² I/O"}</text>`;
       s += `<rect x="${midR.toFixed(1)}" y="${hY}" width="${(bw * 0.45).toFixed(1)}" height="${hH}" rx="7" fill="${cur.tiled ? "#102826" : "#141f31"}" stroke="${cur.tiled ? "#53c99b" : "#2d4566"}" stroke-width="1.4"/>`;
       s += `<text x="${(midR + 9).toFixed(1)}" y="${hY + 18}" style="fill:#53c99b;stroke:none;font:700 10px JetBrains Mono,monospace">ON-CHIP SRAM (20+ TB/s)</text>`;
-      s += `<text x="${(midR + 9).toFixed(1)}" y="${hY + 34}" style="fill:#d6e0f0;stroke:none;font:500 9.5px Inter,sans-serif">${cur.tiled ? "Online softmax (m, l) per tile" : "Unused for full-row softmax"}</text>`;
+      s += `<text x="${(midR + 9).toFixed(1)}" y="${hY + 34}" style="fill:#d6e0f0;stroke:none;font:500 9.5px Manrope,sans-serif">${cur.tiled ? "Online softmax (m, l) per tile" : "Unused for full-row softmax"}</text>`;
       s += `<text x="${(midR + 9).toFixed(1)}" y="${hY + 49}" style="fill:#7baaf0;stroke:none;font:600 9.5px JetBrains Mono,monospace">${cur.tiled ? "Exact math · zero S² spill" : "Tensor Cores starve on HBM"}</text>`;
 
       const y1 = 116, bh = 26, uW = (util / 100) * bw;
-      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">1. Achieved BF16 speed vs. ${cur.gpu} peak (${fmt(cur.peak, 0)} TF/s)</text>`;
+      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">1. Achieved BF16 speed vs. ${cur.gpu} peak (${fmt(cur.peak, 0)} TF/s)</text>`;
       s += `<text x="${W - px}" y="${y1 - 7}" text-anchor="end" style="fill:#53c99b;stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">${fmtFix(util, 0)}% peak</text>`;
       s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
       s += `<rect x="${px}" y="${y1}" width="${Math.max(6, uW).toFixed(1)}" height="${bh}" rx="6" fill="${cur.tiled ? "#53c99b" : "#e06678"}"/>`;
       s += `<text x="${(px + 10).toFixed(1)}" y="${y1 + 17}" style="fill:#080d17;stroke:none;font:700 10.5px JetBrains Mono,monospace">${fmt(cur.speed, 0)} TF/s</text>`;
 
       const y2 = 176, logW = (gib) => Math.max(8, ((Math.log10(Math.max(0.01, gib)) + 2) / 4.5) * bw);
-      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">2. Attention HBM memory @ ${state.slider}K (log scale: 32 heads, BF16)</text>`;
+      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">2. Attention HBM memory @ ${state.slider}K (log scale: 32 heads, BF16)</text>`;
       s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="16" rx="4" fill="#141f31"/>`;
       s += `<rect x="${px}" y="${y2}" width="${Math.min(bw, logW(stdGib)).toFixed(1)}" height="16" rx="4" fill="#e06678"/>`;
       s += `<text x="${W - px}" y="${y2 + 12}" text-anchor="end" style="fill:#ffbfc7;stroke:none;font:600 10px JetBrains Mono,monospace">Naive O(S²): ${fmtFix(stdGib, 1)} GiB</text>`;
@@ -561,7 +561,7 @@
       });
 
       const maxV = N * 34, y1 = 104, bh = 28;
-      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">1. Static VRAM breakdown vs. PPO 4-model footprint (${fmt(maxV, 0)} GB)</text>`;
+      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">1. Static VRAM breakdown vs. PPO 4-model footprint (${fmt(maxV, 0)} GB)</text>`;
       s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
       let xOff = px;
       [[cur.pol, "#7baaf0", "Policy"], [cur.extra, "#b695f8", "Ref/Critic"], [cur.opt, "#53c99b", "Opt"]].forEach(([val, col, lbl]) => {
@@ -578,7 +578,7 @@
       }
 
       const y2 = 176, logC = (usd) => Math.max(8, (Math.log10(Math.max(1, usd)) / 5.2) * bw);
-      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">2. Illustrative compute cost for ${kEx}k prompts (log scale: $1 – $100k+)</text>`;
+      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">2. Illustrative compute cost for ${kEx}k prompts (log scale: $1 – $100k+)</text>`;
       s += `<text x="${W - px}" y="${y2 - 7}" text-anchor="end" style="fill:#f39c4b;stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">${fmtUsd(cur.cost)}</text>`;
       s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="24" rx="6" fill="#141f31" stroke="#283d5c"/>`;
       s += `<rect x="${px}" y="${y2}" width="${Math.min(bw, logC(cur.cost)).toFixed(1)}" height="24" rx="6" fill="#f39c4b"/>`;
@@ -660,7 +660,7 @@
         const yy = 46 + i * 26;
         const pct = w[i] * 100;
         const fillW = Math.min(barW, (w[i] / 0.65) * barW);
-        s += `<text x="${px}" y="${yy + 13}" style="fill:#d6e0f0;stroke:none;font:500 ${narrow ? 10 : 11}px Inter,sans-serif">${nm}</text>`;
+        s += `<text x="${px}" y="${yy + 13}" style="fill:#d6e0f0;stroke:none;font:500 ${narrow ? 10 : 11}px Manrope,sans-serif">${nm}</text>`;
         s += `<rect x="${barX.toFixed(1)}" y="${yy + 2}" width="${barW.toFixed(1)}" height="15" rx="4" fill="#131e30"/>`;
         s += `<rect x="${barX.toFixed(1)}" y="${yy + 2}" width="${Math.max(4, fillW).toFixed(1)}" height="15" rx="4" fill="${col}"/>`;
         s += `<text x="${W - px}" y="${yy + 13}" text-anchor="end" style="fill:${col};stroke:none;font:700 10.5px JetBrains Mono,monospace">${Math.round(pct)}%</text>`;
@@ -681,7 +681,7 @@
             : c.delta < 0
               ? `↓ ${c.delta} vs. Pop`
               : `= Pop #${c.popRank}`;
-        s += `<text x="${px}" y="${ry + 11}" style="fill:${isTop ? "#ffffff" : "#b6c5dc"};stroke:none;font:${isTop ? 700 : 500} ${narrow ? 10 : 11}px Inter,sans-serif">#${idx + 1} ${esc(narrow ? c.short : c.nm)}</text>`;
+        s += `<text x="${px}" y="${ry + 11}" style="fill:${isTop ? "#ffffff" : "#b6c5dc"};stroke:none;font:${isTop ? 700 : 500} ${narrow ? 10 : 11}px Manrope,sans-serif">#${idx + 1} ${esc(narrow ? c.short : c.nm)}</text>`;
         s += `<text x="${W - px}" y="${ry + 11}" text-anchor="end" style="fill:${isTop ? "#53c99b" : "#9eb0cc"};stroke:none;font:700 ${narrow ? 9.5 : 10.5}px JetBrains Mono,monospace">${fmtFix(c.myScore, 1)} &middot; ${deltaTxt}</text>`;
         s += `<rect x="${px}" y="${ry + 16}" width="${bw.toFixed(1)}" height="12" rx="4" fill="#131e30"/>`;
         s += `<rect x="${px}" y="${ry + 16}" width="${scoreW.toFixed(1)}" height="12" rx="4" fill="${isTop ? "#53c99b" : c.col}" opacity="${isTop ? 1 : 0.62}"/>`;
@@ -789,16 +789,16 @@
       const svg = el.querySelector(".hero-svg");
       const W = svg.clientWidth || 520, narrow = W < 440, px = narrow ? 10 : 16, bw = W - px * 2;
       let s = "";
-      s += `<text x="${px}" y="17" style="fill:#7baaf0;stroke:none;font:600 ${narrow ? 9.5 : 11}px JetBrains Mono,monospace">${cur.ch.nm.toUpperCase()} &middot; ${isMuon ? "HYBRID MUON" : "ADAMW"} &middot; S=${S}</text>`;
+      s += `<text x="${px}" y="17" style="fill:#7baaf0;stroke:none;font:600 ${narrow ? 9.5 : 11}px JetBrains Mono,monospace">${cur.ch.nm.toUpperCase()} &middot; ${isMuon ? (narrow ? "MUON" : "HYBRID MUON") : "ADAMW"}${narrow ? "" : ` &middot; S=${S}`}</text>`;
       s += `<text x="${W - px}" y="17" text-anchor="end" style="fill:${cur.oom ? "#e06678" : "#53c99b"};stroke:none;font:700 ${narrow ? 9.5 : 11}px JetBrains Mono,monospace">${cur.oom ? "EXCEEDS 8.0 GB!" : "FITS 8.0 GB GPU"}</text>`;
 
       // Pipeline diagram showing Dragon forward/backward flow
       const pY = 28, pGap = 5, pW = (bw - pGap * 3) / 4;
       [
-        ["1. uint16 Emb", `V=${cur.ch.V / 1024}K tied`, "#b695f8"],
-        ["2. " + cur.ch.L + "× Blocks", isSel ? "Ckpt (save inputs)" : "Save all acts", "#53c99b"],
-        ["3. GQA + SwiGLU", isMuon ? "Muon 12B/p" : "AdamW 16B/p", "#7baaf0"],
-        ["4. LM Head", "Logits [B,S,V]", "#f39c4b"],
+        [narrow ? "uint16 Emb" : "1. uint16 Emb", `V=${cur.ch.V / 1024}K tied`, "#b695f8"],
+        [(narrow ? "" : "2. ") + cur.ch.L + "× Blocks", isSel ? (narrow ? "Ckpt inputs" : "Ckpt (save inputs)") : narrow ? "Save acts" : "Save all acts", "#53c99b"],
+        [narrow ? "GQA+SwiGLU" : "3. GQA + SwiGLU", isMuon ? "Muon 12B/p" : "AdamW 16B/p", "#7baaf0"],
+        [narrow ? "LM Head" : "4. LM Head", narrow ? "[B,S,V]" : "Logits [B,S,V]", "#f39c4b"],
       ].forEach(([t1, t2, col], i) => {
         const bx = px + i * (pW + pGap);
         s += `<rect x="${bx.toFixed(1)}" y="${pY}" width="${pW.toFixed(1)}" height="42" rx="6" fill="#0d1728" stroke="${col}" stroke-width="1.2"/>`;
@@ -808,7 +808,7 @@
 
       const maxG = Math.max(9.0, cur.peakGb * 1.08);
       const y1 = 102, bh = 32;
-      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">1. Peak GPU VRAM breakdown vs. 8.0 GB ceiling (B=${B}, S=${S})</text>`;
+      s += `<text x="${px}" y="${y1 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">1. Peak ${narrow ? "VRAM" : "GPU VRAM breakdown"} vs. 8.0 GB ceiling (B=${B}, S=${S})</text>`;
       s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
       let xOff = px;
       [[cur.staticGb, "#7baaf0", "Static"], [cur.actGb, "#53c99b", "Act"], [cur.logitsGb, "#b695f8", "Logits"], [cur.ovhGb, "#f39c4b", "CUDA"]].forEach(([val, col, lbl]) => {
@@ -823,13 +823,13 @@
 
       const y2 = 186;
       const tShare = Math.min(1, cur.tokPerSec / 65000);
-      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Inter,sans-serif">2. Projected throughput @ 15 TF/s BF16 (${fmt(cur.tokPerSec / 1000, 1)}k tok/s)</text>`;
+      s += `<text x="${px}" y="${y2 - 7}" style="fill:#d6e0f0;stroke:none;font:600 ${narrow ? 10 : 11.5}px Manrope,sans-serif">2. ${narrow ? "15 TF/s BF16" : "Projected throughput @ 15 TF/s BF16"} (${fmt(cur.tokPerSec / 1000, 1)}k tok/s)</text>`;
       s += `<text x="${W - px}" y="${y2 - 7}" text-anchor="end" style="fill:#f39c4b;stroke:none;font:600 ${narrow ? 10 : 11}px JetBrains Mono,monospace">${fmtFix(cur.chinHrs, 1)}h projected</text>`;
       s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="22" rx="5" fill="#141f31" stroke="#283d5c"/>`;
       s += `<rect x="${px}" y="${y2}" width="${Math.max(12, tShare * bw).toFixed(1)}" height="22" rx="5" fill="#53c99b"/>`;
 
       const y3 = 264, gap = narrow ? 5 : 8, cw = (bw - gap * 3) / 4;
-      s += `<text x="${px}" y="${y3 - 8}" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px JetBrains Mono,monospace">ALL 4 DRAGON CHASSIS (${isMuon ? "MUON" : "ADAMW"} &middot; ${isSel ? "SEL CKPT" : "NO CKPT"} &middot; S=${S})</text>`;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px JetBrains Mono,monospace">ALL 4 DRAGON CHASSIS (${isMuon ? "MUON" : "ADAMW"} &middot; ${isSel ? "SEL CKPT" : "NO CKPT"}${narrow ? "" : ` &middot; S=${S}`})</text>`;
       ["hatchling42", "dragon85", "elder124", "trap250"].forEach((k, i) => {
         const cm = calc(k), cx = px + i * (cw + gap), sel = k === state.size, pad = narrow ? 5 : 8;
         s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#1a2d4a" : "#0e1726"}" stroke="${sel ? "#7baaf0" : cm.oom ? "#6b2b38" : "#233550"}" stroke-width="${sel ? 1.8 : 1}"/>`;
@@ -956,7 +956,7 @@
         s += `<rect x="${cx.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="54" rx="6" fill="#F5F6F0" stroke="${col}" stroke-width="1.3"/>`;
         s += `<text x="${(cx + 8).toFixed(1)}" y="40" style="fill:${col};stroke:none;font:700 ${narrow ? 9 : 10}px JetBrains Mono,monospace">${eq}</text>`;
         s += `<text x="${(cx + 8).toFixed(1)}" y="56" style="fill:${C.ink};stroke:none;font:700 11.5px JetBrains Mono,monospace">${fl}</text>`;
-        s += `<text x="${(cx + 8).toFixed(1)}" y="71" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">${sub}</text>`;
+        s += `<text x="${(cx + 8).toFixed(1)}" y="71" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">${sub}</text>`;
       });
 
       // Panel B (bottom): Log-log Iso-FLOP curve & Chinchilla 20:1 ridge
@@ -1021,7 +1021,7 @@
       }
       s += `<text x="${(px + 6).toFixed(1)}" y="33" style="fill:#fff;stroke:none;font:700 8.5px JetBrains Mono,monospace">USEFUL COMPUTE (${effPct}%)</text>`;
       if (eff < 0.92) s += `<text x="${(W - px - 4).toFixed(1)}" y="33" text-anchor="end" style="fill:#fff;stroke:none;font:700 8.5px JetBrains Mono,monospace">SYNC / STALL (${100 - effPct}%)</text>`;
-      s += `<text x="${px}" y="${24 + shownG * 16 + 10}" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">All ${gpus} GPU${gpus === 1 ? "" : "s"} stay billed during AllReduce wait → bill multiplies by 1/${fmtFix(eff, 2)} = ${fmtFix(1 / eff, 2)}× (${fmtUsd(bill)}).</text>`;
+      s += `<text x="${px}" y="${24 + shownG * 16 + 10}" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">All ${gpus} GPU${gpus === 1 ? "" : "s"} stay billed during AllReduce wait → bill multiplies by 1/${fmtFix(eff, 2)} = ${fmtFix(1 / eff, 2)}× (${fmtUsd(bill)}).</text>`;
 
       // Panel B (bottom): Wall-clock hours vs GPU count
       const ml = 42, mr = 16, mt = 116, mb = 26;
@@ -1126,7 +1126,7 @@
       s += `<rect x="${px}" y="${bY}" width="${(bw * 0.27).toFixed(1)}" height="${bH}" rx="6" fill="#EBF0F7" stroke="${C.navy}" stroke-width="1.3"/>`;
       s += `<text x="${(px + bw * 0.135).toFixed(1)}" y="${bY + 26}" text-anchor="middle" style="fill:${C.navy};stroke:none;font:700 10px JetBrains Mono,monospace">GQA-4 Attn</text>`;
       s += `<text x="${(px + bw * 0.135).toFixed(1)}" y="${bY + 42}" text-anchor="middle" style="fill:${C.muted};stroke:none;font:600 9.5px JetBrains Mono,monospace">2.5 d²</text>`;
-      s += `<text x="${(px + bw * 0.135).toFixed(1)}" y="${bY + 57}" text-anchor="middle" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">23.8% of layer</text>`;
+      s += `<text x="${(px + bw * 0.135).toFixed(1)}" y="${bY + 57}" text-anchor="middle" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">23.8% of layer</text>`;
       // Arrow to MLP / MoE experts
       const xM = px + bw * 0.31, wMBox = bw * 0.69;
       s += `<line x1="${(px + bw * 0.27).toFixed(1)}" x2="${xM.toFixed(1)}" y1="${bY + bH / 2}" y2="${bY + bH / 2}" stroke="${C.ink}" stroke-width="1.5"/>`;
@@ -1139,7 +1139,7 @@
         s += `<rect x="${ex.toFixed(1)}" y="${bY + 24}" width="${Math.max(4, cellW).toFixed(1)}" height="28" rx="3" fill="${isAct ? C.emerald : C.track}" stroke="${isAct ? C.emerald : C.grid}"/>`;
       }
       s += `<text x="${(xM + 8).toFixed(1)}" y="${bY + 16}" style="fill:${C.emerald};stroke:none;font:700 9.5px JetBrains Mono,monospace">${sparse === 1 ? "SwiGLU MLP (3 × d × 8/3 d = 8.0 d² — 100% active)" : `MoE Experts (${sparse}× stored in HBM · green = active per token)`}</text>`;
-      s += `<text x="${(xM + 8).toFixed(1)}" y="${bY + 62}" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">${sparse === 1 ? "Every token multiplies through all 8.0 d² MLP weights." : "Compute scales with active green slot; HBM rent pays for all slots."}</text>`;
+      s += `<text x="${(xM + 8).toFixed(1)}" y="${bY + 62}" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">${sparse === 1 ? "Every token multiplies through all 8.0 d² MLP weights." : "Compute scales with active green slot; HBM rent pays for all slots."}</text>`;
 
       // Panel B (bottom): Active vs Total parameter breakdown
       s += `<line x1="${px}" x2="${W - px}" y1="106" y2="106" stroke="${C.grid}"/>`;
@@ -1163,7 +1163,7 @@
         s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw2.toFixed(1)}" height="62" rx="6" fill="#F5F6F0" stroke="${C.grid}"/>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="${y3 + 16}" style="fill:${C.muted};stroke:none;font:600 9px JetBrains Mono,monospace">${lbl}</text>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="${y3 + 36}" style="fill:${col};stroke:none;font:700 12.5px JetBrains Mono,monospace">${val}</text>`;
-        s += `<text x="${(cx + 7).toFixed(1)}" y="${y3 + 52}" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">${sub}</text>`;
+        s += `<text x="${(cx + 7).toFixed(1)}" y="${y3 + 52}" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">${sub}</text>`;
       });
       svg.innerHTML = s;
 
@@ -1260,7 +1260,7 @@
       });
       const stepX = NX(1 + 0.00055);
       s += `<circle cx="${stepX.toFixed(1)}" cy="${nlY}" r="4.5" fill="${C.emerald}" stroke="#fff" stroke-width="1.4"/>`;
-      s += `<text x="${px}" y="128" style="fill:${C.muted};stroke:none;font:500 ${narrow ? 9 : 10.5}px Inter,sans-serif">Step η·0.2 ≈ 6×10⁻⁵ sits 65× inside BF16's dead zone → needs FP32 master (ulp 1.2×10⁻⁷).</text>`;
+      s += `<text x="${px}" y="128" style="fill:${C.muted};stroke:none;font:500 ${narrow ? 9 : 10.5}px Manrope,sans-serif">Step η·0.2 ≈ 6×10⁻⁵ sits 65× inside BF16's dead zone → needs FP32 master (ulp 1.2×10⁻⁷).</text>`;
 
       const y1 = 176, bh = 32, cap = 16.5;
       s += `<line x1="${px}" x2="${W - px}" y1="146" y2="146" stroke="${C.grid}"/>`;
@@ -1280,7 +1280,7 @@
 
       [["Weights (BF16 + FP32 master)", 4, C.navy], ["Gradients", 4, C.violet], ["First moment (m)", 4, C.emerald], ["Second moment (v, AdamW share)", vGb, C.ochre]].forEach(([lbl, val, col], i) => {
         const yy = 242 + i * 26;
-        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 10.5px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 10.5px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${yy}" text-anchor="end" style="fill:${col};stroke:none;font:600 10.5px JetBrains Mono,monospace">${fmtFix(val, 2)} GB</text>`;
         s += `<rect x="${px}" y="${yy + 4}" width="${bw.toFixed(1)}" height="8" rx="3" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${yy + 4}" width="${((val / 4) * bw).toFixed(1)}" height="8" rx="3" fill="${col}"/>`;
@@ -1413,7 +1413,7 @@
         ["Raw Muon · SwiGLU (4k×14k): 1/√14336 = 0.0084", 0.0084 / 0.22, C.crimson, yB + 42],
         ["RMS-matched Muon (both shapes): 0.2000 (matches AdamW)", 0.2 / 0.22, C.emerald, yB + 70],
       ].forEach(([lbl, frac, col, yy]) => {
-        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 10px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 10px Manrope,sans-serif">${lbl}</text>`;
         s += `<rect x="${px}" y="${yy + 4}" width="${bw.toFixed(1)}" height="9" rx="3" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${yy + 4}" width="${Math.max(8, frac * bw).toFixed(1)}" height="9" rx="3" fill="${col}"/>`;
       });
@@ -1534,7 +1534,7 @@
       s += `<text x="${px}" y="186" class="k" style="font-size:10.5px">2. Bilinear QK-Clip (W_Q, W_K × √γ) vs. FP8 E4M3 ceiling (448)</text>`;
       const xTau = px + (tau / cap) * bw, x448 = px + (e4m3 / cap) * bw;
       [["Pre-clip S_max", sMax, active ? C.crimson : C.emerald, 204], ["Post-clip min(S_max, τ)", sPost, C.emerald, 246]].forEach(([lbl, val, col, y]) => {
-        s += `<text x="${px}" y="${y - 4}" style="fill:${C.ink};stroke:none;font:500 10px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y - 4}" style="fill:${C.ink};stroke:none;font:500 10px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${(x448 - 6).toFixed(1)}" y="${y - 4}" text-anchor="end" style="fill:${col};stroke:none;font:700 10px JetBrains Mono,monospace">${fmtFix(val, 1)}</text>`;
         s += `<rect x="${px}" y="${y}" width="${bw.toFixed(1)}" height="18" rx="4" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y}" width="${Math.min(bw, (val / cap) * bw).toFixed(1)}" height="18" rx="4" fill="${col}"/>`;
@@ -1546,7 +1546,7 @@
 
       s += `<rect x="${px}" y="290" width="${bw.toFixed(1)}" height="48" rx="7" fill="#F5F6F0" stroke="${C.grid}"/>`;
       s += `<text x="${px + 10}" y="310" style="fill:${C.ink};stroke:none;font:700 11.5px JetBrains Mono,monospace">W_Q, W_K scale √γ = ${fmtFix(sqrtG, 4)} (${active ? "−" + fmtFix((1 - sqrtG) * 100, 1) + "%" : "dormant"})</text>`;
-      s += `<text x="${px + 10}" y="328" style="fill:${C.muted};stroke:none;font:500 10px Inter,sans-serif">Softmax Jacobian p₁(1−p₁): ${fmtFix(preSm.jac, 3)} → ${fmtFix(postSm.jac, 3)} · E4M3 headroom ${fmtFix(headPre, 2)}× → ${fmtFix(headPost, 2)}×</text>`;
+      s += `<text x="${px + 10}" y="328" style="fill:${C.muted};stroke:none;font:500 10px Manrope,sans-serif">Softmax Jacobian p₁(1−p₁): ${fmtFix(preSm.jac, 3)} → ${fmtFix(postSm.jac, 3)} · E4M3 headroom ${fmtFix(headPre, 2)}× → ${fmtFix(headPost, 2)}×</text>`;
       svg.innerHTML = s;
 
       return {
@@ -1574,7 +1574,7 @@
         s += `<text x="${(xOff + tw / 2).toFixed(1)}" y="53" text-anchor="middle" style="fill:#fff;stroke:none;font:700 ${narrow ? 11 : 13}px JetBrains Mono,monospace">${tok}</text>`;
         xOff += tw + gap;
       });
-      s += `<text x="${px}" y="84" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">${len}×${len} = ${attnPct} pairwise interactions (vs. 10×10 = 100 raw letters).</text>`;
+      s += `<text x="${px}" y="84" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">${len}×${len} = ${attnPct} pairwise interactions (vs. 10×10 = 100 raw letters).</text>`;
 
       // Right-hand miniature L×L attention square scaled to 10×10 reference box
       const boxSz = narrow ? 72 : 90, bx = W - px - boxSz, by = 24;
@@ -1628,7 +1628,7 @@
           s += `<text x="${(bx + bitW / 2).toFixed(1)}" y="66" text-anchor="middle" style="fill:${isOverflow ? C.crimson : C.muted};stroke:none;font:600 8.5px JetBrains Mono,monospace">2^${16 - i}</text>`;
         }
       }
-      s += `<text x="${px}" y="84" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">${bpi === 2 ? "16 bits hold 2¹⁶ = 65,536 IDs (0..65,535) → 2 bytes/token (uint16)." : "ID 65,536 needs bit 2¹⁶ (17th bit) → promotes every token to 32-bit uint32 (15 wasted zero bits!)."}</text>`;
+      s += `<text x="${px}" y="84" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">${bpi === 2 ? "16 bits hold 2¹⁶ = 65,536 IDs (0..65,535) → 2 bytes/token (uint16)." : "ID 65,536 needs bit 2¹⁶ (17th bit) → promotes every token to 32-bit uint32 (15 wasted zero bits!)."}</text>`;
 
       // Panel B (bottom): Step cliff chart
       const ml = 46, mr = 16, mt = 114, mb = 26;
@@ -1659,7 +1659,7 @@
       let s = "";
       s += `<text x="${px}" y="16" class="k" style="font-size:10.5px">1. Embedding matrix [V × d] = ${vk}k × ${fmt(d, 0)} (grows linearly in d, while layers grow as d²)</text>`;
       [["Tied (shared input & LM head: V×d)", tiedM, C.emerald, 36], ["Untied (separate input + LM head: 2×V×d)", untiedM, C.navy, 88]].forEach(([lbl, val, col, y]) => {
-        s += `<text x="${px}" y="${y - 5}" style="fill:${C.ink};stroke:none;font:500 10.5px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y - 5}" style="fill:${C.ink};stroke:none;font:500 10.5px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${y - 5}" text-anchor="end" style="fill:${col};stroke:none;font:600 10.5px JetBrains Mono,monospace">${fmt(val, 1)}M (${fmt(val * 2, 0)} MB BF16)</text>`;
         s += `<rect x="${px}" y="${y}" width="${bw.toFixed(1)}" height="24" rx="5" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y}" width="${Math.max(6, (val / maxM) * bw).toFixed(1)}" height="24" rx="5" fill="${col}"/>`;
@@ -1672,7 +1672,7 @@
         ["On an 8B model (untied share)", Math.min(100, (untiedM / (8000 + untiedM)) * 100), 262, C.emerald],
         ["On a 70B model (untied share)", Math.min(100, (untiedM / (70000 + untiedM)) * 100), 310, C.navy],
       ].forEach(([lbl, pct, y, col]) => {
-        s += `<text x="${px}" y="${y}" style="fill:${C.ink};stroke:none;font:500 10.5px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y}" style="fill:${C.ink};stroke:none;font:500 10.5px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${col};stroke:none;font:700 10.5px JetBrains Mono,monospace">${fmtFix(pct, 1)}%</text>`;
         s += `<rect x="${px}" y="${y + 5}" width="${bw.toFixed(1)}" height="14" rx="4" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y + 5}" width="${Math.max(4, (pct / 100) * bw).toFixed(1)}" height="14" rx="4" fill="${col}"/>`;
@@ -1712,7 +1712,7 @@
         s += `<rect x="${cx.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="54" rx="6" fill="#F5F6F0" stroke="${col}" stroke-width="1.3"/>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="39" style="fill:${col};stroke:none;font:700 ${narrow ? 8.5 : 9.5}px JetBrains Mono,monospace">${lbl}</text>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="55" style="fill:${C.ink};stroke:none;font:700 ${narrow ? 9 : 10.5}px JetBrains Mono,monospace">${bits}</text>`;
-        s += `<text x="${(cx + 7).toFixed(1)}" y="70" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">${sub}</text>`;
+        s += `<text x="${(cx + 7).toFixed(1)}" y="70" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">${sub}</text>`;
       });
 
       // Panel B (bottom): BLT skyline
@@ -1767,7 +1767,7 @@
         s += `<rect x="${cx.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="52" rx="6" fill="#F5F6F0" stroke="${col}" stroke-width="1.3"/>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="39" style="fill:${col};stroke:none;font:700 ${narrow ? 9 : 10}px JetBrains Mono,monospace">${lbl}</text>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="54" style="fill:${C.ink};stroke:none;font:700 10px JetBrains Mono,monospace">${bytes}</text>`;
-        s += `<text x="${(cx + 7).toFixed(1)}" y="68" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">${sub}</text>`;
+        s += `<text x="${(cx + 7).toFixed(1)}" y="68" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">${sub}</text>`;
       });
 
       // Panel B (bottom): Fertility across scripts on active vocab
@@ -1776,7 +1776,7 @@
       LANGS.forEach((nm, i) => {
         const val = MAT[i][vocabIdx], sel = i === langIdx, y = 128 + i * 48;
         const wBar = Math.max(8, (val / 4.4) * (bw * 0.78));
-        s += `<text x="${px}" y="${y}" style="fill:${sel ? C.ink : C.muted};stroke:none;font:${sel ? 700 : 500} 10.5px Inter,sans-serif">${nm}</text>`;
+        s += `<text x="${px}" y="${y}" style="fill:${sel ? C.ink : C.muted};stroke:none;font:${sel ? 700 : 500} 10.5px Manrope,sans-serif">${nm}</text>`;
         s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${sel ? (val > 2 ? C.crimson : C.emerald) : C.muted};stroke:none;font:700 10.5px JetBrains Mono,monospace">${fmtFix(val, 2)}× tok &middot; ${fmtFix(val * val, 2)}× L²</text>`;
         s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="18" rx="4" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y + 6}" width="${wBar.toFixed(1)}" height="18" rx="4" fill="${sel ? (val > 2 ? C.crimson : C.navy) : C.ghost}"/>`;
@@ -1853,7 +1853,7 @@
       let s = "";
       s += `<text x="${px}" y="18" class="k" style="font-size:11px">KV cache @ ${fmt(pos, 0)} tokens (32 layers, BF16, 1 sequence)</text>`;
       [["MHA baseline (32 KV heads)", mhaGib, C.crimson, 34], [`Your GQA (${heads} KV head${heads === 1 ? "" : "s"}, ${32 / heads}× sharing)`, gib, C.emerald, 78], ["DeepSeek MLA latent (576 dim)", mlaGib, C.navy, 122]].forEach(([lbl, val, col, y]) => {
-        s += `<text x="${px}" y="${y}" style="fill:${C.ink};stroke:none;font:500 10.8px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y}" style="fill:${C.ink};stroke:none;font:500 10.8px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${col};stroke:none;font:600 11px JetBrains Mono,monospace">${fmtFix(val, 2)} GiB</text>`;
         s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y + 6}" width="${Math.max(4, (val / maxG) * bw).toFixed(1)}" height="16" rx="4" fill="${col}"/>`;
@@ -1912,7 +1912,7 @@
       let s = "";
       s += `<text x="${px}" y="20" class="k" style="font-size:11px">FP32 logit + gradient peak memory vs. 80 GB H100</text>`;
       [["Naive PyTorch [B, S, V] FP32", naiveGb, naiveGb > 64 ? C.crimson : C.ochre, 46], ["Liger Fused Linear Cross-Entropy", fusedGb, C.emerald, 118]].forEach(([lbl, val, col, y]) => {
-        s += `<text x="${px}" y="${y - 8}" style="fill:${C.ink};stroke:none;font:600 11px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${y - 8}" style="fill:${C.ink};stroke:none;font:600 11px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${y - 8}" text-anchor="end" style="fill:${col};stroke:none;font:700 11.5px JetBrains Mono,monospace">${fmtFix(val, 2)} GB</text>`;
         s += `<rect x="${px}" y="${y}" width="${bw.toFixed(1)}" height="30" rx="6" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${y}" width="${Math.max(5, (val / cap) * bw).toFixed(1)}" height="30" rx="6" fill="${col}"/>`;
@@ -1922,7 +1922,7 @@
       s += `<text x="${Math.min(W - px, x80 + 4).toFixed(1)}" y="175" text-anchor="${x80 > W - 90 ? "end" : "start"}" class="k" style="fill:${C.crimson};font-size:10px">80 GB H100 CEILING</text>`;
       s += `<rect x="${px}" y="194" width="${bw.toFixed(1)}" height="58" rx="8" fill="#F5F6F0" stroke="${C.grid}"/>`;
       s += `<text x="${px + 12}" y="218" style="fill:${C.ink};stroke:none;font:700 12.5px JetBrains Mono,monospace">Chunked FLCE cuts logit peak ${fmtFix(saving, 1)}× (saves ${fmtFix(naiveGb - fusedGb, 1)} GB)</text>`;
-      s += `<text x="${px + 12}" y="238" style="fill:${C.muted};stroke:none;font:500 11px Inter,sans-serif">Micro-batch ${fmt(bs, 0)} tok × ${vk}k vocab = ${fmtFix((bs * V) / 1e9, 2)}B logit floats per step</text>`;
+      s += `<text x="${px + 12}" y="238" style="fill:${C.muted};stroke:none;font:500 11px Manrope,sans-serif">Micro-batch ${fmt(bs, 0)} tok × ${vk}k vocab = ${fmtFix((bs * V) / 1e9, 2)}B logit floats per step</text>`;
       svg.innerHTML = s;
 
       return {
@@ -1992,7 +1992,7 @@
         s += `<rect x="${gx.toFixed(1)}" y="${by.toFixed(1)}" width="${gw.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${adv >= 0 ? C.emerald : C.crimson}" opacity="0.88"/>`;
         s += `<text x="${(gx + gw / 2).toFixed(1)}" y="${(adv >= 0 ? by - 4 : by + barH + 11).toFixed(1)}" text-anchor="middle" style="fill:${adv >= 0 ? C.emerald : C.crimson};stroke:none;font:700 8.5px JetBrains Mono,monospace">${adv >= 0 ? "+" : ""}${fmtFix(adv, 1)}</text>`;
       });
-      s += `<text x="${px}" y="118" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">Green winners (r=1) get positive probability push; red misses (r=0) get pushed down—zero Value Critic needed.</text>`;
+      s += `<text x="${px}" y="118" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">Green winners (r=1) get positive probability push; red misses (r=0) get pushed down—zero Value Critic needed.</text>`;
 
       // Panel B (bottom): Rollout token volume & decode vs update split
       s += `<line x1="${px}" x2="${W - px}" y1="130" y2="130" stroke="${C.grid}"/>`;
@@ -2014,7 +2014,7 @@
 
       s += `<rect x="${px}" y="272" width="${bw.toFixed(1)}" height="58" rx="8" fill="#F5F6F0" stroke="${C.grid}"/>`;
       s += `<text x="${px + 12}" y="294" style="fill:${C.ink};stroke:none;font:700 12px JetBrains Mono,monospace">Across 1,000 RL steps: ${fmtFix((tokens * 1000) / 1e9, 2)}B rollout tokens</text>`;
-      s += `<text x="${px + 12}" y="314" style="fill:${C.muted};stroke:none;font:500 10.5px Inter,sans-serif">Max group size inside 500k cap at ${Lout} tok/answer: G = ${Math.floor(budget / (128 * Lout))}</text>`;
+      s += `<text x="${px + 12}" y="314" style="fill:${C.muted};stroke:none;font:500 10.5px Manrope,sans-serif">Max group size inside 500k cap at ${Lout} tok/answer: G = ${Math.floor(budget / (128 * Lout))}</text>`;
       svg.innerHTML = s;
 
       return {
@@ -2352,7 +2352,7 @@
       // Bottom card
       s += `<rect x="${px}" y="176" width="${bw.toFixed(1)}" height="64" rx="8" fill="#F5F6F0" stroke="${C.grid}"/>`;
       s += `<text x="${px + 12}" y="200" style="fill:${bpi === 2 ? C.emerald : C.crimson};stroke:none;font:700 12.5px JetBrains Mono,monospace">${bpi === 2 ? "uint16 shard (2 B/tok)" : "uint32 shard (4 B/tok — past 65,536 cliff!)"} · 1.71B tok = ${fmtFix(shardGb, 2)} GB</text>`;
-      s += `<text x="${px + 12}" y="222" style="fill:${C.muted};stroke:none;font:500 11px Inter,sans-serif">Modeled ML-prose density ~${fmtFix(estBpt, 2)} bytes/token (${fmt(emb / 1e6, 2)}M embedding weights)</text>`;
+      s += `<text x="${px + 12}" y="222" style="fill:${C.muted};stroke:none;font:500 11px Manrope,sans-serif">Modeled ML-prose density ~${fmtFix(estBpt, 2)} bytes/token (${fmt(emb / 1e6, 2)}M embedding weights)</text>`;
       svg.innerHTML = s;
 
       return {
@@ -2395,7 +2395,7 @@
 
       [["1. Static state (" + (muon ? "Hybrid Muon" : "AdamW") + ")", staticGb, C.navy], ["2. Activations (" + (ckpt ? "Block ckpt" : "Uncheckpointed") + ")", actGb, C.emerald], ["3. Logits + CE (" + (chunkCe ? "Chunked 256" : "Unchunked [B,S,V]") + ")", logitsGb, C.violet], ["4. CUDA/MPS runtime overhead", ovhGb, C.ochre]].forEach(([lbl, val, col], i) => {
         const yy = 114 + i * 38;
-        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 11px Inter,sans-serif">${lbl}</text>`;
+        s += `<text x="${px}" y="${yy}" style="fill:${C.ink};stroke:none;font:500 11px Manrope,sans-serif">${lbl}</text>`;
         s += `<text x="${W - px}" y="${yy}" text-anchor="end" style="fill:${col};stroke:none;font:700 11px JetBrains Mono,monospace">${fmtFix(val, 2)} GB</text>`;
         s += `<rect x="${px}" y="${yy + 6}" width="${bw.toFixed(1)}" height="12" rx="3" fill="${C.track}"/>`;
         s += `<rect x="${px}" y="${yy + 6}" width="${Math.min(bw, (val / Math.max(8, peakGb)) * bw).toFixed(1)}" height="12" rx="3" fill="${col}"/>`;
@@ -2433,7 +2433,7 @@
       const xStep = px + bw - 76;
       s += `<rect x="${xStep.toFixed(1)}" y="24" width="76" height="32" rx="5" fill="${C.navy}"/>`;
       s += `<text x="${(xStep + 38).toFixed(1)}" y="44" text-anchor="middle" style="fill:#fff;stroke:none;font:700 9.5px JetBrains Mono,monospace">1 STEP</text>`;
-      s += `<text x="${px}" y="70" style="fill:${C.muted};stroke:none;font:500 9.5px Inter,sans-serif">Summing gradients in place averages all ${accum} micro-batches identically to a ${accum}-GPU cluster.</text>`;
+      s += `<text x="${px}" y="70" style="fill:${C.muted};stroke:none;font:500 9.5px Manrope,sans-serif">Summing gradients in place averages all ${accum} micro-batches identically to a ${accum}-GPU cluster.</text>`;
 
       // Panel B (bottom): Two-stage WSD curve
       const ml = 42, mr = 16, mt = 104, mb = 26;
@@ -2483,7 +2483,7 @@
         s += `<rect x="${cx.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="54" rx="6" fill="#F5F6F0" stroke="${col}" stroke-width="1.3"/>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="39" style="fill:${col};stroke:none;font:700 ${narrow ? 8.5 : 9.5}px JetBrains Mono,monospace">${t1}</text>`;
         s += `<text x="${(cx + 7).toFixed(1)}" y="56" style="fill:${C.ink};stroke:none;font:700 ${narrow ? 10 : 11.5}px JetBrains Mono,monospace">${val}</text>`;
-        s += `<text x="${(cx + 7).toFixed(1)}" y="71" style="fill:${C.muted};stroke:none;font:500 9px Inter,sans-serif">${sub}</text>`;
+        s += `<text x="${(cx + 7).toFixed(1)}" y="71" style="fill:${C.muted};stroke:none;font:500 9px Manrope,sans-serif">${sub}</text>`;
       });
 
       // Panel B (bottom): Generalization gap curves
@@ -2539,7 +2539,9 @@
     if (summary.lastGuide) {
       resumeBtn.href = progress.resolveGuideHref("", summary.lastGuide);
       resumeBtn.textContent = `Resume: ${summary.lastGuide.title} →`;
-      resumeBtn.classList.add("has-progress");
+      // A returning reader's main action is to resume, so the filled button moves there.
+      resumeBtn.classList.add("primary");
+      document.querySelector("#guide-start-bar .btn:not(.resume-cta)").classList.remove("primary");
       resumeBtn.removeAttribute("title");
     } else {
       resumeBtn.href = "pretraining/";
@@ -3687,7 +3689,7 @@
   if (plate) {
     const MOODS = {
       healthy: {
-        stamp: "NOMINAL · 2.09 GB",
+        stamp: "Nominal · 2.09 GB",
         vram: "2.09 GB / 8.00 GB (+5.91 GB)",
         bpb: "3.534 → 1.923 (Hatchling 200s)",
         temp: "Calm · Breathing ∇",
@@ -3695,7 +3697,7 @@
         sparks: ["∇", "2.09 GB", "Muon", "val_bpb ↓", "NO OOM"],
       },
       oom: {
-        stamp: "CUDA OUT OF MEMORY",
+        stamp: "CUDA out of memory",
         vram: "9.00 GB / 8.00 GB (−1.00 GB)",
         bpb: "crashed on step 1",
         temp: "Passed out on heatsink",
@@ -3703,7 +3705,7 @@
         sparks: ["OOM!", "9.00 GB", "V=50,304", "3.30 GB logits", "💥"],
       },
       explode: {
-        stamp: "DIVERGED · LOSS 11.46",
+        stamp: "Diverged · loss 11.46",
         vram: "1.12 GB (4.76M Hatchling)",
         bpb: "3.534 → 6.390 (step 10)",
         temp: "Over-caffeinated · LR 40×",
@@ -3711,7 +3713,7 @@
         sparks: ["NaN?", "loss 11.46", "LR 40×", "s fl s f", "🔥"],
       },
       tenure: {
-        stamp: "TENURE TRACK · EP 141",
+        stamp: "Tenure track · epoch 141",
         vram: "1.12 GB (8 docs only)",
         bpb: "4.471 → 3.633 → 3.991",
         temp: "Smug · Parroting authors",

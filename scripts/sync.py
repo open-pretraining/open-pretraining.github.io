@@ -46,4 +46,5 @@ if runs_dir.is_dir():
     for json_path in sorted(runs_dir.glob("*.json")):
         shutil.copyfile(json_path, dragon_data / json_path.name)
 
+subprocess.run([sys.executable, str(root / "scripts/build_plates.py")], check=True)
 subprocess.run([sys.executable, str(root / "scripts/build_series.py")], check=True)

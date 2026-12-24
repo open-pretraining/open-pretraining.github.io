@@ -113,7 +113,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
-    v = "?v=20261223h"
+    v = "?v=20261223k"
     katex_tag = (
         f'<link rel="stylesheet" href="{relative}katex/katex.min.css{v}">'
         if use_katex
@@ -554,9 +554,9 @@ def render_part(idx, part, alt):
     )
     if part.get("formula_tex"):
         eq_html = _render_katex_batch([(part["formula_tex"], True)])[0]
-        eq_block = f'<div class="eq eq-latex">{eq_html}</div>'
+        eq_block = f'<div class="eq eq-latex" tabindex="0" role="group" aria-label="Equation">{eq_html}</div>'
     else:
-        eq_block = f'<div class="eq">{part["formula"]}</div>'
+        eq_block = f'<div class="eq" tabindex="0" role="group" aria-label="Equation">{part["formula"]}</div>'
     return f'''<section class="{band_cls}" id="sec-{key}"><div class="guide-wrap">
   <div class="part-head">
     <p class="part-kicker">Part {idx} &middot; {e(part["kicker"])}</p>
@@ -644,7 +644,7 @@ def render_chapter(i, g):
     <div class="dp-art" data-dp-poke title="Click to poke Dragon-8GB">
       <img src="../../assets/dragon-hatchling-specimen.webp?v=20261223c" width="934" height="720" alt="Editorial illustration of cheeky green Hatchling perched on research papers and a single GPU card, breathing warm amber pixel-token fire" decoding="async" />
       <div class="dp-sparks" aria-hidden="true"></div>
-      <span class="dp-stamp" data-dp-stamp>NOMINAL · 2.09 GB</span>
+      <span class="dp-stamp" data-dp-stamp>Nominal · 2.09 GB</span>
     </div>
     <div class="dp-body">
       <p class="dp-kicker">Field Specimen Plate 01 &middot; Care &amp; Feeding</p>
@@ -659,8 +659,8 @@ def render_chapter(i, g):
       <div class="dp-telemetry" aria-live="polite">
         <div class="dp-stats">
           <span><b>VRAM</b> <em data-dp-vram>2.09 GB / 8.00 GB</em></span>
-          <span><b>VAL BPB</b> <em data-dp-bpb>3.534 &rarr; 1.923</em></span>
-          <span><b>TEMPERAMENT</b> <em data-dp-temp>Calm &middot; Breathing &nabla;</em></span>
+          <span><b>Val BPB</b> <em data-dp-bpb>3.534 &rarr; 1.923</em></span>
+          <span><b>Temperament</b> <em data-dp-temp>Calm &middot; Breathing &nabla;</em></span>
         </div>
         <p class="dp-note" data-dp-note>Well-fed on a 16K uint16 vocab, Hybrid Muon, and chunked CE. Do not read Anthropic&rsquo;s safeguard list aloud during warmup.</p>
       </div>
@@ -995,7 +995,7 @@ def _render_eq_decoder(eq):
         worked_html = (
             f'<div class="eq-worked">'
             f'<span class="eq-wk-k">{wk_lbl}</span>'
-            f'<div class="eq-wk-math">{wk_math}</div>'
+            f'<div class="eq-wk-math" tabindex="0" role="group" aria-label="{wk_lbl}">{wk_math}</div>'
             f'<p class="eq-wk-note">{wk_note}</p>'
             f"</div>"
         )
@@ -1003,7 +1003,7 @@ def _render_eq_decoder(eq):
     return (
         f'<div class="eq-decoder">'
         f'<span class="eq-k">{kicker}</span>'
-        f'<div class="{eq_cls}">{eq_main}</div>'
+        f'<div class="{eq_cls}" tabindex="0" role="group" aria-label="Equation">{eq_main}</div>'
         f'<dl class="decode-list">{"".join(row_html)}</dl>'
         f"{worked_html}"
         f"</div>"
@@ -1371,7 +1371,7 @@ def build_all():
         else f"{len(chapters)} interactive field guides &middot; {total_labs} SVG labs"
     )
 
-    body = f'''<section class="band lead-band index-lead"><div class="guide-wrap">
+    body = f'''<section class="band lead-band el-lead-band index-lead plate-guides"><div class="el-wrap">
   <span class="series-kicker"><a href="../">← Home</a> &middot; {kicker_summary}</span>
   <h1>Interactive <span>Guides</span></h1>
   <p class="deck">Six ~5-minute step-by-step guides—tactile toys, LaTeX equations with worked examples, live By-the-Numbers model workbenches, and bridges into arXiv—culminating in building Dragon locally (~2.1 GB peak VRAM; runs on 4–8 GB GPUs, Apple Silicon, or free Colab).</p>
@@ -1591,11 +1591,11 @@ def build_sitemaps():
 <meta property="og:description" content="{e(sm_desc)}">
 <meta property="og:url" content="https://openpretrain.ai/sitemap/">
 <meta property="og:image" content="https://openpretrain.ai/assets/og-series.png">
-<link rel="icon" href="../assets/mark.svg?v=20261223g">
-<link rel="stylesheet" href="../style.css?v=20261223g"><link rel="stylesheet" href="../guides/guide.css?v=20261223g">
+<link rel="icon" href="../assets/mark.svg?v=20261223k">
+<link rel="stylesheet" href="../style.css?v=20261223k"><link rel="stylesheet" href="../guides/guide.css?v=20261223k">
 </head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261223g" alt="" width="36" height="36">Open Pretraining</a>
+<header><div class="wrap top"><a class="brand" href="../" title="Open Pretraining Home"><img src="../assets/mark.svg?v=20261223k" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="../">Home</a><a href="../#papers">Papers</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="../#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">
@@ -1676,7 +1676,7 @@ def build_sitemaps():
   </div>
 </div></section>
 </main>
-<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223g" alt="" width="30" height="30">Open Pretraining</a>
+<footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg?v=20261223k" alt="" width="30" height="30">Open Pretraining</a>
 <a href="../#papers">Papers ({len(papers)})</a><a href="../guides/">Guides</a><a href="../#calculators">Calculators</a><a href="../about/">About</a><a href="./">Site map</a><a href="../guides/#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 <script>
 (() => {{

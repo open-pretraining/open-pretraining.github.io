@@ -41,7 +41,7 @@ def render_katex_batch(pairs):
 
 
 def k_display(tex):
-    return f'<div class="rc-eq">{render_katex_batch([(tex, True)])[0]}</div>'
+    return f'<div class="rc-eq" tabindex="0" role="group" aria-label="Equation">{render_katex_batch([(tex, True)])[0]}</div>'
 
 
 def render_inline_tex(html_text):
@@ -107,7 +107,7 @@ PAGE_CSS = """
 /* Read Chinchilla With Me — 2-column Paper Walkthrough styles */
 .rc-wrap {
   width: 100%;
-  max-width: 960px;
+  max-width: 1192px;
   min-width: 0;
   margin: 0 auto;
 }
@@ -126,7 +126,7 @@ PAGE_CSS = """
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 650;
-  border-radius: 9px;
+  border-radius: 6px;
 }
 
 .rc-toc {
@@ -156,9 +156,9 @@ PAGE_CSS = """
 
 .rc-toc-inner a {
   flex: none;
-  font: 600 12.5px/1.3 var(--font-mono);
+  font: 600 14px/1.3 var(--body);
   color: var(--muted);
-  padding: 5px 8px;
+  padding: 7px 8px;
   border-radius: 6px;
   white-space: nowrap;
   text-decoration: none;
@@ -173,28 +173,22 @@ PAGE_CSS = """
 
 .rc-col-legend {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 12px 32px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px 72px;
   margin: 0 0 18px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 
 .rc-col-lbl {
-  font: 600 11px/1.3 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font: 600 15px/1.4 var(--body);
   color: var(--muted);
-}
-
-.rc-col-lbl.margin {
-  color: var(--amber-t);
 }
 
 .rc-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 24px 32px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px 72px;
   align-items: start;
 }
 
@@ -205,57 +199,29 @@ PAGE_CSS = """
 }
 
 .rc-sec-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 600 11.5px/1.3 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(44, 74, 110, 0.3);
-  background: var(--soft);
-  color: var(--navy-t);
-  margin: 0 0 10px;
-  max-width: 100%;
-  white-space: normal;
+  display: block;
+  font: 500 15px/1.5 var(--body);
+  color: var(--muted);
+  margin: 0 0 6px;
 }
 
-.rc-sec-tag.t-emerald {
-  background: var(--soft-mint);
-  border-color: rgba(27, 122, 84, 0.34);
-  color: var(--emerald-t);
-}
 
-.rc-sec-tag.t-amber {
-  background: var(--sand);
-  border-color: rgba(200, 90, 23, 0.34);
-  color: var(--amber-t);
-}
 
-.rc-sec-tag.t-violet {
-  background: var(--soft-violet);
-  border-color: rgba(112, 59, 158, 0.34);
-  color: var(--violet-t);
-}
 
-.rc-sec-tag.t-teal {
-  background: #E4F4F7;
-  border-color: rgba(14, 116, 136, 0.34);
-  color: var(--teal-t);
-}
 
 .rc-paper h2 {
-  font-size: clamp(20px, 2.8vw, 25px);
-  line-height: 1.24;
-  margin: 2px 0 12px;
+  font-size: clamp(27px, 3.2vw, 36px);
+  line-height: 1.15;
+  margin: 0 0 18px;
+  text-wrap: balance;
 }
 
 .rc-paper p {
-  font-size: 16px;
+  font-size: 17.5px;
   line-height: 1.68;
   color: var(--prose);
   margin: 0 0 1em;
+  max-width: 68ch;
 }
 
 .rc-paper p:last-child {
@@ -276,19 +242,13 @@ PAGE_CSS = """
 }
 
 .rc-eq {
-  margin: 14px 0 16px;
-  padding: 13px 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--c1);
-  border-radius: 10px;
+  margin: 22px 0 24px;
+  padding: 18px 20px;
+  background: var(--soft);
+  border-radius: 6px;
   overflow-x: auto;
   overflow-y: hidden;
   max-width: 100%;
-}
-
-.alt .rc-eq {
-  background: var(--paper);
 }
 
 .rc-eq .katex-display {
@@ -300,19 +260,14 @@ PAGE_CSS = """
 }
 
 .rc-quote {
-  margin: 14px 0 16px;
-  padding: 12px 15px;
+  margin: 22px 0;
+  padding: 18px 20px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--c5);
-  border-radius: 9px;
-  font-size: 14.8px;
+  border-radius: 6px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--prose);
-}
-
-.alt .rc-quote {
-  background: var(--paper);
 }
 
 .rc-quote b {
@@ -322,36 +277,19 @@ PAGE_CSS = """
 /* Right column: Plain-English Margin Notes */
 .rc-margin {
   display: grid;
-  gap: 12px;
   align-content: start;
 }
 
 .rc-note {
-  background: #FFFDF8;
-  border: 1px solid rgba(200, 90, 23, 0.24);
-  border-left: 4px solid var(--c2);
-  border-radius: 11px;
-  padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(17, 22, 34, 0.04);
+  border-top: 1px solid var(--line-strong);
+  padding: 16px 0 24px;
 }
 
-.rc-note.caveat {
-  background: #FAF8FD;
-  border-color: rgba(112, 59, 158, 0.24);
-  border-left-color: var(--c4);
-}
 
-.rc-note.bridge {
-  background: #F4FAF7;
-  border-color: rgba(27, 122, 84, 0.24);
-  border-left-color: var(--c3);
-}
 
 .rc-note-k {
   display: block;
-  font: 700 11px/1.3 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font: 600 18px/1.35 var(--display);
   color: var(--amber-t);
   margin: 0 0 6px;
 }
@@ -365,8 +303,8 @@ PAGE_CSS = """
 }
 
 .rc-note p {
-  font-size: 14.6px;
-  line-height: 1.58;
+  font-size: 15.5px;
+  line-height: 1.6;
   color: var(--prose);
   margin: 0 0 0.7em;
 }
@@ -383,28 +321,21 @@ PAGE_CSS = """
 .rc-links-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 18px;
   margin-top: 8px;
 }
 
 .rc-chip-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: var(--card);
-  border: 1px solid var(--line-strong);
-  font: 600 12px/1.25 var(--font-mono);
-  color: var(--navy-t);
-  text-decoration: none;
-  transition: background 0.14s, border-color 0.14s;
+  font: 600 14.5px/1.4 var(--body);
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
 }
 
 .rc-chip-link:hover {
-  background: var(--soft);
-  border-color: var(--accent);
-  color: var(--navy-t);
+  color: var(--navy);
+  text-decoration-color: currentColor;
 }
 
 /* Comparison table */
@@ -413,7 +344,7 @@ PAGE_CSS = """
   overflow-x: auto;
   max-width: 100%;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--card);
 }
 
@@ -433,9 +364,7 @@ PAGE_CSS = """
 }
 
 .rc-table thead th {
-  font: 600 11.5px/1.3 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 600 13px/1.3 var(--body);
   color: var(--muted);
   background: var(--paper);
 }
@@ -453,7 +382,7 @@ PAGE_CSS = """
 .rc-table td.num,
 .rc-table th.num {
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -466,30 +395,20 @@ PAGE_CSS = """
 }
 
 .rc-road-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--c3);
-  border-radius: 10px;
-  padding: 13px 14px;
+  border-top: 1px solid var(--line-strong);
+  padding: 16px 0;
 }
 
-.alt .rc-road-card {
-  background: var(--paper);
-}
-
-.rc-road-card.skip {
-  border-top-color: var(--c2);
-}
 
 .rc-road-card h3 {
-  font-size: 14.5px;
+  font-size: 19px;
   margin: 0 0 8px;
 }
 
 .rc-road-card ul {
   margin: 0;
   padding-left: 1.15em;
-  font-size: 14px;
+  font-size: 15.5px;
   line-height: 1.52;
 }
 
@@ -504,10 +423,9 @@ PAGE_CSS = """
 
 .rc-toy-eq {
   margin: 0 0 14px;
-  padding: 10px 13px;
-  border-radius: 9px;
-  background: #080E1A;
-  border: 1px solid #22344E;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: #091220;
   overflow-x: auto;
   overflow-y: hidden;
   max-width: 100%;
@@ -533,7 +451,7 @@ PAGE_CSS = """
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font: 500 12px/1.3 var(--font-mono);
+  font: 500 14px/1.3 var(--body);
   color: #A9B9D1;
   margin-top: 8px;
 }
@@ -579,9 +497,6 @@ PAGE_CSS = """
   }
   .rc-eq {
     padding: 10px 11px;
-  }
-  .rc-note {
-    padding: 12px 13px;
   }
 }
 """
@@ -966,7 +881,7 @@ def build_body():
     ])
 
     raw_html = rf'''<article class="el-article">
-<section class="band lead-band el-lead-band" id="top"><div class="rc-wrap">
+<section class="band lead-band el-lead-band plate-chinchilla" id="top"><div class="rc-wrap el-wrap">
   <p class="series-kicker"><a href="../../">← Home</a> &middot; <a href="../">Guides</a> &middot; Read Your First Real Paper With Me &middot; ~12 min companion &middot; arXiv:2203.15556</p>
   <h1>Read <span>Chinchilla</span> With Me</h1>
   <p class="el-lead">
@@ -1296,7 +1211,7 @@ def build_body():
         <b>Gopher</b> (<b>280B</b> parameters on <b>300B</b> tokens) — roughly
         <b>5.76&times;10&sup2;&sup3; FLOPs</b> (Table 1 &amp; &sect;4).
       </p>
-      <div class="rc-table-wrap">
+      <div class="rc-table-wrap" tabindex="0" role="group" aria-label="Table">
         <table class="rc-table">
           <thead>
             <tr>
@@ -1536,11 +1451,11 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261223h" />
-    <link rel="stylesheet" href="../../style.css?v=20261223h" />
-    <link rel="stylesheet" href="../guide.css?v=20261223h" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223h" />
-    <script defer src="../../progress.js?v=20261223h"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261223k" />
+    <link rel="stylesheet" href="../../style.css?v=20261223k" />
+    <link rel="stylesheet" href="../guide.css?v=20261223k" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223k" />
+    <script defer src="../../progress.js?v=20261223k"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
@@ -1548,7 +1463,7 @@ def build_page():
     <header>
       <div class="wrap top">
         <a class="brand" href="../../" title="Open Pretraining Home"
-          ><img src="../../assets/mark.svg?v=20261223g" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261223k" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../../">Home</a><a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
@@ -1568,7 +1483,7 @@ def build_page():
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261223g" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261223k" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers ({n_papers})</a><a href="../">Guides</a
         ><a href="../../#calculators">Calculators</a><a href="../../about/">About</a

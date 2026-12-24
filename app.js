@@ -261,7 +261,7 @@ function renderResumeBar() {
       ? `<button type="button" class="rs-saved" id="resume-saved-btn">Reading list (${summary.bookmarkCount})</button>`
       : "";
   bar.innerHTML =
-    `<div class="rs-copy"><span class="rs-k">Resume learning</span><a class="rs-go" href="${esc(href)}">${esc(label)} →</a>${metaHtml}</div>` +
+    `<div class="rs-copy"><a class="rs-go" href="${esc(href)}">${esc(label)} →</a>${metaHtml}</div>` +
     (savedBtn ? `<div class="rs-actions">${savedBtn}</div>` : "");
   bar.hidden = false;
   const rsb = $("resume-saved-btn");
@@ -524,15 +524,18 @@ if ($("playlists")) {
 }
 if ($("lineage-box")) {
   const explainEl = $("lineage-explain");
+  let explainedId = "";
   const showLineageExplain = (el) => {
     const node = el && el.closest && el.closest("[data-paper-id]");
     if (!node || !explainEl) return;
     const id = node.dataset.paperId;
+    if (id === explainedId) return;
     const story = lineagePlain[id];
     const p = paperById.get(id);
     if (!story && !p) return;
     const title = story ? story.title : p.title;
     const plain = story ? story.plain : p.why_it_matters || "";
+    explainedId = id;
     explainEl.innerHTML =
       `<strong>${esc(title)} · arXiv ${esc(id)}:</strong> ${esc(plain)} ` +
       `<button type="button" class="textlink" data-open-lineage="${esc(id)}">Read full summary &amp; abstract →</button>`;
@@ -549,7 +552,9 @@ if ($("lineage-box")) {
       paperInfo(paperById.get(node.dataset.paperId));
     }
   };
-  $("lineage-box").addEventListener("mouseover", (e) => showLineageExplain(e.target));
+  // mousemove, not mouseover: focusing a box scrolls the page, and mouseover then fires for
+  // whichever box lands under a still pointer, replacing the focused paper's explanation.
+  $("lineage-box").addEventListener("mousemove", (e) => showLineageExplain(e.target));
   $("lineage-box").addEventListener("focusin", (e) => showLineageExplain(e.target));
   $("lineage-box").onclick = (e) => openLineage(e.target);
   $("lineage-box").onkeydown = (e) => {
@@ -664,7 +669,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-fetch("papers.json?v=20261223g")
+fetch("papers.json?v=20261223k")
   .then((res) => res.json())
   .then((data) => {
     papers = data;
