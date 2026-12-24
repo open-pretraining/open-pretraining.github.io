@@ -25,9 +25,9 @@
       name="twitter:description"
       content="Zero-dependency pure-JS Transformer with exact analytical autograd training live in your browser."
     />
-    <link rel="icon" href="../assets/mark.svg?v=20261223f" />
-    <link rel="stylesheet" href="../style.css?v=20261223f" />
-    <link rel="stylesheet" href="../guides/guide.css?v=20261223f" />
+    <link rel="icon" href="../assets/mark.svg?v=20261223h" />
+    <link rel="stylesheet" href="../style.css?v=20261223h" />
+    <link rel="stylesheet" href="../guides/guide.css?v=20261223h" />
     <style>
       /* Micro-Hatchling Live — Scoped Workbench Styles (Daylight Paper + Dark Blueprint) */
       .pg-wrap {
@@ -587,6 +587,20 @@
         gap: 6px;
       }
 
+      .pg-sample-explain {
+        margin-top: 8px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: rgba(123, 170, 240, 0.08);
+        border: 1px solid rgba(123, 170, 240, 0.22);
+        font: 500 12.5px/1.48 var(--body);
+        color: #C9D7EB;
+      }
+
+      .pg-sample-explain b {
+        color: #FFFFFF;
+      }
+
       /* 2-Head Attention Heatmaps */
       .pg-attn-grid {
         display: grid;
@@ -824,7 +838,7 @@
                 <button type="button" class="pg-btn train" id="btn-train" aria-pressed="false">
                   ▶ Train
                 </button>
-                <button type="button" class="pg-btn" id="btn-step25">Step +25</button>
+                <button type="button" class="pg-btn" id="btn-step25">+100 steps</button>
                 <button type="button" class="pg-btn" id="btn-reset">Reset weights</button>
               </div>
 
@@ -944,6 +958,7 @@
                 <span>Blue = prompt &middot; White = live sampled weights</span>
                 <span id="sample-step-badge">Step 0</span>
               </div>
+              <div class="pg-sample-explain" id="sample-explain" role="status" aria-live="polite"></div>
             </div>
 
             <!-- Panel 3: Live 2-Head Causal Attention Heatmap -->
@@ -1081,6 +1096,7 @@
         const elTempVal = document.getElementById("temp-val");
         const elSampleOut = document.getElementById("sample-output");
         const elSampleBadge = document.getElementById("sample-step-badge");
+        const elSampleExplain = document.getElementById("sample-explain");
         const elLossSub = document.getElementById("loss-subtitle");
         const elLossSvg = document.getElementById("loss-svg");
         const elAttnSvg0 = document.getElementById("attn-svg-0");
@@ -1430,6 +1446,27 @@
             elSampleOut.innerHTML = `<span class="pg-sample-prompt">${escHtml(res.prompt)}</span><span class="pg-sample-gen">${escHtml(res.generated)}</span>`;
           }
           elSampleBadge.textContent = `Step ${model.stepCount.toLocaleString()}`;
+          if (elSampleExplain) {
+            const st = model.stepCount;
+            const tl = model.lastTrainLoss;
+            const reasons = [];
+            if (currentOpt === "sgd") reasons.push("Plain SGD moves ~5–10× slower than AdamW");
+            if (currentLrMode !== "healthy") reasons.push("Sabotage LR is overshooting the canyon");
+            if (temp >= 1.1) reasons.push(`high T=${temp.toFixed(2)} injects heavy randomness`);
+            if (res.exploded) {
+              elSampleExplain.innerHTML = "<b>Why it’s broken:</b> Unclipped LR exploded the weights to NaN/overflow. Click <b>Lower to Healthy LR &amp; Reset</b> above.";
+            } else if (st === 0) {
+              elSampleExplain.innerHTML = "<b>Stage 0 (pure noise):</b> Untrained random weights guess every letter equally. Click <b>▶ Train</b> or <b>+100 steps</b> to watch structure emerge.";
+            } else if (!Number.isFinite(tl) || tl > 2.75) {
+              const why = reasons.length ? ` (${reasons.join("; ")})` : "";
+              elSampleExplain.innerHTML = `<b>Early stage (loss ${fmtNum(tl, 2)}):</b> Mostly gibberish with only basic spaces, newlines, and punctuation learned so far${why}. Tip: use <b>AdamW + Healthy LR + T≈0.5–0.7</b> and train <b>250+ steps</b> to see real words &amp; syntax.`;
+            } else if (tl > 1.8) {
+              const why = reasons.length ? ` Note: ${reasons.join("; ")}.` : "";
+              elSampleExplain.innerHTML = `<b>Mid stage (loss ${fmtNum(tl, 2)}):</b> Character pairs, indentation, and short word fragments are forming.${why} Keep training toward ~400 steps (or lower T to ~0.5) for sharper text.`;
+            } else {
+              elSampleExplain.innerHTML = `<b>Structured output (loss ${fmtNum(tl, 2)}):</b> This ~7.4K-weight Transformer has learned real vocabulary patterns and formatting from the corpus (lower <b>T</b> for cleaner text, raise <b>T</b> for wilder guesses).`;
+            }
+          }
         }
 
         function renderAttentionHead(svgEl, headIdx, chars, mat, L, colorRgb) {
@@ -1665,7 +1702,7 @@
         btnStep25.addEventListener("click", () => {
           setTrainingState(false);
           if (model.exploded) buildModel(false);
-          runSteps(25);
+          runSteps(100);
         });
 
         btnReset.addEventListener("click", () => {

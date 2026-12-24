@@ -113,7 +113,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         else f"{title} — Open Pretraining interactive field guides."
     )
     full_title = f"{title} · Open Pretraining"
-    v = "?v=20261223g"
+    v = "?v=20261223h"
     katex_tag = (
         f'<link rel="stylesheet" href="{relative}katex/katex.min.css{v}">'
         if use_katex
@@ -762,7 +762,7 @@ def render_chapter(i, g):
 <noscript><div class="guide-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to run the interactive labs. All prose, equations, tables, and citations work without it.</div></noscript>
 {dragon_specimen_plate}
 {render_hero(slug, g["hero"])}
-<nav class="toc" aria-label="Guide sections"><div class="guide-wrap toc-bar"><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{len(g["parts"])}">0 / {len(g["parts"])} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Collapse long prose and keep TL;DRs, predictions, equations, and interactive labs">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
+<nav class="toc" aria-label="Guide sections"><div class="guide-wrap toc-bar"><a class="toc-main-link" href="../../">← Home</a><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{len(g["parts"])}">0 / {len(g["parts"])} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Collapse long prose and keep TL;DRs, predictions, equations, and interactive labs">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {parts_html}
 <section class="band" id="bottom-line"><div class="guide-wrap">
   <div class="sec-head"><span class="kicker">Synthesis</span><h2>The bottom line</h2></div>
@@ -1248,7 +1248,7 @@ def render_elevator_chapter(i, g):
   <div class="elevator-map" role="navigation" aria-label="Guide parts">{el_map_html}</div>
 </div></section>
 <noscript><div class="el-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to play with the interactive toys. All prose, equations, and primary paper guides work without it.</div></noscript>
-<nav class="toc el-toc" aria-label="Guide sections"><div class="el-wrap toc-bar"><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{interactive_total}">0 / {interactive_total} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Keep one idea, one interaction, and one check; expand deeper parts on demand">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
+<nav class="toc el-toc" aria-label="Guide sections"><div class="el-wrap toc-bar"><a class="toc-main-link" href="../../">← Home</a><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{interactive_total}">0 / {interactive_total} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Keep one idea, one interaction, and one check; expand deeper parts on demand">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {floors_html}
 {paper_bridge_html}
 <section class="band alt el-band" id="estimates"><div class="el-wrap">

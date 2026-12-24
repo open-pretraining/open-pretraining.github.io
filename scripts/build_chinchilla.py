@@ -1536,11 +1536,11 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261223g" />
-    <link rel="stylesheet" href="../../style.css?v=20261223g" />
-    <link rel="stylesheet" href="../guide.css?v=20261223g" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223g" />
-    <script defer src="../../progress.js?v=20261223g"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261223h" />
+    <link rel="stylesheet" href="../../style.css?v=20261223h" />
+    <link rel="stylesheet" href="../guide.css?v=20261223h" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223h" />
+    <script defer src="../../progress.js?v=20261223h"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
