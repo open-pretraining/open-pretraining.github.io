@@ -118,7 +118,7 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         if use_katex
         else ""
     )
-    v = "?v=20261223c"
+    v = "?v=20261223d"
     script_tag = (
         f'\n<script defer src="{relative}{script_name}{v}"></script>'
         if script_name
