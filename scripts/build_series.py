@@ -118,8 +118,9 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
         if use_katex
         else ""
     )
+    v = "?v=20261223b"
     script_tag = (
-        f'\n<script defer src="{relative}{script_name}"></script>'
+        f'\n<script defer src="{relative}{script_name}{v}"></script>'
         if script_name
         else ""
     )
@@ -144,14 +145,14 @@ def shell(title, desc, body, slug="", script_name="lab.js", use_katex=False):
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{og_img}">
 <meta name="twitter:image:alt" content="{e(og_alt)}">
-<link rel="icon" href="{prefix}assets/mark.svg">
-<link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">{katex_tag}{script_tag}</head>
+<link rel="icon" href="{prefix}assets/mark.svg{v}">
+<link rel="stylesheet" href="{prefix}style.css{v}"><link rel="stylesheet" href="{relative}guide.css{v}">{katex_tag}{script_tag}</head>
 <body><a href="#main" class="skip">Skip to content</a>
-<header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="36" height="36">Open Pretraining</a>
+<header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg{v}" alt="" width="36" height="36">Open Pretraining</a>
 <div class="trail" role="navigation" aria-label="Main"><a href="{prefix}#papers">Papers</a><a href="{relative}" aria-current="page">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}#contribute">Contribute</a></div>
 <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub</a></div></header>
 <main id="main">{body}</main>
-<footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
+<footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg{v}" alt="" width="30" height="30">Open Pretraining</a>
 <a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{relative}">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}about/">About</a><a href="{prefix}sitemap/">Site map</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 </body></html>
 '''
