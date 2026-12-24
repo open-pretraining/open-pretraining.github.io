@@ -669,7 +669,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-fetch("papers.json?v=20261224b")
+fetch("papers.json?v=20261224c")
   .then((res) => res.json())
   .then((data) => {
     papers = data;
@@ -997,7 +997,7 @@ fetch("papers.json?v=20261224b")
       pct: 14,
       bad: false,
       bpb: "4.471 → 3.633 → 3.991 (U-curve!)",
-      note: "Train loss plunged to 0.13 while held-out BPB rebounded to 3.991. By epoch 47 Hatchling memorized the entire bibliography and started citing itself as first author.",
+      note: "Train loss plunged to 0.13 while held-out BPB rebounded to 3.991. After 141 epochs on eight papers, Hatchling knew them nearly by heart and started citing itself as first author.",
       sparks: ["train 0.13", "val 3.991", "141 ep", "et al.", "🎓"],
     },
   };

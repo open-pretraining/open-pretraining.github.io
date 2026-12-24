@@ -10,7 +10,7 @@ guide = dict(
     read_min=5,
     hook="A word like \"it\" or \"bank\" means nothing in isolation—its meaning snaps into focus only by glancing at its neighbors. That glance is just three sticky notes, one famous equation, and a clever desk-versus-warehouse memory trick.",
     summary="An intuitive 5-part guide to Transformer self-attention: why context gives words meaning, how Query/Key/Value sticky notes blend information, how to decode softmax(QKᵀ/√dₖ)V and RoPE, and why modern papers obsess over FlashAttention, KV caches, GQA, and MLA.",
-    lead="An 80 GB datacenter GPU carries the math power of a supercomputer — yet while typing a reply word by word, roughly 95% of its math cores sit completely idle waiting on memory. Start with two sentences where one word flips who “it” means, and climb straight to FlashAttention and KV caches.",
+    lead="An 80 GB datacenter GPU carries the math power of a supercomputer — yet while typing a reply word by word, it uses only a sliver of that power, because it is waiting on memory. Start with two sentences where one word flips who “it” means, and climb straight to FlashAttention and KV caches.",
     hero_stats=[
         ("O(S²) → O(S)", "FlashAttention memory leap by tiling inside fast on-chip SRAM"),
         ("4× – 8× smaller", "KV-cache shrinkage when GQA lets query heads share one binder"),
@@ -40,12 +40,12 @@ guide = dict(
             prose=[
                 "<p>Picture the word <b>\"bank\"</b> floating by itself on a blank page. Are you imagining a muddy river edge or a vault holding money? You cannot tell until you glance at its neighbor: <i>\"river bank\"</i> snaps one picture into focus, while <i>\"bank account\"</i> snaps another.</p>",
                 "<p>Now read this classic pair of sentences: <i>\"The animal didn't cross the street because <b>it</b> was too tired.\"</i> Your mind immediately links <b>it</b> back to <b>animal</b>. Swap just the final word to <b>wide</b>—<i>\"because <b>it</b> was too wide\"</i>—and that invisible link jumps right over to <b>street</b>.</p>",
-                "<p>That invisible glance backward is <b>self-attention</b>. Before a model predicts what comes next, every word scans earlier words in the sentence, decides which ones are relevant right now, and blends their information into its own meaning.</p>",
+                "<p>That invisible glance is <b>self-attention</b>. Before a model predicts what comes next, every word scans the other words it is allowed to see, decides which ones are relevant right now, and blends their information into its own meaning. The example below lets words look both ways. Chat models look only backward, so they settle what <i>\"it\"</i> means at a later word.</p>",
             ],
             toy=dict(
                 id="attn_arcs",
                 kicker="Interactive · Flip one word and watch attention jump",
-                sub="Toggle \"tired\" vs. \"wide\" (and \"river bank\" vs. \"bank account\") to see how context redirects where a word looks.",
+                sub="Toggle \"tired\" vs. \"wide\" (and \"river bank\" vs. \"bank account\") to see how context redirects where a word looks. The weights are made up for illustration.",
             ),
             callout=(
                 "Why reading word-by-word wasn't enough",
@@ -167,7 +167,7 @@ guide = dict(
                 ),
                 (
                     "2. KV Cache: Reading vs. Writing",
-                    "Reading your prompt checks all words in parallel, keeping math cores busy. Writing a reply one word at a time is different: to avoid recomputing past Keys and Values, the model saves them in a growing <b>KV cache</b>—and hauling that entire cache out of the warehouse for each new word becomes the real speed limit.",
+                    "Reading your prompt checks all words in parallel, keeping math cores busy. Writing a reply one word at a time is different: to avoid recomputing past Keys and Values, the model saves them in a growing <b>KV cache</b>—and hauling that entire cache out of the warehouse for each new word, on top of the model’s own weights, slows long chats more and more.",
                     "k",
                 ),
                 (
@@ -177,17 +177,17 @@ guide = dict(
                 ),
             ],
             after_prose=[
-                "<p>Once attention itself stops clogging memory, serving systems stack two more clean ideas on top: <a href=\"#ref-2309.06180\">PagedAttention</a> borrows virtual-memory paging so many chats share KV memory without fragmentation, and fused kernels like <a href=\"#ref-2410.10989\">Liger Kernel</a> keep final vocabulary logits from spiking memory.</p>",
+                "<p>Once attention itself stops clogging memory, two more clean ideas help. For serving, <a href=\"#ref-2309.06180\">PagedAttention</a> borrows virtual-memory paging so many chats share KV memory without fragmentation. For training, fused kernels like <a href=\"#ref-2410.10989\">Liger Kernel</a> keep final vocabulary logits from spiking memory.</p>",
             ],
             callout=(
-                "Same sticky notes, far less warehouse traffic",
-                "<p>Notice the pattern across FlashAttention 1–4 (<a href=\"#ref-2307.08691\">FA2</a>, <a href=\"#ref-2407.08608\">FA3</a>, <a href=\"#ref-2603.05451\">FA4</a>), GQA, and MLA: the core intuition from Part 2 never disappears—modern systems work is mostly about moving fewer bytes between the warehouse and the desk.</p>",
+                "Same sticky notes, less waiting",
+                "<p>Notice the pattern across FlashAttention 1–4 (<a href=\"#ref-2307.08691\">FA2</a>, <a href=\"#ref-2407.08608\">FA3</a>, <a href=\"#ref-2603.05451\">FA4</a>), GQA, and MLA: the core intuition from Part 2 never disappears—the first FlashAttention, GQA and MLA move or store fewer bytes, while FA2 to FA4 mostly keep the chip’s math units busier.</p>",
             ),
             workbench=dict(
                 id="wb_attention",
                 summary="Meet the Models: measure real KV-cache GB & H100 bandwidth ceiling",
                 kicker="By the Numbers Workbench · Meet the Models",
-                sub="Compare MHA (GPT-2), GQA (Llama 3 8B/70B), and MLA (DeepSeek-V3) across context lengths from 4k to 128k tokens.",
+                sub="Compare MHA (GPT-2), GQA (Llama 3 8B/70B), and MLA (DeepSeek-V3) at context lengths from 4k to 128k tokens.",
             ),
         ),
     ],
@@ -264,7 +264,7 @@ guide = dict(
             "Online softmax rescales each running tile to the exact final maximum, producing the same mathematical output while avoiding O(S²) warehouse storage.",
         ),
         (
-            "Switching from 32 KV heads (MHA) to 8 shared KV heads (GQA-4) leaves what fraction of the KV cache?",
+            "Switching from 32 KV heads (MHA) to 8 shared KV heads (GQA-8) leaves what fraction of the KV cache?",
             [
                 "One quarter (25%)",
                 "Half (50%)",
@@ -290,9 +290,13 @@ guide = dict(
         "2502.11089",
         "2603.05451",
     ],
-    verified_date="2026-12-23",
+    verified_date="2026-12-24",
     check="Verified QKV equation decoding, RoPE relative-angle intuition, FlashAttention O(S) tiling, GQA/MLA cache sharing, and all 14 arXiv IDs against papers.json.",
     revisions=[
+        (
+            "2026-12-24",
+            "Corrections: with the causal mask on, both “it” sentences now show the same weights, as they must. The √dₖ toy now uses the 11.3× the text states. Fixed the GQA-8 name and what limits decoding speed, and labeled the toy weights as made up.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Models KV-cache workbench.",

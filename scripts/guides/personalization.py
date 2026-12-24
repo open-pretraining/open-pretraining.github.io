@@ -8,16 +8,16 @@ guide = dict(
     quick="personal",
     topic="Individual taste",
     read_min=4,
-    hook="Standard alignment averages thousands of human raters into one polite middle-of-the-road voice. How do you teach a model your taste when two answers are equally smart and reasonable people disagree?",
-    summary="Why average-human RLHF feels bland, what PersonalLLM actually proved about persona collapse and Winning-Only ICL, decoding the personal reward vector, and testing a blind held-out A/B workflow honestly.",
+    hook="Standard alignment averages many human raters into one polite middle-of-the-road voice. How do you teach a model your taste when two answers are equally smart and reasonable people disagree?",
+    summary="Why average-human RLHF feels bland, what PersonalLLM actually found about persona prompts and Winning-Only ICL, decoding the personal reward vector, and testing a blind held-out A/B workflow honestly.",
     lead="You score 13 wins out of 20 blind replies (65%) and celebrate — until you realize a completely dumb 50/50 coin hits 13/20 purely by luck about one time in eight. Build your own taste profile live, flip real coins against your eyes, and separate published findings from workflows worth testing.",
     hero_stats=[
-        ("~90% → ~50%", "PersonalLLM collapse rate: persona prompts vs. sparse taste mixtures"),
+        ("~90% → ~50%", "Prompts where one reply wins most votes: persona prompts vs. PersonalLLM’s simulated users"),
         ("1 in 8", "Odds a fair 50/50 coin hits ≥ 13/20 (65%) purely by chance"),
-        ("50–100 pairs", "Blind held-out A/B checks needed so a 65%–70% win clears chance"),
+        ("50–100 pairs", "Blind A/B checks to plan for. At 50, a true 65% preference is missed about 4 times in 10"),
     ],
     index_facts=[
-        ("~90% vs. ~50%", "persona prompt vs. mixture collapse"),
+        ("~90% vs. ~50%", "one-winner prompts: personas vs. mixtures"),
         ("Winning-Only", "beats Win+Lose in-context (Llama-3-8B)"),
         ("n ≥ 50–100", "blind A/B pairs to beat coin luck"),
     ],
@@ -38,7 +38,7 @@ guide = dict(
             badge_cls="f0",
             title="Why “average human” feels bland to everyone",
             prose=[
-                "<p>Standard RLHF asks thousands of crowd raters to vote on model replies, then compresses all those votes into <b>one single reward model</b>. That works nicely when one reply is plainly broken or unhelpful — everyone agrees on the winner.</p>",
+                "<p>Standard RLHF asks a group of raters to vote on model replies, then compresses all those votes into <b>one single reward model</b>. That works nicely when one reply is plainly broken or unhelpful — everyone agrees on the winner.</p>",
                 "<p>Real personalization begins when <b>two answers are equally smart</b> and reasonable people genuinely disagree. Do you want a blunt three-line checklist or a patient walkthrough? Skeptical caveats up front or a warm big-picture synthesis?</p>",
                 "<p>Average those tastes together and you do not get a voice everyone loves — you get a polite, hedged compromise that feels slightly off to almost everyone. Pick between equally accurate replies below and watch your own taste pull away from the crowd average.</p>",
             ],
@@ -54,8 +54,8 @@ guide = dict(
             badge_cls="f1",
             title="Did it actually learn your taste — or did you get lucky?",
             prose=[
-                "<p><b>Reported findings from PersonalLLM (<code>2409.20296</code>):</b> First, simply pasting a demographic persona into a prompt barely escapes the average voice. Across the 1,000-prompt test set (from 10,402 open-ended prompts), 500 distinct PersonaHub personas still collapsed onto the exact same majority winner <b>~90% of the time</b>, whereas sparse individual preference mixtures cut that collapse to <b>~50%</b>.</p>",
-                "<p>Second, when steering <b>Llama-3-8B-Instruct</b> in-context with a user’s past choices, showing <b>Winning-Only examples</b> beat showing Winning + Losing pairs. Attention has no “anti-copy” switch: putting rejected answers inside the prompt still primes the model to echo the very phrasing you disliked!</p>",
+                "<p><b>Reported findings from PersonalLLM (<code>2409.20296</code>):</b> First, asking a reward model to judge as 500 different PersonaHub personas gave much less varied choices than you might hope. On <b>~90%</b> of prompts, one reply won more than half the votes. With PersonalLLM’s simulated users, each a sparse mixture of reward models, that happened on <b>~50%</b>. No real people were tested in these results.</p>",
+                "<p>Second, when steering <b>Llama-3-8B-Instruct</b> in-context with a simulated user’s past choices, showing <b>Winning-Only examples</b> beat showing Winning + Losing pairs. The paper does not prove why. One likely reason is that models tend to imitate text in the prompt, even text marked as bad.</p>",
                 "<p><b>A proposed single-user workflow worth testing:</b> Before trusting any personalized setup, lock away a held-out split of real prompts and run a <b>blind, position-randomized A/B test</b> against your baseline. Tiny vibe checks fool everyone: preferring your tuned model on <b>13 of 20</b> blind pairs (<b>65%</b>) still has a <b>Wilson 95% lower bound of 43.3%</b> — well below a 50% coin flip.</p>",
             ],
             toy=dict(
@@ -74,7 +74,7 @@ guide = dict(
             badge_cls="f2",
             title="Decoding the personal reward vector",
             prose=[
-                "<p>Training a brand-new reward network from scratch on 100 personal choices overfits immediately. <b>PersonalLLM (<code>2409.20296</code>)</b> shows a much cleaner geometric idea: express each person’s taste as a personal blend over existing open reward models.</p>",
+                "<p>A hundred personal choices is very little data for a brand-new reward network. <b>PersonalLLM (<code>2409.20296</code>)</b> simulates each user as a personal blend of existing open reward models. Fitting such a blend to your own choices is our suggestion, not a result from the paper.</p>",
             ],
             eq_decoder=dict(
                 eq_tex=r"\begin{aligned}\htmlClass{tok-q}{R_i(x, y)} &= \sum_{b=1}^{B} \htmlClass{tok-k}{w_{b,i}} \cdot \htmlClass{tok-d}{\mathrm{RM}_b(x, y)} \\[6pt] \htmlClass{tok-s}{w_i} &\sim \htmlClass{tok-s}{\mathrm{Dirichlet}(\alpha)}\end{aligned}",
@@ -88,19 +88,19 @@ guide = dict(
                     (
                         "w_{b,i}",
                         "tok-k",
-                        "<b>Your individual taste weights.</b> A short vector saying how strongly <em>you</em> value each reward axis — say, high weight on conciseness and candor, low weight on chatty warmth. Fitting 5–10 scalar weights needs orders of magnitude fewer pairs than updating millions of parameters.",
+                        "<b>Your individual taste weights.</b> A short vector saying how much <em>your</em> score listens to each reward model. Fitting 5–10 scalar weights needs orders of magnitude fewer pairs than updating millions of parameters.",
                         r"w_{b,i}",
                     ),
                     (
                         "RM_b(x, y)",
                         "tok-d",
-                        "<b>Frozen open base reward models.</b> Off-the-shelf scorers that already capture useful dimensions like clarity, depth, brevity, and helpfulness.",
+                        "<b>Frozen open base reward models.</b> Off-the-shelf scorers. Each has its own general sense of a good reply, not a neat label like “brevity”.",
                         r"\mathrm{RM}_b(x, y)",
                     ),
                     (
                         "Dirichlet(α)",
                         "tok-s",
-                        r"<b>Taste sharpness.</b> Small \(\alpha\) (like PersonalLLM’s \(0.05\)) concentrates each user’s weight on 1–2 distinct axes so diverse styles stay alive. Raising \(\alpha\) blurs everyone back into the same uniform average.",
+                        r"<b>Taste sharpness.</b> Small \(\alpha\) (like PersonalLLM’s \(0.05\)) concentrates each user’s weight on 1–2 of them so diverse styles stay alive. Raising \(\alpha\) blurs everyone back into the same uniform average.",
                         r"\mathrm{Dirichlet}(\alpha)",
                     ),
                 ],
@@ -111,7 +111,7 @@ guide = dict(
                 ),
             ),
             after_prose=[
-                r"<p>What about those rejected examples you had to hide from in-context prompts? Inside <b>weight space</b>, <b>DPO (<code>2305.18290</code>)</b> flips the script: its gradient directly contrasts chosen (\(y^{+}\)) against rejected (\(y^{-}\)) completions, raising the probability of your preferred style while actively pushing rejected habits down — with no in-context copying.</p>",
+                r"<p>What about those rejected examples you had to hide from in-context prompts? Inside <b>weight space</b>, <b>DPO (<code>2305.18290</code>)</b> flips the script: its gradient directly contrasts chosen (\(y^{+}\)) against rejected (\(y^{-}\)) completions, widening the gap between the reply you chose and the one you rejected — with no rejected text sitting in the prompt.</p>",
             ],
         ),
         dict(
@@ -125,7 +125,7 @@ guide = dict(
             cards=[
                 (
                     "1. Winning-Only ICL",
-                    "<b>Start here</b> with 10–100 liked examples when you want instant edits and zero weight training. Leave rejected answers out of the prompt so attention does not copy them.<br><b>Honest trade-off:</b> skips training, yet still pays extra prompt tokens and KV-cache work on <em>every single turn</em>.",
+                    "<b>Start here</b> with 10–100 liked examples when you want instant edits and zero weight training. Leave rejected answers out of the prompt.<br><b>Honest trade-off:</b> skips training, yet still pays extra prompt tokens and KV-cache work on <em>every single turn</em>.",
                     "",
                 ),
                 (
@@ -158,7 +158,7 @@ guide = dict(
                 aid="2409.20296",
                 label="PersonalLLM · Mixtures & Winning-Only ICL",
                 accent="",
-                start_here="Sections 3 and 4: the ~90% vs. ~50% persona-collapse result, the Dirichlet(α = 0.05) reward mixture, and the Llama-3-8B-Instruct Winning-Only ICL finding.",
+                start_here="Sections 3 and 4: the ~90% vs. ~50% majority-vote result, the Dirichlet(α = 0.05) reward mixture, and the Llama-3-8B-Instruct Winning-Only ICL finding.",
                 skip_first="Full per-reward-model appendix tables on your first pass.",
             ),
             dict(
@@ -172,14 +172,14 @@ guide = dict(
                 aid="2305.14314",
                 label="QLoRA · 4-Bit Low-Rank Adapters",
                 accent="p3",
-                start_here="Section 2 (4-bit NormalFloat & Double Quantization): how freezing a quantized base lets a small personal adapter train without cluster-scale memory.",
-                skip_first="Early chatbot-arena hyperparameter sweeps in Section 4.",
+                start_here="Section 3 (4-bit NormalFloat & Double Quantization): how freezing a quantized base lets a small personal adapter train without cluster-scale memory.",
+                skip_first="Early chatbot-arena comparisons in Section 5.",
             ),
             dict(
                 aid="2404.16019",
                 label="PRISM · Participatory Preference Data",
                 accent="p2",
-                start_here="Sections 2–4: real multi-turn preference data across 1,500 people in 75 countries showing how upfront stated preferences diverge from live choices.",
+                start_here="Sections 2–4: real multi-turn preference data from 1,500 people born in 75 countries showing how upfront stated preferences diverge from live choices.",
                 skip_first="Survey-questionnaire appendices until you design your own evaluation rubric.",
             ),
         ],
@@ -194,7 +194,7 @@ guide = dict(
             ),
             (
                 "Winning-Only ICL",
-                "Guiding a model with only past liked examples in the prompt — omitting disliked ones so attention does not echo rejected habits.",
+                "Guiding a model with only past liked examples in the prompt — omitting the disliked ones.",
             ),
             (
                 "Wilson lower bound",
@@ -204,24 +204,24 @@ guide = dict(
     ),
     quiz=[
         (
-            "In PersonalLLM (2409.20296), why did Winning-Only in-context examples beat Winning + Losing pairs on Llama-3-8B-Instruct?",
+            "In PersonalLLM (2409.20296), Winning-Only in-context examples beat Winning + Losing pairs on Llama-3-8B-Instruct. What is a likely reason?",
             [
                 "Losing examples doubled gradient backpropagation memory",
-                "Attention still copies phrasing and style habits from rejected text placed inside the prompt",
+                "Models tend to imitate text in the prompt, even when it is labeled as rejected",
                 "Llama-3-8B-Instruct ignores any prompt containing more than two examples",
             ],
             1,
-            "In-context learning has no negative gradient sign flip — putting rejected replies in the context window primes attention toward the very patterns you want to avoid. Save negative contrast for weight updates like DPO.",
+            "The paper reports the result but does not prove the cause. Imitation is the likely one. Training methods like DPO can use rejected replies directly, because they compare the two.",
         ),
         (
-            "When 500 PersonaHub demographic prompts rated answers across PersonalLLM’s prompts, roughly how often did they still collapse onto one single majority winner?",
+            "When 500 PersonaHub personas judged replies to PersonalLLM’s prompts, on roughly how many prompts did one reply win more than half the votes?",
             [
-                "~90% of prompts (nearly double the ~50% collapse rate of sparse Dirichlet mixtures)",
-                "~50% of prompts (matching sparse reward mixtures)",
-                "~15% of prompts (demographic personas eliminated collapse)",
+                "~90% of prompts (nearly double the ~50% for PersonalLLM’s simulated users)",
+                "~50% of prompts (the same as the simulated users)",
+                "~15% of prompts (the personas disagreed widely)",
             ],
             0,
-            "Demographic persona prompts barely move an RLHF model off its polite majority prior — collapsing onto one winner ~90% of the time vs. ~50% under PersonalLLM’s sparse Dirichlet(α = 0.05) mixtures.",
+            "Persona prompts gave one majority winner on ~90% of prompts, vs. ~50% under PersonalLLM’s sparse Dirichlet(α = 0.05) mixtures. More disagreement means more distinct tastes to learn.",
         ),
         (
             "You run a blind, position-randomized A/B test on 20 held-out prompts and prefer your personal adapter on 13 of 20 (65%). What does the Wilson 95% lower bound tell you?",
@@ -231,7 +231,7 @@ guide = dict(
                 "Your adapter is definitively worse than the base model",
             ],
             1,
-            "At n = 20 and 65% wins, the Wilson 95% lower bound sits at 43.3%. Collect at least n = 50–100 blind held-out pairs (plus a factual guardrail slice) before trusting the lift.",
+            "At n = 20 and 65% wins, the Wilson 95% lower bound sits at 43.3%. Plan for about 100 blind held-out pairs (plus a factual guardrail slice) before trusting the lift.",
         ),
     ],
     sources=[
@@ -256,9 +256,13 @@ guide = dict(
         "2503.09925",
         "2504.07070",
     ],
-    verified_date="2026-12-23",
-    check="Verified all 20 arXiv citations against papers.json. Separated reported PersonalLLM (2409.20296) findings (~90% vs. ~50% top-1 collapse on the 1,000-prompt test set of 10,402 prompts, Winning-Only ICL outperforming Win+Lose on Llama-3-8B-Instruct, Dirichlet α = 0.05 mixtures) and PRISM (2404.16019) findings (1,500 users, 75 countries) from the proposed single-user blind A/B workflow. Verified exact Wilson 95% lower bound at n = 20, 13/20 = 65% → 43.3%.",
+    verified_date="2026-12-24",
+    check="Verified all 20 arXiv citations against papers.json. Separated reported PersonalLLM (2409.20296) findings (one reply wins a majority on ~90% vs. ~50% of prompts, Winning-Only ICL outperforming Win+Lose on Llama-3-8B-Instruct, Dirichlet α = 0.05 mixtures) and PRISM (2404.16019) findings (1,500 people born in 75 countries) from the proposed single-user blind A/B workflow. Verified exact Wilson 95% lower bound at n = 20, 13/20 = 65% → 43.3%.",
     revisions=[
+        (
+            "2026-12-24",
+            "Corrections: the ~90% and ~50% figures are shares of prompts where one reply won most votes, and PersonalLLM’s users are simulated. Marked the reason Winning-Only examples help as unproven. Raised the suggested A/B size to about 100 pairs and fixed the taste demo’s scoring.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math, coin-flip simulator, and cost-crossover workbench.",

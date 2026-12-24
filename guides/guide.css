@@ -4852,6 +4852,7 @@ nav.toc.el-toc .toc-links {
 }
 
 .el-rank-badge {
+  flex: none;
   font: 700 13px/1 var(--body);
   padding: 3px 6px;
   border-radius: 5px;
@@ -5918,5 +5919,21 @@ body.skim-mode #estimates:not(.expanded) .el-quiz-grid .question:nth-child(n+2) 
   }
   .tool:target {
     outline: none;
+  }
+}
+
+/* Charts on phones: a 480-unit drawing lands on about 300 pixels, so type is set larger and labels shorter. */
+@media (max-width: 600px) {
+  .el-svg-box {
+    padding: 8px 4px;
+  }
+  .el-svg-box svg text {
+    font-size: 16.5px;
+  }
+  #toy-attn_arcs .el-svg-box svg text {
+    font-size: 16px;
+  }
+  .el-svg-box .wide-only {
+    display: none;
   }
 }

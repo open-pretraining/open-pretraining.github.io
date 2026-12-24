@@ -447,6 +447,19 @@ PAGE_CSS = """
   touch-action: pan-y;
 }
 
+@media (max-width: 600px) {
+  .rc-svg-interactive {
+    height: auto;
+    aspect-ratio: 400 / 275;
+  }
+  .rc-svg-interactive text {
+    font-size: 14px;
+  }
+  .rc-svg-interactive .wide-only {
+    display: none;
+  }
+}
+
 .rc-toy-legend {
   display: flex;
   flex-wrap: wrap;
@@ -570,11 +583,20 @@ ISOFLOP_SCRIPT = r"""
   }
 
   // SVG coordinate box
-  var W = 640, H = 275;
+  var phone = window.matchMedia("(max-width: 600px)");
+  var W = phone.matches ? 400 : 640, H = 275; // narrower on phones, so the type stays readable
   var PAD_L = 56, PAD_R = 22, PAD_T = 26, PAD_B = 44;
   var PLOT_W = W - PAD_L - PAD_R;
   var PLOT_H = H - PAD_T - PAD_B;
   var SPAN_DEC = 1.25; // +/- 1.25 decades around N_opt
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  phone.addEventListener("change", function () {
+    W = phone.matches ? 400 : 640;
+    PLOT_W = W - PAD_L - PAD_R;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    render();
+  });
 
   function render() {
     var logC = parseFloat(cSlider.value);
@@ -701,12 +723,12 @@ ISOFLOP_SCRIPT = r"""
     parts.push('<text x="' + (xUsr + usrDx).toFixed(1) + '" y="' + usrLblY.toFixed(1) + '" text-anchor="' + usrAnchor + '" fill="#F39C4B" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">You: ' + fmtCount(nUser) + ' (L=' + lUser.toFixed(3) + ')</text>');
 
     // Axis titles
-    parts.push('<text x="' + (PAD_L + PLOT_W / 2) + '" y="' + (H - 7) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5">Model parameters N (log scale · click or drag curve)</text>');
-    parts.push('<text x="15" y="' + (PAD_T + PLOT_H / 2) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5" transform="rotate(-90 15 ' + (PAD_T + PLOT_H / 2) + ')">Loss L(N, D) nats</text>');
+    parts.push('<text x="' + (PAD_L + PLOT_W / 2) + '" y="' + (H - 7) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5">Model parameters N<tspan class="wide-only"> (log scale · click or drag curve)</tspan></text>');
+    parts.push('<text x="15" y="' + (PAD_T + PLOT_H / 2) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5" class="wide-only" transform="rotate(-90 15 ' + (PAD_T + PLOT_H / 2) + ')">Loss L(N, D) nats</text>');
 
     // Side hints inside plot
-    parts.push('<text x="' + (PAD_L + 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="start" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10">← Smaller N, more tokens</text>');
-    parts.push('<text x="' + (PAD_L + PLOT_W - 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="end" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10">Bigger N, fewer tokens →</text>');
+    parts.push('<text x="' + (PAD_L + 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="start" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10" class="wide-only">← Smaller N, more tokens</text>');
+    parts.push('<text x="' + (PAD_L + PLOT_W - 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="end" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10" class="wide-only">Bigger N, fewer tokens →</text>');
 
     svg.innerHTML = parts.join("");
 
@@ -959,9 +981,9 @@ def build_body():
         <span class="rc-note-k">What this really means</span>
         <p>
           Hold compute fixed in \(C \approx 6ND\) and you are standing on a seesaw. Doubling parameter
-          count \(N\) halves the tokens \(D\) you can afford — which slashes practice per weight
-          (\(D/N\)) to <b>one quarter</b>. Gopher gave each parameter barely one token of reading;
-          Chinchilla gave each parameter twenty.
+          count \(N\) halves the tokens \(D\) you can afford — so the ratio of tokens to weights
+          (\(D/N\)) falls to <b>one quarter</b>. Gopher trained on about one token per parameter;
+          Chinchilla trained on twenty.
         </p>
         <div class="rc-links-inline">
           <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Part 2: 6ND seesaw →</a>
@@ -975,8 +997,8 @@ def build_body():
           <a href="#ref-2001.08361">Kaplan et al. (2020)</a> had published
           \(N_{{\mathrm{{opt}}}} \propto C^{{0.73}},\; D_{{\mathrm{{opt}}}} \propto C^{{0.27}}\),
           telling labs to spend almost every new FLOP on parameters. Hoffmann et al. gently diagnose
-          why: Kaplan kept one fixed cosine decay schedule across run lengths and excluded embedding
-          parameters from \(N\), tilting the early scaling curves strongly toward bigger models.
+          why: Kaplan used one fixed learning-rate schedule for every run length, and mostly tested much
+          smaller models, many under 100M parameters.
         </p>
       </div>
     </aside>
@@ -990,13 +1012,12 @@ def build_body():
       <h2>Fixed model sizes, varying training lengths</h2>
       <p>
         In their first estimation method, the authors pick a grid of fixed model sizes ranging from
-        <b>70M to &gt;16B</b> parameters and train each size across <b>four different token horizons</b>
-        (over <b>400 runs</b> total across <b>5B to 500B</b> tokens). Crucially, every single run uses
+        <b>70M to 10B</b> parameters and train each size across <b>four different token horizons</b>. Crucially, every single run uses
         a cosine learning-rate schedule whose decay length matches that specific run’s token count,
         annealing down by 10&times; right as training finishes.
       </p>
       <p>
-        Plotting smoothed validation loss against FLOPs for all runs produces a dense bundle of curves.
+        Plotting smoothed training loss against FLOPs for all runs produces a dense bundle of curves.
         Taking the lower envelope — the minimum achievable loss at 1,500 logarithmically spaced FLOP
         budgets — maps each compute level \(C\) to the winning \((N, D)\) pair, fitting:
       </p>
@@ -1043,7 +1064,7 @@ def build_body():
         every point on the slice burns the same FLOPs.
       </p>
       <p>
-        Plotting final validation loss versus \(\log N\) at each fixed \(C\) traces out a clean
+        Plotting final training loss versus \(\log N\) at each fixed \(C\) traces out a clean
         <b>parabolic valley</b> (Figure 3 in the paper). Fitting a parabola to each of the 9 valleys
         extracts its minimum \(N_{{\mathrm{{opt}}}}(C)\), and fitting a power law through those 9
         minima gives:
@@ -1068,9 +1089,9 @@ def build_body():
         <span class="rc-note-k">What the authors didn’t shout from the rooftops</span>
         <p>
           Look at how <b>flat</b> the bottom of each IsoFLOP valley is in the interactive toy below.
-          Being off by 1.5&times;–2&times; near the trough barely costs 0.005–0.01 nats — which is why
-          modern labs can slide left (smaller model, extra tokens) almost for free. Climbing 4&times;
-          up the right wall like Gopher, however, pays a steep penalty in both loss and serving cost.
+          At 10&sup2;&sup1; FLOPs, being 1.5&times; off costs about 0.005 nats and 2&times; off about 0.015 — which
+          is why modern labs can slide left (smaller model, extra tokens) almost for free. Climbing far up
+          the right wall like Gopher, however, pays a steep penalty in both loss and serving cost.
         </p>
       </div>
     </aside>
@@ -1188,11 +1209,10 @@ def build_body():
         <span class="rc-note-k">Epoch AI’s 2024 replication check</span>
         <p>
           In 2024, <a href="#ref-2404.10102">Besiroglu et al. (Epoch AI)</a> reconstructed the data
-          from Chinchilla’s plots and re-ran Approach 3. Their honest finding: the exact Approach 3
-          constants carry much wider confidence intervals than the paper’s crisp decimals suggest, and
-          plugging the <i>rounded</i> published constants into the formula shifts the Chinchilla-scale
-          minimum down to ~32B (you can verify that in the IsoFLOP toy above!). Still, Epoch AI
-          <b>confirmed the core ~20:1 headline</b> from Approaches 1 &amp; 2 — treat ~20 tok/param as a
+          from Chinchilla’s plots and re-ran Approach 3. Their finding: the original fit had stopped before it converged, so its constants were off,
+          and rounding made them worse. The paper’s own fit pointed to a 40B model at this budget; the
+          rounded constants give ~32B (you can check that in the IsoFLOP toy above!). A corrected fit
+          <b>agrees with the ~20:1 headline</b> from Approaches 1 &amp; 2 — treat ~20 tok/param as a
           sturdy engineering rule of thumb, not five-decimal physics.
         </p>
       </div>
@@ -1206,7 +1226,7 @@ def build_body():
       <span class="rc-sec-tag t-teal">&sect;4 Chinchilla vs. Gopher</span>
       <h2>The 70B showdown at ~5.76&times;10&sup2;&sup3; FLOPs</h2>
       <p>
-        Extrapolating two orders of magnitude past their 16B sweep, DeepMind trained <b>Chinchilla</b>
+        Using about 200&times; more compute than their largest IsoFLOP runs, DeepMind trained <b>Chinchilla</b>
         (<b>70B</b> parameters on <b>1.4T</b> tokens of MassiveText) at the same compute budget as
         <b>Gopher</b> (<b>280B</b> parameters on <b>300B</b> tokens) — roughly
         <b>5.76&times;10&sup2;&sup3; FLOPs</b> (Table 1 &amp; &sect;4).
@@ -1255,7 +1275,7 @@ def build_body():
         </table>
       </div>
       <p>
-        Chinchilla beats Gopher uniformly across benchmarks — reaching <b>67.5% average accuracy on
+        Chinchilla beats Gopher on nearly every benchmark — reaching <b>67.5% average accuracy on
         MMLU</b> (+7.5 percentage points over Gopher’s <b>60.0%</b>), winning on reading comprehension,
         BIG-bench, and closed-book QA — while using <b>~4&times; less memory and compute</b> for
         fine-tuning and inference.
@@ -1266,20 +1286,21 @@ def build_body():
         <span class="rc-note-k">What this really means</span>
         <p>
           Chinchilla wasn’t a trade-off — it was a free lunch. For the same upfront compute bill,
-          DeepMind got a strictly smarter model that fit in a quarter as many GPUs at serving time.
+          DeepMind got a model that was better on almost every test and fit in a quarter as many GPUs at serving time.
         </p>
       </div>
       <div class="rc-note caveat">
         <span class="rc-note-k">What the authors didn’t shout from the rooftops</span>
         <p>
-          Two subtle details tucked into &sect;4 and Appendix F: first, Gopher trained with
+          Two subtle details tucked into &sect;4.1 and Appendices F and G: first, Gopher trained with
           <b>Adam</b>, whereas Chinchilla switched to <b>AdamW</b> (plus minor MassiveText mix and
           tokenizer updates) — small-scale ablations confirmed AdamW helped modestly, though the
           4&times;-smaller / 4.7&times;-more-data rebalance drove the bulk of the gain. Second, if you
           multiply \(6 \times 280\text{{B}} \times 300\text{{B}} = 5.04\times 10^{{23}}\) vs.
           \(6 \times 70\text{{B}} \times 1.4\text{{T}} = 5.88\times 10^{{23}}\), they differ slightly
-          from Table 3’s matched \(5.76\times 10^{{23}}\) because \(6ND\) is a clean shortcut that
-          drops attention \(O(L^2)\) and embedding FLOPs!
+          from Table 3’s matched \(5.76\times 10^{{23}}\) because \(6ND\) is an
+          approximation and the 5.76 figure is an older estimate. The paper’s own count for Gopher is
+          \(6.3\times 10^{{23}}\).
         </p>
       </div>
     </aside>
@@ -1310,8 +1331,8 @@ def build_body():
           <h3>Skip on pass one</h3>
           <ul>
             <li><b>&sect;4.2 per-task grids:</b> Dozens of BIG-bench, RACE, and ethics sub-tables.</li>
-            <li><b>Appendix B–C:</b> Extra contour and curve-fit sensitivity plots.</li>
-            <li><b>Appendix D:</b> Optimizer &amp; cosine-schedule ablations (read later when tuning).</li>
+            <li><b>Appendix B–C:</b> Cosine cycle length, and the same scaling on other datasets.</li>
+            <li><b>Appendix D &amp; G:</b> Curve-fitting details, and Adam vs. AdamW (read later when tuning).</li>
             <li><b>Appendix F:</b> Exact Transformer FLOP formulas (goldmine when writing a profiler).</li>
           </ul>
         </div>
@@ -1350,8 +1371,8 @@ def build_body():
           When a model serves millions or billions of queries, lifetime inference FLOPs dwarf
           pretraining FLOPs. Training a smaller model far past 20:1 pays back fast — for example,
           <b><a href="#ref-2407.21783">Llama 3 8B</a></b> trained on <b>15T tokens</b> (~1,875
-          tokens/parameter, nearly <b>100&times;</b> Chinchilla’s ratio) and kept improving all the way
-          to the end.
+          tokens/parameter, nearly <b>100&times;</b> Chinchilla’s ratio) and
+          <a href="https://ai.meta.com/blog/meta-llama-3/">kept improving all the way to the end</a>.
         </li>
         <li>
           <b>Data-constrained scaling (<a href="#ref-2305.16264">Muennighoff et al., 2023</a>):</b>
@@ -1360,8 +1381,8 @@ def build_body():
           — after ~4 passes, extra epochs deliver rapidly decaying gains.
         </li>
         <li>
-          <b>Data curation &amp; sparse MoE:</b> Aggressive filtering shifts \(A, B, E\) downward at
-          zero extra FLOPs, while Mixture-of-Experts architectures decouple total stored parameters from
+          <b>Data curation &amp; sparse MoE:</b> Better-filtered data gives a better model for the same
+          training FLOPs, while Mixture-of-Experts architectures decouple total stored parameters from
           active FLOPs per token.
         </li>
       </ul>
@@ -1451,11 +1472,11 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261224b" />
-    <link rel="stylesheet" href="../../style.css?v=20261224b" />
-    <link rel="stylesheet" href="../guide.css?v=20261224b" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224b" />
-    <script defer src="../../progress.js?v=20261224b"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261224c" />
+    <link rel="stylesheet" href="../../style.css?v=20261224c" />
+    <link rel="stylesheet" href="../guide.css?v=20261224c" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224c" />
+    <script defer src="../../progress.js?v=20261224c"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
@@ -1463,7 +1484,7 @@ def build_page():
     <header>
       <div class="wrap top">
         <a class="brand" href="../../" title="Open Pretraining Home"
-          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224c" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../../">Home</a><a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
@@ -1484,7 +1505,7 @@ def build_page():
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224c" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers ({n_papers})</a><a href="../">Guides</a
         ><a href="../../timeline/">Timeline</a

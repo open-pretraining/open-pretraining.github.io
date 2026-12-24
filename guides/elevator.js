@@ -17,6 +17,25 @@
     });
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+  // Five of Muon's quintic Newton-Schulz rounds on a 2 x 2 matrix [a, b, c, d], row by row.
+  const newtonSchulz = (M) => {
+    const mul = (A, B) => [
+      A[0] * B[0] + A[1] * B[2],
+      A[0] * B[1] + A[1] * B[3],
+      A[2] * B[0] + A[3] * B[2],
+      A[2] * B[1] + A[3] * B[3],
+    ];
+    const norm = Math.hypot(...M);
+    let X = M.map((v) => v / norm);
+    for (let i = 0; i < 5; i++) {
+      const gram = mul(X, [X[0], X[2], X[1], X[3]]);
+      const X3 = mul(gram, X);
+      const X5 = mul(gram, X3);
+      X = X.map((v, j) => 3.4445 * v - 4.775 * X3[j] + 2.0315 * X5[j]);
+    }
+    return X;
+  };
+
   /* =====================================================================
      1. TWELVE TACTILE ELEVATOR TOYS
      ===================================================================== */
@@ -47,9 +66,9 @@
           skill: "Code syntax & algorithms",
           why: "One simple next-token game over code repositories forces Python indentation, return semantics, and the Fibonacci base case directly into the weights.",
           bars: [
-            ["return n", 68, "#53C99B"],
-            ["return 1", 14, "#7BAAF0"],
-            ["return 0", 9, "#7BAAF0"],
+            ["return", 68, "#53C99B"],
+            ["print", 14, "#7BAAF0"],
+            ["raise", 9, "#7BAAF0"],
             ["break", 5, "#B695F8"],
             ["pass", 4, "#F39C4B"],
           ],
@@ -59,7 +78,7 @@
           pill: '"The capital of Japan is ___"',
           stem: "The capital of Japan is ",
           skill: "Compressed world facts",
-          why: "No database lookup happens at runtime—predicting <b>Tokyo</b> with 94% confidence means geography was compressed into weight matrices during pretraining.",
+          why: "No database lookup happens at runtime—a confident <b>Tokyo</b> means geography was compressed into weight matrices during pretraining.",
           bars: [
             ["Tokyo", 94.0, "#53C99B"],
             ["Kyoto", 2.5, "#7BAAF0"],
@@ -193,7 +212,7 @@
       const render = () => {
         const D = 20.0 / N; // fixed N*D = 20 (C = 1.2e20 FLOPs)
         const ratio = D / N;
-        const isSweet = Math.abs(N - 1.0) <= 0.12;
+        const isSweet = Math.abs(N - 1.0) < 0.05;
         const angle = clamp(-Math.log2(N) * 8.2, -16.5, 16.5); // heavy left N tips left (negative angle in SVG? wait: +angle rotates clockwise = right sinks, -angle = left sinks!)
 
         outEl.textContent = `${fmtFix(N, 1)}B params`;
@@ -206,13 +225,13 @@
         const beamCol = isSweet ? "#53C99B" : "#7BAAF0";
         const ratioCls = isSweet ? "ok" : ratio < 6 ? "bad" : ratio < 14 ? "warn" : "sky";
         const statusTxt = isSweet
-          ? "CHINCHILLA 20:1 SWEET SPOT"
+          ? "20:1 SWEET SPOT"
           : N > 1.0
             ? "HEAVY MODEL · DATA STARVED"
             : "COMPACT MODEL · OVERTRAINED";
 
         svg.innerHTML = `
-          <text x="16" y="20" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">FIXED COMPUTE: C = 6ND = 1.2 × 10²⁰ FLOPs</text>
+          <text x="16" y="20" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">FIXED COMPUTE<tspan class="wide-only">: C = 6ND = 1.2 × 10²⁰ FLOPs</tspan></text>
           <text x="464" y="20" text-anchor="end" fill="${isSweet ? "#53C99B" : N > 1.8 ? "#F07184" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${statusTxt}</text>
           <line x1="40" y1="162" x2="440" y2="162" stroke="#22344E" stroke-width="2"/>
           <polygon points="240,122 214,162 266,162" fill="#172842" stroke="${beamCol}" stroke-width="2"/>
@@ -223,14 +242,14 @@
             <!-- Left crate: Model Size N -->
             <rect x="76" y="${(117 - nBoxH).toFixed(1)}" width="114" height="${nBoxH.toFixed(1)}" rx="8" fill="#192D4A" stroke="#7BAAF0" stroke-width="2"/>
             <text x="133" y="${(117 - nBoxH / 2 - 4).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700">${fmtFix(N, 1)}B</text>
-            <text x="133" y="${(117 - nBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#9CC2FF" font-family="Manrope,sans-serif" font-size="10">Model Size (N)</text>
+            <text x="133" y="${(117 - nBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#9CC2FF" font-family="Manrope,sans-serif" font-size="10">Model<tspan class="wide-only"> Size</tspan> (N)</text>
             <!-- Right crate: Training Tokens D -->
             <rect x="290" y="${(117 - dBoxH).toFixed(1)}" width="114" height="${dBoxH.toFixed(1)}" rx="8" fill="#13332C" stroke="#53C99B" stroke-width="2"/>
             <text x="347" y="${(117 - dBoxH / 2 - 4).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700">${fmtFix(D, 1)}B</text>
-            <text x="347" y="${(117 - dBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#8AF0C4" font-family="Manrope,sans-serif" font-size="10">Tokens Read (D)</text>
+            <text x="347" y="${(117 - dBoxH / 2 + 11).toFixed(1)}" text-anchor="middle" fill="#8AF0C4" font-family="Manrope,sans-serif" font-size="10">Tokens<tspan class="wide-only"> Read</tspan> (D)</text>
           </g>
-          ${isSweet ? `<rect x="172" y="34" width="136" height="22" rx="11" fill="rgba(83,201,155,0.2)" stroke="#53C99B"/><text x="240" y="49" text-anchor="middle" fill="#79E6B9" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">⚖ 20:1 Sweet Spot</text>` : ""}
-          <text x="240" y="180" text-anchor="middle" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="10">Doubling N cuts D in half — and quarters tokens per weight (D / N)</text>
+          ${isSweet ? `<g class="wide-only"><rect x="172" y="34" width="136" height="22" rx="11" fill="rgba(83,201,155,0.2)" stroke="#53C99B"/><text x="240" y="49" text-anchor="middle" fill="#79E6B9" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">⚖ 20:1 Sweet Spot</text></g>` : ""}
+          <text class="wide-only" x="240" y="180" text-anchor="middle" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="10">Doubling N cuts D in half — and quarters the token-to-weight ratio (D / N)</text>
         `;
 
         statsEl.innerHTML = `
@@ -240,9 +259,9 @@
         `;
 
         if (isSweet) {
-          noteEl.innerHTML = `<b>Balanced (Chinchilla 20:1):</b> Every parameter sees 20 tokens—the lowest possible training loss for this fixed compute budget.`;
+          noteEl.innerHTML = `<b>Balanced (Chinchilla 20:1):</b> 20 training tokens for every parameter—close to the size Chinchilla’s first method recommends for this budget.`;
         } else if (N > 1.0) {
-          noteEl.innerHTML = `<b>Undertrained:</b> Making the model ${fmtFix(N, 1)}× bigger leaves only ${fmtFix(D, 1)}B tokens—just ${fmtFix(ratio, 2)} tokens per weight (${fmtFix(20 / ratio, 1)}× thinner than Chinchilla).`;
+          noteEl.innerHTML = `<b>Undertrained:</b> Making the model ${fmtFix(N, 1)}× bigger leaves only ${fmtFix(D, 1)}B tokens—just ${fmtFix(ratio, 2)} tokens for every weight (${fmtFix(20 / ratio, 1)}× thinner than Chinchilla).`;
         } else {
           noteEl.innerHTML = `<b>Overtrained for fast serving:</b> A smaller ${fmtFix(N, 1)}B model reads ${fmtFix(D, 1)}B tokens (${fmtFix(ratio, 0)} tok/param)—costing the same to train, yet much cheaper to run at inference!`;
         }
@@ -584,8 +603,8 @@
 
       body.innerHTML = `
         <div class="tbtn-row">
-          <button type="button" class="tbtn" data-tm="en50k" aria-pressed="true">50k English BPE</button>
-          <button type="button" class="tbtn" data-tm="multi262k" aria-pressed="false">262k Multilingual</button>
+          <button type="button" class="tbtn" data-tm="en50k" aria-pressed="true">50k-style (simplified)</button>
+          <button type="button" class="tbtn" data-tm="multi262k" aria-pressed="false">262k-style (simplified)</button>
           <button type="button" class="tbtn" data-tm="dragon1k" aria-pressed="false">Dragon BPE (real 1k)</button>
         </div>
         <div class="tbtn-row" data-ts-samples>
@@ -833,6 +852,7 @@
             [3, 5, "#8FA4C2"],
             [2, 3, "#8FA4C2"],
           ],
+          causal: [[1, 47, "#53C99B"], [5, 35, "#F39C4B"], [3, 10, "#8FA4C2"], [2, 8, "#8FA4C2"]],
           note: 'Ending with <b>"tired"</b> routes <b>64%</b> of <code>"it"</code>\'s attention straight back to <b>"animal"</b>.',
         },
         {
@@ -847,6 +867,7 @@
             [3, 4, "#8FA4C2"],
             [0, 3, "#8FA4C2"],
           ],
+          causal: [[1, 47, "#53C99B"], [5, 35, "#F39C4B"], [3, 10, "#8FA4C2"], [2, 8, "#8FA4C2"]],
           note: 'Change one word (<code>tired</code> → <code>wide</code>) and <code>"it"</code> rewires <b>68%</b> of its weight onto <b>"street"</b>.',
         },
         {
@@ -931,6 +952,8 @@
         }
         if (srcIdx === c.src) {
           if (!causalOn) return c.arcs;
+          // Both "it" sentences share every word up to "it", so their masked weights must match.
+          if (c.causal) return c.causal;
           const back = c.arcs.filter(([ti]) => ti <= srcIdx);
           if (back.length) return normalizeWeights(back);
         }
@@ -1025,7 +1048,7 @@
         const targetMap = new Map(arcs.map(([ti, pct, col]) => [ti, { pct, col }]));
 
         let s = `<text x="14" y="18" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">ATTENTION FROM "${esc(c.words[activeSrc].toUpperCase())}"${causalOn ? " · CAUSAL MASK" : ""}</text>`;
-        s += `<text x="546" y="18" text-anchor="end" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="9.5">Click any word to inspect its arcs</text>`;
+        s += `<text class="wide-only" x="546" y="18" text-anchor="end" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="9.5">Click any word to inspect its arcs</text>`;
 
         // Draw low-weight arcs first, top-weight arcs on top
         const orderedArcs = [...arcs].sort((a, b) => a[1] - b[1]);
@@ -1083,6 +1106,8 @@
           noteEl.innerHTML = `<b>First token under causal mask:</b> <code>"${esc(srcWord)}"</code> has no earlier tokens to read, and every future word is masked to <code>−∞</code> before softmax—so it puts <b>100%</b> self-attention on itself.`;
         } else if (activeSrc === c.src && !causalOn) {
           noteEl.innerHTML = c.note;
+        } else if (activeSrc === c.src && c.causal) {
+          noteEl.innerHTML = `<b>Causal mask active:</b> <code>"it"</code> can't see the last word, so "tired" and "wide" give the same weights here. A chat model has to settle what "it" means at a later word.`;
         } else {
           const topSorted = [...arcs].sort((a, b) => b[1] - a[1]);
           const top1 = topSorted[0];
@@ -1149,7 +1174,7 @@
         <div class="tbtn-row" data-as-pre>
           <button type="button" class="tbtn" data-q="2.0,0.2" aria-pressed="true">"too tired" → living thing</button>
           <button type="button" class="tbtn" data-q="0.2,2.0" aria-pressed="false">"too wide" → place</button>
-          <button type="button" class="tbtn" data-q="1.0,1.0" aria-pressed="false">Split 50/50</button>
+          <button type="button" class="tbtn" data-q="1.0,1.0" aria-pressed="false">Look for both equally</button>
         </div>
         <div class="tbtn-row" data-as-scale>
           <button type="button" class="tbtn" data-sc="1" aria-pressed="true">✓ Divide by √dₖ (calmed)</button>
@@ -1195,8 +1220,8 @@
           b.setAttribute("aria-pressed", (b.dataset.sc === "1") === scaledOn ? "true" : "false"),
         );
 
-        // In a real 128-dim head, unscaled dot products grow ~sqrt(128/2) = 8x wider than our 2D toy
-        const scaleMult = scaledOn ? 1 / Math.SQRT2 : Math.sqrt(64) / Math.SQRT2;
+        // Dropping the divisor at d_k = 128 leaves scores sqrt(128) = 11.3x larger than the calmed ones.
+        const scaleMult = scaledOn ? 1 / Math.SQRT2 : Math.sqrt(128) / Math.SQRT2;
         const dots = KEYS.map((item) => item.k[0] * q1 + item.k[1] * q2);
         const scaled = dots.map((d) => d * scaleMult);
         const maxS = Math.max(...scaled);
@@ -1217,7 +1242,11 @@
 
         noteEl.innerHTML = scaledOn
           ? `Query <code>q = [${fmtFix(q1, 1)}, ${fmtFix(q2, 1)}]</code>. Dividing by <code>√dₖ</code> keeps scores calm so <code>softmax</code> blends context smoothly and gradients stay alive.`
-          : `<b>Without <code>÷ √dₖ</code> at <code>dₖ = 128</code>:</b> raw dot products inflate ~8× wider, slamming <code>softmax</code> into a near-100% winner-take-all spike where gradients vanish!`;
+          : `<b>Without <code>÷ √dₖ</code> at <code>dₖ = 128</code>:</b> raw dot products run ~11× larger, ${
+              Math.max(...probs) > 90
+                ? "slamming <code>softmax</code> into a near-100% winner-take-all spike where gradients vanish!"
+                : "so <code>softmax</code> shuts out every word except the tied leaders. Nudge either slider and one takes all."
+            }`;
       };
 
       scBtns.forEach((b) => {
@@ -1327,6 +1356,9 @@
         };
         let [x, y] = customStart ? [customStart[0], customStart[1]] : toWorld(-1.08, 0.28);
         let mx = 0, my = 0, vx = 0, vy = 0;
+        // Muon updates a whole matrix, so its weights get a second row that walks the same canyon off screen.
+        let row2 = toWorld(0.6, 0.25);
+        let momentum = [0, 0, 0, 0];
         const pts = [[x, y]];
         let hit = null;
         for (let t = 1; t <= NSTEPS; t++) {
@@ -1346,16 +1378,13 @@
             x -= lr * (mxh / (Math.sqrt(vxh) + eps));
             y -= lr * (myh / (Math.sqrt(vyh) + eps));
           } else {
-            // Muon spectral / orthogonal step equalizing eigen-directions at any rotation
-            const [gv, gu] = toEig(gx, gy);
-            const b1 = 0.55;
-            mx = b1 * mx + (1 - b1) * gv;
-            my = b1 * my + (1 - b1) * gu;
-            const stepV = Math.tanh(mx * 1.45) * 0.135;
-            const stepU = Math.tanh((my / Math.sqrt(KAPPA)) * 1.45) * 0.135;
-            const [dx, dy] = toWorld(stepV, stepU);
-            x -= dx;
-            y -= dy;
+            const b1 = 0.55, lr = 0.14;
+            const grad = [gx, gy, ...gradAt(...row2)];
+            momentum = momentum.map((m, i) => b1 * m + (1 - b1) * grad[i]);
+            const step = newtonSchulz(momentum);
+            x -= lr * step[0];
+            y -= lr * step[1];
+            row2 = [row2[0] - lr * step[2], row2[1] - lr * step[3]];
           }
           x = clamp(x, -2.75, 2.75);
           y = clamp(y, -1.12, 1.18);
@@ -1369,7 +1398,7 @@
         sgd: {
           nm: "SGD",
           col: "#F39C4B",
-          note: () => "<b>SGD bounces wall-to-wall:</b> Because the canyon is 16× steeper across than along, one shared learning rate zig-zags wildly and crawls toward the minimum. <em>Click anywhere in the canyon to drop a new start point.</em>",
+          note: () => "<b>SGD bounces wall-to-wall:</b> Because the canyon is 16× steeper across than along, one shared learning rate zig-zags wildly on its way down. <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
         adamw: {
           nm: "AdamW",
@@ -1383,7 +1412,7 @@
         muon: {
           nm: "Muon",
           col: "#53C99B",
-          note: () => "<b>Muon cuts straight to the minimum:</b> Orthogonalizing the gradient matrix equalizes every direction regardless of rotation angle. <em>Click anywhere in the canyon to drop a new start point.</em>",
+          note: () => "<b>Muon walks the same path at any angle:</b> it evens out the update matrix as a whole, so turning the canyon just turns its path. The canyon plots one row of a 2 × 2 weight matrix. <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
         all: {
           nm: "Race all 3",
@@ -1391,12 +1420,25 @@
           note: (deg) =>
             (deg === 0
               ? "<b>3-way race at 0°:</b> Both AdamW and Muon descend cleanly when the valley aligns with the axes, while SGD bounces wall-to-wall."
-              : "<b>3-way race at 45°:</b> Rotating the valley trips up AdamW's axis-aligned scaling while Muon still cuts straight into <code>w*</code>.") +
+              : "<b>3-way race at 45°:</b> Rotating the valley trips up AdamW's axis-aligned scaling while Muon takes the same number of steps as at 0°.") +
             " <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
       };
 
       const fmtSteps = (hit) => (hit ? `${hit} ${hit === 1 ? "step" : "steps"}` : `>${NSTEPS} steps`);
+
+      // From a start point the reader picked, any of the three can win. Report what happened.
+      const raceFrom = (sims) => {
+        const done = Object.keys(sims).filter((k) => sims[k].hit !== null);
+        const best = Math.min(...done.map((k) => sims[k].hit));
+        const winners = done.filter((k) => sims[k].hit === best).map((k) => META[k].nm);
+        const result = !done.length
+          ? `Nobody gets there in ${NSTEPS} steps.`
+          : winners.length > 1
+            ? `${winners.join(" and ")} tie at ${fmtSteps(best)}.`
+            : `${winners[0]} gets there first, in ${fmtSteps(best)}.`;
+        return `<b>From your start point:</b> ${result} The winner depends on where you start. <em>Click somewhere else to try again.</em>`;
+      };
 
       const stopAnim = (done = false) => {
         if (timer !== null) {
@@ -1439,7 +1481,7 @@
           s += `<text x="14" y="17" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">`;
           s += `<tspan fill="#F39C4B">● SGD</tspan><tspan fill="#6E84A3"> · </tspan>`;
           s += `<tspan fill="#7BAAF0">● AdamW</tspan><tspan fill="#6E84A3"> · </tspan>`;
-          s += `<tspan fill="#53C99B">● Muon</tspan><tspan fill="#8FA4C2"> · ${rot}° · STEP ${stepN}/${NSTEPS}</tspan>`;
+          s += `<tspan fill="#53C99B">● Muon</tspan><tspan fill="#8FA4C2" class="wide-only"> · ${rot}° · STEP ${stepN}/${NSTEPS}</tspan>`;
           s += `</text>`;
           const fastest = [
             ["SGD", sgdSim.hit, "#F39C4B"],
@@ -1454,8 +1496,8 @@
           const badgeCol = fastest ? fastest[2] : "#F39C4B";
           s += `<text x="466" y="17" text-anchor="end" fill="${badgeCol}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${badgeTxt}</text>`;
         } else {
-          s += `<text x="14" y="17" fill="${meta.col}" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">${meta.nm.toUpperCase()} · ${rot}° CANYON · STEP ${stepN}/${NSTEPS}</text>`;
-          s += `<text x="466" y="17" text-anchor="end" fill="${refSim.hit && stepN >= refSim.hit ? "#53C99B" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${refSim.hit ? "REACHED MIN @ STEP " + refSim.hit : "STILL BOUNCING"}</text>`;
+          s += `<text x="14" y="17" fill="${meta.col}" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">${meta.nm.toUpperCase()} · ${rot}° CANYON<tspan class="wide-only"> · STEP ${stepN}/${NSTEPS}</tspan></text>`;
+          s += `<text x="466" y="17" text-anchor="end" fill="${refSim.hit && stepN >= refSim.hit ? "#53C99B" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${refSim.hit ? "LOSS < 0.025 @ STEP " + refSim.hit : "STILL BOUNCING"}</text>`;
         }
 
         s += `<g clip-path="url(#ov-clip)">`;
@@ -1550,7 +1592,7 @@
             <div class="el-stat ${refSim.hit && refSim.hit <= 16 ? "ok" : "warn"}"><span>Convergence</span><b>${fmtSteps(refSim.hit)}</b></div>
           `;
         }
-        noteEl.innerHTML = meta.note(rot);
+        noteEl.innerHTML = isAll && startWorld ? raceFrom(sims) : meta.note(rot);
       };
 
       svg.addEventListener("click", (ev) => {
@@ -1665,8 +1707,7 @@
         const X = (st) => ml + (st / 5) * pw;
         const Y = (v) => mt + ph - (clamp(v, 0, 1.35) / 1.35) * ph;
 
-        let s = `<text x="${ml}" y="16" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">● σ₁ (large)</text>`;
-        s += `<text x="${ml + 96}" y="16" fill="#53C99B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">● σ₂ (small)</text>`;
+        let s = `<text x="${ml}" y="16" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">● σ₁ (large)<tspan dx="14" fill="#53C99B">● σ₂ (small)</tspan></text>`;
         s += `<text x="466" y="16" text-anchor="end" fill="#F39C4B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${fmtFix(startRatio, 1)}:1 → ${fmtFix(endRatio, 2)}:1</text>`;
 
         // Target band ~0.7..1.0
@@ -1697,7 +1738,7 @@
         // Step-5 value labels cleanly to the right of the Step 5 dots (separated vertically if close)
         let yLbl1 = Y(f1) + 3.5;
         let yLbl2 = Y(f2) + 3.5;
-        if (Math.abs(yLbl1 - yLbl2) < 14) {
+        if (Math.abs(yLbl1 - yLbl2) < 17) {
           const mid = (yLbl1 + yLbl2) / 2;
           if (f1 >= f2) {
             yLbl1 = mid - 7.5;
@@ -1716,7 +1757,7 @@
           <div class="el-stat ok"><span>After 5 NS steps</span><b>${fmtFix(endRatio, 2)} : 1</b></div>
           <div class="el-stat sky"><span>Final (<var>σ₁</var>, <var>σ₂</var>)</span><b>(${fmtFix(f1, 3)}, ${fmtFix(f2, 3)})</b></div>
         `;
-        noteEl.innerHTML = `Five matrix multiplies of <code>p(X) = 3.4445X − 4.7750X³ + 2.0315X⁵</code> squash a <b>${fmtFix(startRatio, 1)}:1</b> gap down to <b>${fmtFix(endRatio, 2)}:1</b>—no slow SVD required.`;
+        noteEl.innerHTML = `Five rounds of <code>p(X) = 3.4445X − 4.7750X³ + 2.0315X⁵</code> squash a <b>${fmtFix(startRatio, 1)}:1</b> gap down to <b>${fmtFix(endRatio, 2)}:1</b>—no slow SVD required.`;
       };
 
       slider.addEventListener("input", () => {
@@ -1802,11 +1843,12 @@
        ------------------------------------------------------------------- */
     post_grpo(body) {
       const rewards = [1, 0, 0, 0];
+      // [when right, when wrong]
       const SNIPS = [
-        "Tests 2, 3, 5, 7 → concludes prime.",
-        "Claims 97 = 7 × 14 (arithmetic slip).",
-        "Stops early without checking 7.",
-        "Confuses 97 with 91 = 7 × 13.",
+        ["Tests 2, 3, 5, 7 → concludes prime.", "Tests only 2 and 3, then guesses composite."],
+        ["Finds 7 × 13 = 91, 7 × 14 = 98 → prime.", "Claims 97 = 7 × 14 (arithmetic slip)."],
+        ["Checks every prime below √97 → prime.", "Stops early and never answers."],
+        ["Rules out 91 = 7 × 13 → 97 is prime.", "Confuses 97 with 91 = 7 × 13."],
       ];
       let kTries = 4;
 
@@ -1870,7 +1912,7 @@
                 <span>Attempt #${i + 1}</span>
                 <span style="color:${win ? "#53C99B" : "#F07184"}">${win ? "✓ Right (1)" : "✕ Wrong (0)"}</span>
               </div>
-              <span class="el-rollout-snip">${esc(SNIPS[i])}</span>
+              <span class="el-rollout-snip">${esc(SNIPS[i][win ? 0 : 1])}</span>
               <span class="el-rollout-adv" style="color:${advCol}">A${i + 1} = ${advStr}</span>
             </button>`;
           })
@@ -1953,11 +1995,12 @@
         { nm: "Friendly Textbook", vec: [0.05, 0.10, 0.05, 0.80] },
       ];
 
-      // Population average baseline (favors Friendly Textbook & Balanced Mentor)
+      // Made-up crowd average, for illustration (its closest style is Balanced Mentor)
       const POP_W = [0.15, 0.20, 0.12, 0.53];
-      const dot = (u, v) => u.reduce((acc, x, i) => acc + x * v[i], 0);
+      // Overlap of two mixtures that each sum to 1: 1 = identical, 0 = nothing in common.
+      const overlap = (u, v) => u.reduce((acc, x, i) => acc + Math.min(x, v[i]), 0);
       const popOrder = [...STYLES]
-        .map((st, idx) => ({ idx, sc: dot(POP_W, st.vec) }))
+        .map((st, idx) => ({ idx, sc: overlap(POP_W, st.vec) }))
         .sort((a, b) => b.sc - a.sc);
       const popRank = new Map(popOrder.map((o, r) => [o.idx, r + 1]));
 
@@ -2045,11 +2088,9 @@
         const ranked = STYLES.map((st, idx) => ({
           idx,
           nm: st.nm,
-          score: dot(w, st.vec),
+          score: overlap(w, st.vec),
           popR: popRank.get(idx),
         })).sort((a, b) => b.score - a.score);
-
-        const maxSc = Math.max(...ranked.map((r) => r.score), 1e-6);
 
         ranksEl.innerHTML = ranked
           .map((item, rIdx) => {
@@ -2057,13 +2098,13 @@
             const delta = item.popR - rank;
             const dTxt = delta > 0 ? `↑ +${delta} vs avg` : delta < 0 ? `↓ ${delta} vs avg` : "= same as avg";
             const dCol = delta > 0 ? "#53C99B" : delta < 0 ? "#F39C4B" : "#8FA4C2";
-            const matchPct = Math.round((item.score / maxSc) * 100);
+            const matchPct = Math.round(item.score * 100);
             return `<div class="el-rank-row${rank === 1 ? " top" : ""}">
               <div style="display:flex;align-items:center;gap:8px;min-width:0">
                 <span class="el-rank-badge">#${rank}</span>
                 <span style="font-weight:${rank === 1 ? 700 : 500};color:${rank === 1 ? "#FFFFFF" : "#C8D6EA"};overflow-wrap:anywhere">${esc(item.nm)}</span>
               </div>
-              <span class="el-rank-delta" style="color:${dCol}">${dTxt} · ${matchPct}%</span>
+              <span class="el-rank-delta" style="color:${dCol}">${dTxt} · ${matchPct}% match</span>
             </div>`;
           })
           .join("");
@@ -2071,8 +2112,8 @@
         const top = ranked[0];
         noteEl.innerHTML =
           top.popR === 1
-            ? `Your 3 picks align closely with the population average (<b>${esc(top.nm)}</b> stays #1). Flip any pair to A to watch personalization diverge from the crowd.`
-            : `Just <b>3 pairwise clicks</b> promoted <b>${esc(top.nm)}</b> from #${top.popR} (crowd average) up to <b>#1</b> for you.`;
+            ? `With these 3 picks, <b>${esc(top.nm)}</b> stays #1, just as it is for the crowd. Try three A’s or three B’s to see the order change. (The crowd average is made up, for illustration.)`
+            : `These <b>3 picks</b> move <b>${esc(top.nm)}</b> from #${top.popR} for the crowd up to <b>#1</b> for you. (The crowd average is made up, for illustration.)`;
       };
 
       render();
@@ -2083,12 +2124,12 @@
        ------------------------------------------------------------------- */
     pers_coin(body) {
       let nPairs = 50;
-      let winPct = 65;
+      let winPct = 66;
 
       body.innerHTML = `
         <div class="tbtn-row" data-pc-pre>
           <button type="button" class="tbtn" data-pc="20,65" aria-pressed="false">Small check (n=20, 65%)</button>
-          <button type="button" class="tbtn" data-pc="50,65" aria-pressed="true">Default (n=50, 65%)</button>
+          <button type="button" class="tbtn" data-pc="50,66" aria-pressed="true">Default (n=50, 66%)</button>
           <button type="button" class="tbtn" data-pc="100,70" aria-pressed="false">Solid eval (n=100, 70%)</button>
         </div>
         <div class="slider-grid">
@@ -2102,9 +2143,9 @@
           <div class="sl-box">
             <div class="sl-head">
               <label for="etoy-pc-p">Observed win rate</label>
-              <output for="etoy-pc-p" data-pc-pout>65%</output>
+              <output for="etoy-pc-p" data-pc-pout>33 of 50 (66%)</output>
             </div>
-            <input id="etoy-pc-p" type="range" min="55" max="85" step="1" value="65" data-pc-p>
+            <input id="etoy-pc-p" type="range" min="55" max="85" step="1" value="66" data-pc-p>
           </div>
         </div>
         <div class="el-svg-box">
@@ -2146,14 +2187,16 @@
           `${dots}<br><b>Random coin got ${heads}/20 (${heads * 5}%)</b> ` +
           (fooled
             ? `<span style="color:#F07184">— looks like a 65%+ "win" purely by chance!</span>`
-            : `— hovering near 50%.`) +
+            : `— below the 13/20 mark this time.`) +
           ` <span style="color:#8FA4C2">(Fake ≥65% wins so far: ${simFalseWins}/${simTrials})</span>`;
       };
       const noteEl = body.querySelector("[data-pc-note]");
 
       const render = () => {
         const z = 1.96;
-        const p = winPct / 100;
+        const wins = Math.round((nPairs * winPct) / 100); // you cannot win half a pair
+        const p = wins / nPairs;
+        const pctTxt = `${fmtFix(p * 100, Number.isInteger((wins * 100) / nPairs) ? 0 : 1)}%`;
         const denom = 1 + (z * z) / nPairs;
         const center = (p + (z * z) / (2 * nPairs)) / denom;
         const margin = (z * Math.sqrt((p * (1 - p)) / nPairs + (z * z) / (4 * nPairs * nPairs))) / denom;
@@ -2162,7 +2205,7 @@
         const clears = lo > 50.0;
 
         nOut.textContent = `${nPairs} pairs`;
-        pOut.textContent = `${winPct}%`;
+        pOut.textContent = `${wins} of ${nPairs} (${pctTxt})`;
         preBtns.forEach((b) => {
           const [bn, bp] = b.dataset.pc.split(",").map(Number);
           b.setAttribute("aria-pressed", bn === nPairs && bp === winPct ? "true" : "false");
@@ -2173,10 +2216,10 @@
         const x50 = X(50);
         const xLo = X(lo);
         const xHi = X(hi);
-        const xObs = X(winPct);
+        const xObs = X(p * 100);
         const barCol = clears ? "#53C99B" : "#F39C4B";
 
-        let s = `<text x="16" y="18" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">95% WILSON CONFIDENCE INTERVAL (n = ${nPairs})</text>`;
+        let s = `<text x="16" y="18" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">95%<tspan class="wide-only"> WILSON CONFIDENCE</tspan> INTERVAL<tspan class="wide-only"> (n = ${nPairs})</tspan></text>`;
         s += `<text x="464" y="18" text-anchor="end" fill="${clears ? "#53C99B" : "#F07184"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${clears ? "CLEARS 50% COIN FLIP" : "OVERLAPS 50% CHANCE"}</text>`;
 
         // Axis ticks
@@ -2199,17 +2242,17 @@
         s += `<line x1="${xLo.toFixed(1)}" x2="${xLo.toFixed(1)}" y1="${by - 9}" y2="${by + 9}" stroke="${barCol}" stroke-width="2.5"/>`;
         s += `<line x1="${xHi.toFixed(1)}" x2="${xHi.toFixed(1)}" y1="${by - 9}" y2="${by + 9}" stroke="${barCol}" stroke-width="2.5"/>`;
         s += `<circle cx="${xObs.toFixed(1)}" cy="${by}" r="6" fill="#FFFFFF" stroke="${barCol}" stroke-width="2.5"/>`;
-        s += `<text x="${xObs.toFixed(1)}" y="${by - 14}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${winPct}%</text>`;
+        s += `<text x="${xObs.toFixed(1)}" y="${by - 14}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${pctTxt}</text>`;
 
         svg.innerHTML = s;
         statsEl.innerHTML = `
           <div class="el-stat ${clears ? "ok" : "bad"}"><span>95% CI Lower</span><b>${fmtFix(lo, 1)}%</b></div>
-          <div class="el-stat sky"><span>Observed Win</span><b>${winPct}%</b></div>
+          <div class="el-stat sky"><span>Observed Win</span><b>${pctTxt}</b></div>
           <div class="el-stat"><span>95% CI Upper</span><b>${fmtFix(hi, 1)}%</b></div>
         `;
         noteEl.innerHTML = clears
-          ? `<b>Personalization actually worked:</b> Even the conservative lower bound (<b>${fmtFix(lo, 1)}%</b>) sits above the 50% coin-flip line across ${nPairs} blind pairs.`
-          : `<b>Too noisy to call:</b> With only ${nPairs} blind pairs, the 95% interval dips down to <b>${fmtFix(lo, 1)}%</b>—your apparent ${winPct}% win could still be coin-flip luck!`;
+          ? `<b>Good evidence of a real preference:</b> Even the conservative lower bound (<b>${fmtFix(lo, 1)}%</b>) sits above the 50% coin-flip line across ${nPairs} blind pairs.`
+          : `<b>Too noisy to call:</b> With only ${nPairs} blind pairs, the 95% interval dips down to <b>${fmtFix(lo, 1)}%</b>—your apparent ${pctTxt} win could still be coin-flip luck!`;
       };
 
       nSlider.addEventListener("input", () => {
@@ -2240,10 +2283,10 @@
   const WORKBENCHES = {
     wb_pretrain(body) {
       const CAST = [
-        { nm: "Dragon (85.7M)", N: 0.0857, D: 1.71, gpu: "1× RTX 4090 (15 TF/s est.)", tf: 15, hrUsd: 0.45, note: "Canonical 8 GB Chinchilla 20:1 target from dragon_train.py." },
+        { nm: "Dragon (85.7M)", N: 0.0857, D: 1.71, gpu: "1× 8 GB GPU (15 TF/s est.)", tf: 15, hrUsd: 0.45, note: "Canonical 8 GB Chinchilla 20:1 target from dragon_train.py." },
         { nm: "Chinchilla (70B)", N: 70, D: 1400, gpu: "256× H100 @ 35% MFU", tf: 256 * 346, hrUsd: 256 * 2.5, note: "Hoffmann et al. (2022) compute-optimal 20:1 reference." },
         { nm: "Llama 3 (8B)", N: 8, D: 15000, gpu: "256× H100 @ 35% MFU", tf: 256 * 346, hrUsd: 256 * 2.5, note: "1,875 tokens/param (~94× Chinchilla) to make serving cheap." },
-        { nm: "DeepSeek-V3 (37B act.)", N: 37, D: 14800, gpu: "2048× H800 (reported 2.788M H800-h)", tf: 2048 * 280, hrUsd: 2048 * 2.0, note: "671B total MoE, 37B active per token → 6 × 37B × 14.8T FLOPs." },
+        { nm: "DeepSeek-V3 (37B act.)", N: 37, D: 14800, gpu: "2048× H800 (reported 2.664M H800-h for pretraining)", tf: 2048 * 343, hrUsd: 2048 * 2.0, note: "671B total MoE, 37B active per token → 6 × 37B × 14.8T FLOPs." },
       ];
       let idx = 0;
       body.innerHTML = `
@@ -2278,8 +2321,8 @@
     wb_optimizers(body) {
       const CAST = [
         { nm: "Dragon (85.7M)", totalM: 85.71, twoDFrac: 0.877 },
-        { nm: "Llama 3 (8B)", totalM: 8030, twoDFrac: 0.935 },
-        { nm: "70B Dense", totalM: 70600, twoDFrac: 0.985 },
+        { nm: "Llama 3 (8B)", totalM: 8030, twoDFrac: 0.869 },
+        { nm: "70B Dense", totalM: 70600, twoDFrac: 0.9702 },
       ];
       let idx = 0;
       body.innerHTML = `
@@ -2310,10 +2353,10 @@
 
     wb_tokenizers(body) {
       const CAST = [
-        { nm: "Dragon (16k)", V: 16384, d: 640, totalM: 85.71, tied: true, fert: 1.0 },
-        { nm: "GPT-2 (50k)", V: 50257, d: 768, totalM: 124.4, tied: true, fert: 2.3 },
-        { nm: "Llama 3 (128k)", V: 128256, d: 4096, totalM: 8030, tied: false, fert: 1.45 },
-        { nm: "Gemma 2 (256k)", V: 256000, d: 2304, totalM: 2610, tied: true, fert: 1.15 },
+        { nm: "Dragon (16k)", V: 16384, d: 640, totalM: 85.71, tied: true },
+        { nm: "GPT-2 (50k)", V: 50257, d: 768, totalM: 124.4, tied: true },
+        { nm: "Llama 3 (128k)", V: 128256, d: 4096, totalM: 8030, tied: false },
+        { nm: "Gemma 2 (256k)", V: 256000, d: 2304, totalM: 2610, tied: true },
       ];
       let idx = 0;
       body.innerHTML = `
@@ -2329,13 +2372,12 @@
         const embM = ((m.tied ? 1 : 2) * m.V * m.d) / 1e6;
         const share = (embM / m.totalM) * 100;
         const dtype = m.V <= 65536 ? "uint16 (2 B)" : "uint32 (4 B)";
-        const attnTax = m.fert * m.fert;
         castEl.innerHTML = CAST.map((c, i) => `<button type="button" class="tbtn" data-ci="${i}" aria-pressed="${i === idx ? "true" : "false"}">${esc(c.nm)}</button>`).join("");
         castEl.querySelectorAll("[data-ci]").forEach((b) => { b.onclick = () => { idx = Number(b.dataset.ci); render(); }; });
         statsEl.innerHTML = `
           <div class="el-stat sky"><span>Embedding Share</span><b>${fmtFix(share, 1)}% (${fmtFix(embM, 1)}M)</b></div>
           <div class="el-stat ${m.V <= 65536 ? "ok" : "warn"}"><span>Shard Width</span><b>${dtype}</b></div>
-          <div class="el-stat ${attnTax > 3 ? "bad" : "ok"}"><span>Non-Latin Prefill Tax</span><b>${fmtFix(attnTax, 2)}× (k²)</b></div>
+          <div class="el-stat"><span>Vocabulary (V)</span><b>${fmt(m.V, 0)}</b></div>
         `;
         noteEl.innerHTML = `<b>${esc(m.nm)}:</b> With <code>V = ${fmt(m.V, 0)}</code> and width <code>d = ${m.d}</code> (${m.tied ? "tied" : "untied"}), the vocabulary table accounts for <b>${fmtFix(share, 1)}%</b> of total weights.`;
       };
@@ -2344,7 +2386,7 @@
 
     wb_attention(body) {
       const CAST = [
-        { nm: "GPT-2 (124M MHA)", L: 12, kvH: 12, dh: 64, mla: false, wGb: 0.25 },
+        { nm: "GPT-2 (124M MHA)", L: 12, kvH: 12, dh: 64, mla: false, wGb: 0.25, limit: "GPT-2 itself stops at 1,024 tokens; this shows what its layout would cost beyond that." },
         { nm: "Llama 3 (8B GQA 4:1)", L: 32, kvH: 8, dh: 128, mla: false, wGb: 16.0 },
         { nm: "Llama 3 (70B GQA 8:1)", L: 80, kvH: 8, dh: 128, mla: false, wGb: 140.0 },
         { nm: "DeepSeek-V3 (37B act. MLA)", L: 61, kvH: 1, dh: 576, mla: true, wGb: 74.0 },
@@ -2386,7 +2428,7 @@
           <div class="el-stat ok"><span>Per Token</span><b>${fmt(kbPerTok, 1)} KB</b></div>
           <div class="el-stat warn"><span>1× H100 BW Ceiling</span><b>${fmt(maxTokS, 0)} tok/s</b></div>
         `;
-        noteEl.innerHTML = `<b>${esc(m.nm)} @ ${ctxK}k context:</b> One conversation holds <b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b> of BF16 KV cache (${fmt(kbPerTok, 1)} KB/tok). Bandwidth ceiling uses active BF16 weights (${fmtFix(m.wGb, m.wGb < 1 ? 2 : 0)} GB; multi-GPU models shard weights across cards). Notice DeepSeek-V3’s MLA latent cache is smaller than Llama 3 8B’s despite 80× more total weights!`;
+        noteEl.innerHTML = `<b>${esc(m.nm)} @ ${ctxK}k context:</b> One conversation holds <b>${fmtFix(kvGb, kvGb < 1 ? 2 : 1)} GB</b> of BF16 KV cache (${fmt(kbPerTok, 1)} KB/tok). Bandwidth ceiling uses active BF16 weights (${fmtFix(m.wGb, m.wGb < 1 ? 2 : 0)} GB; multi-GPU models shard weights across cards). Notice DeepSeek-V3’s MLA latent cache is smaller than Llama 3 8B’s despite 80× more total weights!${m.limit ? ` ${esc(m.limit)}` : ""}`;
       };
       sl.addEventListener("input", () => { ctxK = sl.valueAsNumber; render(); });
       render();
@@ -2435,7 +2477,7 @@
           <div class="el-stat sky"><span>Adapter Disk Size</span><b>${fmtFix(loraM * 2, 0)} MB (BF16)</b></div>
           <div class="el-stat ${kvTrafficGb > 500 ? "warn" : "ok"}"><span>KV Traffic (1 reply)</span><b>${kvTrafficGb >= 1000 ? fmtFix(kvTrafficGb / 1000, 2) + " TB" : fmtFix(kvTrafficGb, 0) + " GB"}</b></div>
         `;
-        noteEl.innerHTML = `<b>Two orthogonal levers:</b> LoRA rank <code>${rank}</code> touches just <b>${fmtFix(pct, 2)}%</b> of an 8B model, while a <code>${thinkK}k</code>-token scratchpad streams <b>${kvTrafficGb >= 1000 ? fmtFix(kvTrafficGb / 1000, 2) + " TB" : fmtFix(kvTrafficGb, 0) + " GB"}</b> of KV cache traffic (growing as <code>O(T²)</code>).`;
+        noteEl.innerHTML = `<b>Two orthogonal levers:</b> LoRA rank <code>${rank}</code> touches just <b>${fmtFix(pct, 2)}%</b> of an 8B model, while a <code>${thinkK}k</code>-token scratchpad streams <b>${kvTrafficGb >= 1000 ? fmtFix(kvTrafficGb / 1000, 2) + " TB" : fmtFix(kvTrafficGb, 0) + " GB"}</b> of KV cache traffic (growing as <code>O(T²)</code>). Re-reading the 16 GB of weights for each token adds <b>${fmtFix((16 * T) / 1000, 0)} TB</b> more, growing as <code>O(T)</code>.`;
       };
       rSl.addEventListener("input", () => { rank = rSl.valueAsNumber; render(); });
       tSl.addEventListener("input", () => { thinkK = tSl.valueAsNumber; render(); });

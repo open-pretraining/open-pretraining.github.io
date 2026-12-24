@@ -829,7 +829,7 @@
       s += `<rect x="${px}" y="${y2}" width="${Math.max(12, tShare * bw).toFixed(1)}" height="22" rx="5" fill="#53c99b"/>`;
 
       const y3 = 264, gap = narrow ? 5 : 8, cw = (bw - gap * 3) / 4;
-      s += `<text x="${px}" y="${y3 - 8}" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px JetBrains Mono,monospace">ALL 4 DRAGON CHASSIS (${isMuon ? "MUON" : "ADAMW"} &middot; ${isSel ? "SEL CKPT" : "NO CKPT"}${narrow ? "" : ` &middot; S=${S}`})</text>`;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#9eb0cc;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px JetBrains Mono,monospace">ALL 4 DRAGON CHASSIS (${isMuon ? "MUON" : "ADAMW"} &middot; ${isSel ? "BLOCK CKPT" : "NO CKPT"}${narrow ? "" : ` &middot; S=${S}`})</text>`;
       ["hatchling42", "dragon85", "elder124", "trap250"].forEach((k, i) => {
         const cm = calc(k), cx = px + i * (cw + gap), sel = k === state.size, pad = narrow ? 5 : 8;
         s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#1a2d4a" : "#0e1726"}" stroke="${sel ? "#7baaf0" : cm.oom ? "#6b2b38" : "#233550"}" stroke-width="${sel ? 1.8 : 1}"/>`;
@@ -2295,7 +2295,8 @@
       const targetM = 20 * nM, uTot = uPapers + uBase, passes = targetM / uTot, RD = 15.0;
       const dEff = passes <= 1.0 ? targetM : uTot * (1.0 + RD * (1.0 - Math.exp(-(passes - 1.0) / RD)));
       const fillPct = (100 * Math.min(dEff, targetM)) / targetM;
-      const coolEp = uBase > 0 ? (0.1 * 0.1 * targetM) / uPapers : passes;
+      // Only the 193 of 214 papers in the train split are repeated in the cooldown.
+      const coolEp = uBase > 0 ? (0.1 * 0.1 * targetM) / ((uPapers * 193) / 214) : passes;
 
       const c = chart(svg, { x0: 0, x1: 2500, y0: 0, y1: 2500, xt: [0, 500, 1000, 1500, 2000, 2500], xl: (v) => (v === 0 ? "0" : v >= 1000 ? (v / 1000).toFixed(1) + "B" : v + "M"), yt: [0, 500, 1000, 1500, 2000, 2500], yl: (v) => (v === 0 ? "0" : v >= 1000 ? (v / 1000).toFixed(1) + "B" : v + "M"), ml: 44, mr: 16, mt: 20, mb: 28 });
       let s = c.s;
@@ -2329,7 +2330,8 @@
       const bpi = V <= 65536 ? 2 : 4;
       const shardGb = (bpi * 1.714e9) / 1e9;
       const logitsGb = (8 * 1024 * V * 8) / 1e9;
-      const estBpt = 2.0 + 0.4 * Math.log2(V / 1024);
+      // Rough line through the measured 2,048-entry tokenizer (3.16) and our 3.6 guess at 16,384.
+      const estBpt = 3.16 + 0.147 * Math.log2(V / 2048);
 
       const W = svg.clientWidth || 460, px = 12, bw = W - px * 2;
       let s = "";
@@ -2352,7 +2354,7 @@
       // Bottom card
       s += `<rect x="${px}" y="176" width="${bw.toFixed(1)}" height="64" rx="8" fill="#F5F6F0" stroke="${C.grid}"/>`;
       s += `<text x="${px + 12}" y="200" style="fill:${bpi === 2 ? C.emerald : C.crimson};stroke:none;font:700 12.5px JetBrains Mono,monospace">${bpi === 2 ? "uint16 shard (2 B/tok)" : "uint32 shard (4 B/tok — past 65,536 cliff!)"} · 1.71B tok = ${fmtFix(shardGb, 2)} GB</text>`;
-      s += `<text x="${px + 12}" y="222" style="fill:${C.muted};stroke:none;font:500 11px Manrope,sans-serif">Modeled ML-prose density ~${fmtFix(estBpt, 2)} bytes/token (${fmt(emb / 1e6, 2)}M embedding weights)</text>`;
+      s += `<text x="${px + 12}" y="222" style="fill:${C.muted};stroke:none;font:500 11px Manrope,sans-serif">Rough ML-prose density ~${fmtFix(estBpt, 2)} bytes/token (${fmt(emb / 1e6, 2)}M embedding weights)</text>`;
       svg.innerHTML = s;
 
       return {
@@ -2406,7 +2408,7 @@
         readout: `${fmtFix(peakGb, 2)} GB`, value: peakGb,
         tag: oom ? `OOM! exceeds 8.0 GB by +${fmtFix(peakGb - 8.0, 2)} GB` : `fits cleanly (+${fmtFix(8.0 - peakGb, 2)} GB headroom, BF16 modeled)`,
         tagCls: oom ? "warn" : "ok",
-        insight: `Exact estimate_vram_gb() model from scripts/dragon_train.py (0.80 GB runtime overhead, 256-tok chunked CE). Toggle Muon, Checkpointing, or Chunked CE off to trigger OOM.`,
+        insight: `Exact estimate_vram_gb() model from scripts/dragon_train.py (0.80 GB runtime overhead, 256-tok chunked CE). Pick the stress test, then turn Checkpointing and Chunked CE off to trigger OOM.`,
         kv: [["Static state", `${fmtFix(staticGb, 2)} GB`], ["Activations", `${fmtFix(actGb, 2)} GB`], ["Logits + CE", `${fmtFix(logitsGb, 2)} GB`], ["8 GB headroom", `${oom ? "−" : "+"}${fmtFix(Math.abs(8.0 - peakGb), 2)} GB`]],
       };
     },
@@ -3453,7 +3455,7 @@
           40: "Cooldown ends at 2.607 val BPB—worse than baseline step 50—showing why a survivable LR spike still ruins run quality.",
         },
         memorization: {
-          0: "Trained on just 8 abstracts (3,475 train tokens, 1,225 BPE merges): the tiny corpus starts at a steeper 4.471 val BPB.",
+          0: "Trained on just 8 abstracts (3,475 train tokens, a 1,225-entry vocabulary): the tiny corpus starts at a steeper 4.471 val BPB.",
           1: "Step 1 warmup looks deceptively normal (train 7.675, val 4.416 BPB)—the tiny dataset has not repeated yet.",
           30: "By step 30 (~35 passes over 8 docs), train loss plunges to 2.224 while held-out val BPB hits its trough at 3.633.",
           60: "Overfitting crossover: train loss collapses to 0.576 (~70 epochs) while held-out val BPB bends upward to 3.769.",
@@ -3717,7 +3719,7 @@
         vram: "1.12 GB (8 docs only)",
         bpb: "4.471 → 3.633 → 3.991",
         temp: "Smug · Parroting authors",
-        note: "Train loss hit 0.13 while held-out BPB rebounded to 3.991. At epoch 47 Hatchling could reproduce the entire bibliography and started citing itself as first author. We briefly considered tenure.",
+        note: "Train loss hit 0.13 while held-out BPB rebounded to 3.991. After 141 epochs on eight papers, Hatchling knew them nearly by heart and started citing itself as first author. We briefly considered tenure.",
         sparks: ["train 0.13", "val 3.991", "141 ep", "et al.", "🎓"],
       },
     };

@@ -21,11 +21,11 @@
     <meta name="twitter:description" content="An interactive side-by-side annotated walkthrough of Hoffmann et al. (2022), Training Compute-Optimal Large Language Models (arXiv:2203.15556), with a live IsoFLOP parabola explorer and plain-English margin notes." />
     <meta name="twitter:image" content="https://openpretrain.ai/assets/og-series.png" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261224b" />
-    <link rel="stylesheet" href="../../style.css?v=20261224b" />
-    <link rel="stylesheet" href="../guide.css?v=20261224b" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224b" />
-    <script defer src="../../progress.js?v=20261224b"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261224c" />
+    <link rel="stylesheet" href="../../style.css?v=20261224c" />
+    <link rel="stylesheet" href="../guide.css?v=20261224c" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261224c" />
+    <script defer src="../../progress.js?v=20261224c"></script>
     <style>
 /* Read Chinchilla With Me — 2-column Paper Walkthrough styles */
 .rc-wrap {
@@ -370,6 +370,19 @@
   touch-action: pan-y;
 }
 
+@media (max-width: 600px) {
+  .rc-svg-interactive {
+    height: auto;
+    aspect-ratio: 400 / 275;
+  }
+  .rc-svg-interactive text {
+    font-size: 14px;
+  }
+  .rc-svg-interactive .wide-only {
+    display: none;
+  }
+}
+
 .rc-toy-legend {
   display: flex;
   flex-wrap: wrap;
@@ -429,7 +442,7 @@
     <header>
       <div class="wrap top">
         <a class="brand" href="../../" title="Open Pretraining Home"
-          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224c" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../../">Home</a><a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
@@ -525,9 +538,9 @@
         <span class="rc-note-k">What this really means</span>
         <p>
           Hold compute fixed in <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≈</mo><mn>6</mn><mi>N</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">C \approx 6ND</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">6</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span></span></span></span></span> and you are standing on a seesaw. Doubling parameter
-          count <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span> halves the tokens <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span></span></span></span></span> you can afford — which slashes practice per weight
-          (<span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi mathvariant="normal">/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">D/N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span>) to <b>one quarter</b>. Gopher gave each parameter barely one token of reading;
-          Chinchilla gave each parameter twenty.
+          count <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span> halves the tokens <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span></span></span></span></span> you can afford — so the ratio of tokens to weights
+          (<span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi mathvariant="normal">/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">D/N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span>) falls to <b>one quarter</b>. Gopher trained on about one token per parameter;
+          Chinchilla trained on twenty.
         </p>
         <div class="rc-links-inline">
           <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Part 2: 6ND seesaw →</a>
@@ -541,8 +554,8 @@
           <a href="#ref-2001.08361">Kaplan et al. (2020)</a> had published
           <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>∝</mo><msup><mi>C</mi><mn>0.73</mn></msup><mo separator="true">,</mo><mtext>  </mtext><msub><mi>D</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>∝</mo><msup><mi>C</mi><mn>0.27</mn></msup></mrow><annotation encoding="application/x-tex">N_{\mathrm{opt}} \propto C^{0.73},\; D_{\mathrm{opt}} \propto C^{0.27}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">opt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1002em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">0.73</span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">opt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">0.27</span></span></span></span></span></span></span></span></span></span></span></span></span>,
           telling labs to spend almost every new FLOP on parameters. Hoffmann et al. gently diagnose
-          why: Kaplan kept one fixed cosine decay schedule across run lengths and excluded embedding
-          parameters from <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span>, tilting the early scaling curves strongly toward bigger models.
+          why: Kaplan used one fixed learning-rate schedule for every run length, and mostly tested much
+          smaller models, many under 100M parameters.
         </p>
       </div>
     </aside>
@@ -556,13 +569,12 @@
       <h2>Fixed model sizes, varying training lengths</h2>
       <p>
         In their first estimation method, the authors pick a grid of fixed model sizes ranging from
-        <b>70M to &gt;16B</b> parameters and train each size across <b>four different token horizons</b>
-        (over <b>400 runs</b> total across <b>5B to 500B</b> tokens). Crucially, every single run uses
+        <b>70M to 10B</b> parameters and train each size across <b>four different token horizons</b>. Crucially, every single run uses
         a cosine learning-rate schedule whose decay length matches that specific run’s token count,
         annealing down by 10&times; right as training finishes.
       </p>
       <p>
-        Plotting smoothed validation loss against FLOPs for all runs produces a dense bundle of curves.
+        Plotting smoothed training loss against FLOPs for all runs produces a dense bundle of curves.
         Taking the lower envelope — the minimum achievable loss at 1,500 logarithmically spaced FLOP
         budgets — maps each compute level <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span> to the winning <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>N</mi><mo separator="true">,</mo><mi>D</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(N, D)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="mclose">)</span></span></span></span></span> pair, fitting:
       </p>
@@ -620,7 +632,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         every point on the slice burns the same FLOPs.
       </p>
       <p>
-        Plotting final validation loss versus <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\log N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span> at each fixed <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span> traces out a clean
+        Plotting final training loss versus <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\log N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span></span> at each fixed <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span> traces out a clean
         <b>parabolic valley</b> (Figure 3 in the paper). Fitting a parabola to each of the 9 valleys
         extracts its minimum <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi></mrow></msub><mo stretchy="false">(</mo><mi>C</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">N_{\mathrm{opt}}(C)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">opt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mclose">)</span></span></span></span></span>, and fitting a power law through those 9
         minima gives:
@@ -645,9 +657,9 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <span class="rc-note-k">What the authors didn’t shout from the rooftops</span>
         <p>
           Look at how <b>flat</b> the bottom of each IsoFLOP valley is in the interactive toy below.
-          Being off by 1.5&times;–2&times; near the trough barely costs 0.005–0.01 nats — which is why
-          modern labs can slide left (smaller model, extra tokens) almost for free. Climbing 4&times;
-          up the right wall like Gopher, however, pays a steep penalty in both loss and serving cost.
+          At 10&sup2;&sup1; FLOPs, being 1.5&times; off costs about 0.005 nats and 2&times; off about 0.015 — which
+          is why modern labs can slide left (smaller model, extra tokens) almost for free. Climbing far up
+          the right wall like Gopher, however, pays a steep penalty in both loss and serving cost.
         </p>
       </div>
     </aside>
@@ -765,11 +777,10 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <span class="rc-note-k">Epoch AI’s 2024 replication check</span>
         <p>
           In 2024, <a href="#ref-2404.10102">Besiroglu et al. (Epoch AI)</a> reconstructed the data
-          from Chinchilla’s plots and re-ran Approach 3. Their honest finding: the exact Approach 3
-          constants carry much wider confidence intervals than the paper’s crisp decimals suggest, and
-          plugging the <i>rounded</i> published constants into the formula shifts the Chinchilla-scale
-          minimum down to ~32B (you can verify that in the IsoFLOP toy above!). Still, Epoch AI
-          <b>confirmed the core ~20:1 headline</b> from Approaches 1 &amp; 2 — treat ~20 tok/param as a
+          from Chinchilla’s plots and re-ran Approach 3. Their finding: the original fit had stopped before it converged, so its constants were off,
+          and rounding made them worse. The paper’s own fit pointed to a 40B model at this budget; the
+          rounded constants give ~32B (you can check that in the IsoFLOP toy above!). A corrected fit
+          <b>agrees with the ~20:1 headline</b> from Approaches 1 &amp; 2 — treat ~20 tok/param as a
           sturdy engineering rule of thumb, not five-decimal physics.
         </p>
       </div>
@@ -783,7 +794,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       <span class="rc-sec-tag t-teal">&sect;4 Chinchilla vs. Gopher</span>
       <h2>The 70B showdown at ~5.76&times;10&sup2;&sup3; FLOPs</h2>
       <p>
-        Extrapolating two orders of magnitude past their 16B sweep, DeepMind trained <b>Chinchilla</b>
+        Using about 200&times; more compute than their largest IsoFLOP runs, DeepMind trained <b>Chinchilla</b>
         (<b>70B</b> parameters on <b>1.4T</b> tokens of MassiveText) at the same compute budget as
         <b>Gopher</b> (<b>280B</b> parameters on <b>300B</b> tokens) — roughly
         <b>5.76&times;10&sup2;&sup3; FLOPs</b> (Table 1 &amp; &sect;4).
@@ -832,7 +843,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         </table>
       </div>
       <p>
-        Chinchilla beats Gopher uniformly across benchmarks — reaching <b>67.5% average accuracy on
+        Chinchilla beats Gopher on nearly every benchmark — reaching <b>67.5% average accuracy on
         MMLU</b> (+7.5 percentage points over Gopher’s <b>60.0%</b>), winning on reading comprehension,
         BIG-bench, and closed-book QA — while using <b>~4&times; less memory and compute</b> for
         fine-tuning and inference.
@@ -843,20 +854,21 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         <span class="rc-note-k">What this really means</span>
         <p>
           Chinchilla wasn’t a trade-off — it was a free lunch. For the same upfront compute bill,
-          DeepMind got a strictly smarter model that fit in a quarter as many GPUs at serving time.
+          DeepMind got a model that was better on almost every test and fit in a quarter as many GPUs at serving time.
         </p>
       </div>
       <div class="rc-note caveat">
         <span class="rc-note-k">What the authors didn’t shout from the rooftops</span>
         <p>
-          Two subtle details tucked into &sect;4 and Appendix F: first, Gopher trained with
+          Two subtle details tucked into &sect;4.1 and Appendices F and G: first, Gopher trained with
           <b>Adam</b>, whereas Chinchilla switched to <b>AdamW</b> (plus minor MassiveText mix and
           tokenizer updates) — small-scale ablations confirmed AdamW helped modestly, though the
           4&times;-smaller / 4.7&times;-more-data rebalance drove the bulk of the gain. Second, if you
           multiply <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>×</mo><mn>280</mn><mtext>B</mtext><mo>×</mo><mn>300</mn><mtext>B</mtext><mo>=</mo><mn>5.04</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mn>23</mn></msup></mrow><annotation encoding="application/x-tex">6 \times 280\text{B} \times 300\text{B} = 5.04\times 10^{23}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">280</span><span class="mord text"><span class="mord">B</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">300</span><span class="mord text"><span class="mord">B</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5.04</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span></span></span></span></span> vs.
           <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>×</mo><mn>70</mn><mtext>B</mtext><mo>×</mo><mn>1.4</mn><mtext>T</mtext><mo>=</mo><mn>5.88</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mn>23</mn></msup></mrow><annotation encoding="application/x-tex">6 \times 70\text{B} \times 1.4\text{T} = 5.88\times 10^{23}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">70</span><span class="mord text"><span class="mord">B</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">1.4</span><span class="mord text"><span class="mord">T</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5.88</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span></span></span></span></span>, they differ slightly
-          from Table 3’s matched <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.76</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mn>23</mn></msup></mrow><annotation encoding="application/x-tex">5.76\times 10^{23}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5.76</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span></span></span></span></span> because <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mi>N</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">6ND</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">6</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span></span></span></span></span> is a clean shortcut that
-          drops attention <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>L</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(L^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> and embedding FLOPs!
+          from Table 3’s matched <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.76</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mn>23</mn></msup></mrow><annotation encoding="application/x-tex">5.76\times 10^{23}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5.76</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span></span></span></span></span> because <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mi>N</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">6ND</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">6</span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mord mathnormal" style="margin-right:0.02778em;">D</span></span></span></span></span> is an
+          approximation and the 5.76 figure is an older estimate. The paper’s own count for Gopher is
+          <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6.3</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mn>23</mn></msup></mrow><annotation encoding="application/x-tex">6.3\times 10^{23}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6.3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">23</span></span></span></span></span></span></span></span></span></span></span></span></span>.
         </p>
       </div>
     </aside>
@@ -887,8 +899,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           <h3>Skip on pass one</h3>
           <ul>
             <li><b>&sect;4.2 per-task grids:</b> Dozens of BIG-bench, RACE, and ethics sub-tables.</li>
-            <li><b>Appendix B–C:</b> Extra contour and curve-fit sensitivity plots.</li>
-            <li><b>Appendix D:</b> Optimizer &amp; cosine-schedule ablations (read later when tuning).</li>
+            <li><b>Appendix B–C:</b> Cosine cycle length, and the same scaling on other datasets.</li>
+            <li><b>Appendix D &amp; G:</b> Curve-fitting details, and Adam vs. AdamW (read later when tuning).</li>
             <li><b>Appendix F:</b> Exact Transformer FLOP formulas (goldmine when writing a profiler).</li>
           </ul>
         </div>
@@ -927,8 +939,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           When a model serves millions or billions of queries, lifetime inference FLOPs dwarf
           pretraining FLOPs. Training a smaller model far past 20:1 pays back fast — for example,
           <b><a href="#ref-2407.21783">Llama 3 8B</a></b> trained on <b>15T tokens</b> (~1,875
-          tokens/parameter, nearly <b>100&times;</b> Chinchilla’s ratio) and kept improving all the way
-          to the end.
+          tokens/parameter, nearly <b>100&times;</b> Chinchilla’s ratio) and
+          <a href="https://ai.meta.com/blog/meta-llama-3/">kept improving all the way to the end</a>.
         </li>
         <li>
           <b>Data-constrained scaling (<a href="#ref-2305.16264">Muennighoff et al., 2023</a>):</b>
@@ -937,8 +949,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           — after ~4 passes, extra epochs deliver rapidly decaying gains.
         </li>
         <li>
-          <b>Data curation &amp; sparse MoE:</b> Aggressive filtering shifts <span class="m-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo separator="true">,</mo><mi>E</mi></mrow><annotation encoding="application/x-tex">A, B, E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">A</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.05017em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.05764em;">E</span></span></span></span></span> downward at
-          zero extra FLOPs, while Mixture-of-Experts architectures decouple total stored parameters from
+          <b>Data curation &amp; sparse MoE:</b> Better-filtered data gives a better model for the same
+          training FLOPs, while Mixture-of-Experts architectures decouple total stored parameters from
           active FLOPs per token.
         </li>
       </ul>
@@ -995,7 +1007,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261224b" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261224c" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers (240)</a><a href="../">Guides</a
         ><a href="../../timeline/">Timeline</a
@@ -1073,11 +1085,20 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
   }
 
   // SVG coordinate box
-  var W = 640, H = 275;
+  var phone = window.matchMedia("(max-width: 600px)");
+  var W = phone.matches ? 400 : 640, H = 275; // narrower on phones, so the type stays readable
   var PAD_L = 56, PAD_R = 22, PAD_T = 26, PAD_B = 44;
   var PLOT_W = W - PAD_L - PAD_R;
   var PLOT_H = H - PAD_T - PAD_B;
   var SPAN_DEC = 1.25; // +/- 1.25 decades around N_opt
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  phone.addEventListener("change", function () {
+    W = phone.matches ? 400 : 640;
+    PLOT_W = W - PAD_L - PAD_R;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    render();
+  });
 
   function render() {
     var logC = parseFloat(cSlider.value);
@@ -1204,12 +1225,12 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     parts.push('<text x="' + (xUsr + usrDx).toFixed(1) + '" y="' + usrLblY.toFixed(1) + '" text-anchor="' + usrAnchor + '" fill="#F39C4B" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">You: ' + fmtCount(nUser) + ' (L=' + lUser.toFixed(3) + ')</text>');
 
     // Axis titles
-    parts.push('<text x="' + (PAD_L + PLOT_W / 2) + '" y="' + (H - 7) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5">Model parameters N (log scale · click or drag curve)</text>');
-    parts.push('<text x="15" y="' + (PAD_T + PLOT_H / 2) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5" transform="rotate(-90 15 ' + (PAD_T + PLOT_H / 2) + ')">Loss L(N, D) nats</text>');
+    parts.push('<text x="' + (PAD_L + PLOT_W / 2) + '" y="' + (H - 7) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5">Model parameters N<tspan class="wide-only"> (log scale · click or drag curve)</tspan></text>');
+    parts.push('<text x="15" y="' + (PAD_T + PLOT_H / 2) + '" text-anchor="middle" fill="#A9B9D1" font-family="Inter, system-ui, sans-serif" font-size="11.5" class="wide-only" transform="rotate(-90 15 ' + (PAD_T + PLOT_H / 2) + ')">Loss L(N, D) nats</text>');
 
     // Side hints inside plot
-    parts.push('<text x="' + (PAD_L + 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="start" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10">← Smaller N, more tokens</text>');
-    parts.push('<text x="' + (PAD_L + PLOT_W - 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="end" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10">Bigger N, fewer tokens →</text>');
+    parts.push('<text x="' + (PAD_L + 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="start" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10" class="wide-only">← Smaller N, more tokens</text>');
+    parts.push('<text x="' + (PAD_L + PLOT_W - 8) + '" y="' + (PAD_T + PLOT_H - 8) + '" text-anchor="end" fill="#6F86A8" font-family="JetBrains Mono, monospace" font-size="10" class="wide-only">Bigger N, fewer tokens →</text>');
 
     svg.innerHTML = parts.join("");
 

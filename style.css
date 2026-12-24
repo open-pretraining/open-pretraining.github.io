@@ -1535,8 +1535,11 @@ dialog p.abs-text {
     font-size: 14.5px;
   }
   .lineage-svg {
-    min-width: 620px;
+    min-width: 900px;
     max-width: none;
+  }
+  #arc-loss-svg text {
+    font-size: 15px;
   }
 }
 

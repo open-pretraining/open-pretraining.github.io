@@ -2,7 +2,7 @@
 
 [Website](https://openpretrain.ai) · [Research repository](https://github.com/open-pretraining/open-pretrain) · [Contribute](CONTRIBUTING.md)
 
-A searchable 214-paper literature library, six interactive field guides, and calculators for language model training. GitHub Pages serves the static site from the root of `main`.
+A searchable 240-paper literature library, six interactive field guides, and calculators for language model training. GitHub Pages serves the static site from the root of `main`.
 
 Read the [Interactive Guides](https://openpretrain.ai/guides/) (including [*How to Pretrain Your Dragon (LLM)*](https://openpretrain.ai/guides/how-to-pretrain-your-dragon/)), [the manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/guides/#verification), and [public revisions](CHANGELOG.md).
 

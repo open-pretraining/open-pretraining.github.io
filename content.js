@@ -11,7 +11,7 @@ const guides = [
     file: "pretraining",
     title: "How much compute does a training run need?",
     intro:
-      "Estimate FLOPs, GPU-hours, and cost across Chinchilla scaling (20 tokens/param), inference-driven overtraining (such as Llama 3 8B on 15.6T tokens — 1,950 tokens/param, or 97.5× Chinchilla), and FP8 throughput.",
+      "Estimate FLOPs, GPU-hours, and cost across Chinchilla scaling (20 tokens/param), inference-driven overtraining (such as Llama 3 8B on about 15T tokens — ~1,875 tokens/param, or ~94× Chinchilla), and FP8 throughput.",
     refs: [
       ["2001.08361", "Kaplan et al. · Scaling Laws for Neural Language Models, §2.1"],
       ["2203.15556", "Hoffmann et al. · Training Compute-Optimal Large Language Models"],
@@ -384,7 +384,7 @@ function about() {
     "</div>" +
     '<div class="actions"><a class="btn primary" href="about/">Full About page &amp; field receipt →</a><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>JSONL ↓</a></div>' +
     credit +
-    '<p>Manrope is distributed under the <a href="assets/manrope-license.txt">SIL Open Font License</a>.</p></article>';
+    '<p><a href="assets/manrope-license.txt">Manrope</a> and <a href="assets/besley-license.txt">Besley</a> are distributed under the SIL Open Font License.</p></article>';
 }
 function contribute() {
   $("page").innerHTML =

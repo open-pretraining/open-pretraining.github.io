@@ -995,7 +995,7 @@
       if (!Number.isFinite(loss) || !Number.isFinite(gradNorm) || loss > 20) {
         this.exploded = true;
       }
-      this.spiking = !this.exploded && Number.isFinite(loss) && loss > 4.6;
+      this.spiking = !this.exploded && Number.isFinite(loss) && this.stepCount > 1 && loss > Math.log(this.vocabSize) * 1.05;
 
       // Optional global gradient norm clipping
       let clipScale = 1.0;

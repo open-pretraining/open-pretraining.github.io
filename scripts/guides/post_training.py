@@ -12,8 +12,8 @@ guide = dict(
     summary="From autocomplete mirror to SFT imitation, critic-free GRPO, pass@k odds, low-rank LoRA adapters, and the real trade-off of test-time thinking — an intuitive bridge to modern post-training papers.",
     lead="Ask a freshly pretrained model “Is 97 prime?” and it may cheerfully continue “Is 98 prime? Is 99 prime?” — because nobody ever told it to answer instead of imitate a worksheet. Watch one prompt cross Base, SFT, and Verifiable RL, then decode GRPO and LoRA.",
     hero_stats=[
-        ("25% → 90%", "Oracle pass@8 jump across 8 tries when a verifier spots the winner"),
-        ("< 1% weights", "Share LoRA adapts with two thin strips (W₀ + BA) on an 8B model"),
+        ("25% → 90%", "Chance of a right answer in 1 try vs. 8, on a problem solved 25% of the time"),
+        ("< 1% weights", "Extra weights LoRA trains on an 8B model at rank 16 (about 0.5%)"),
         ("O(T²) traffic", "How KV-cache memory reads grow as a thinking scratchpad hits T tokens"),
     ],
     index_facts=[
@@ -82,7 +82,7 @@ guide = dict(
                     (
                         "Aᵢ",
                         "tok-q",
-                        r"<b>Group advantage.</b> How much better (or worse) draft \(i\) scored compared to its siblings on the same prompt. Positive \(A_i\) reinforces the reasoning steps that worked; negative \(A_i\) nudges the model away from dead ends.",
+                        r"<b>Group advantage.</b> How much better (or worse) draft \(i\) scored compared to its siblings on the same prompt. Positive \(A_i\) makes every token in that draft more likely, even its weak steps; negative \(A_i\) makes them all less likely.",
                         r"A_i",
                     ),
                     (
@@ -106,14 +106,14 @@ guide = dict(
                     (
                         "B A",
                         "tok-v",
-                        r"<b>Low-rank adapter strips.</b> Instead of retraining an entire square matrix, LoRA learns two thin strips of width \(r\) (say 16 instead of 4,096). Multiplying them creates a full-sized behavioral nudge using less than 1% of the weights.",
+                        r"<b>Low-rank adapter strips.</b> Instead of retraining an entire square matrix, LoRA learns two thin strips of width \(r\) (say 16 instead of 4,096). Multiplying them creates a full-sized behavioral nudge using about 0.5% as many weights at rank 16.",
                         r"B A",
                     ),
                 ],
                 worked=dict(
                     label="Worked example · 1 winner out of 4 rollouts & pass@8",
                     tex=r"\mu = 0.25,\ \sigma = 0.433 \implies A_{\mathrm{win}} = +1.73,\ A_{\mathrm{miss}} = -0.58 \qquad \mathrm{pass@}8 = 1 - 0.75^{8} = 90.0\%",
-                    note="The lone winner gets 3× the positive push of each miss—and 8 independent tries lift 25% single-shot accuracy to <b>90%</b> when a verifier spots the winner.",
+                    note="The lone winner is pushed up three times as hard as each miss is pushed down. And on a problem the model solves 25% of the time, 8 independent tries give a <b>90%</b> chance of at least one right answer.",
                 ),
             ),
             after_prose=[
@@ -127,7 +127,7 @@ guide = dict(
             title="Why “thinking longer” has a real trade-off",
             prose=[
                 "<p>Verifiable RL unlocked a new dial called <b>test-time compute</b>: instead of answering in one breath, a smaller model writes a scratchpad — trying an approach, catching a slip, and verifying the result before replying.</p>",
-                "<p>That extra thinking buys real accuracy on verifiable problems, yet it comes with a sneaky memory tax. Every token the model writes is stored in its <b>KV cache</b> (short-term working memory), and every <em>next</em> token has to re-read that entire growing cache from memory. Double the scratchpad length and total memory traffic grows roughly fourfold.</p>",
+                "<p>That extra thinking buys real accuracy on verifiable problems, yet it comes with a sneaky memory tax. Every token the model writes is stored in its <b>KV cache</b> (short-term working memory), and every <em>next</em> token has to re-read that entire growing cache from memory. Double the scratchpad and those cache reads grow roughly fourfold, on top of re-reading the model’s weights for every token, which doubles.</p>",
                 "<p>So thinking longer hits a real crossover: letting a compact model spend a few hundred extra tokens on a gnarly bug or proof is a clear win, <em>until</em> reading a sprawling multi-thousand-token scratchpad costs more time and memory bandwidth than simply asking a larger model once.</p>",
             ],
             cards=[
@@ -161,7 +161,7 @@ guide = dict(
                 aid="2203.02155",
                 label="InstructGPT · The RLHF Blueprint",
                 accent="",
-                start_here="Figure 2 and Section 3: the classic three-stage pipeline (SFT → reward model → RL) that first turned raw autocomplete into a helpful assistant.",
+                start_here="Figure 2 and Section 3: the classic three-stage pipeline (SFT → reward model → RL) applied to following general instructions.",
                 skip_first="Detailed labeler-instruction appendices and early safety-taxonomy tables.",
             ),
             dict(
@@ -180,10 +180,10 @@ guide = dict(
             ),
             dict(
                 aid="2501.12948",
-                label="DeepSeek-R1 · Pure-RL Reasoning",
+                label="DeepSeek-R1 · Reasoning from RL",
                 accent="p2",
-                start_here="Section 2 (DeepSeek-R1-Zero, §§2.2–2.3 & Fig. 1–2): watching self-verification and longer reasoning chains emerge directly from verifiable rewards.",
-                skip_first="Long distillation comparison tables in Section 3 on your first read.",
+                start_here="Section 2 and Figure 1 (DeepSeek-R1-Zero): watching self-verification and longer reasoning chains emerge directly from verifiable rewards.",
+                skip_first="The supplementary material, including the distillation tables, on your first read.",
             ),
         ],
         jargon=[
@@ -229,12 +229,12 @@ guide = dict(
         (
             "Why does letting a small model write a very long thinking scratchpad eventually lose to asking a larger model once?",
             [
-                "Every extra thinking token grows the KV cache that all later tokens must re-read, so memory traffic climbs quadratically",
+                "Every extra token costs another pass through the model, and the growing KV cache makes each pass read more",
                 "LoRA adapters automatically shut off after 500 output tokens",
                 "GRPO forbids answers longer than a single paragraph",
             ],
             0,
-            "Because autoregressive decoding re-reads the entire growing KV cache on every new token, ultra-long scratchpads hit a memory-bandwidth wall where a bigger single-shot model is faster and cheaper.",
+            "Each new token re-reads the model’s weights and the entire growing KV cache. Write enough tokens and one short answer from a bigger model is faster and cheaper.",
         ),
     ],
     sources=[
@@ -256,9 +256,13 @@ guide = dict(
         "2503.20783",
         "2505.24864",
     ],
-    verified_date="2026-12-23",
+    verified_date="2026-12-24",
     check="Verified all 17 arXiv citations against papers.json. Checked complementary probability pass@k = 1 − (1 − p)^k (p = 0.25, k = 8 → 89.99%; p = 0.5, k = 2 → 75%), GRPO group-relative advantage formula, LoRA low-rank factorization W = W₀ + B A, and quadratic KV-cache growth in long test-time reasoning chains.",
     revisions=[
+        (
+            "2026-12-24",
+            "Corrections: GRPO rewards whole drafts, not single steps. Only KV-cache reads grow with the square of the scratchpad. Rollout cards now show right and wrong work to match their grade. Fixed the DeepSeek-R1 pointers.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math and LoRA/thinking-compute workbench.",

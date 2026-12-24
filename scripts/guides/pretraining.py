@@ -45,7 +45,7 @@ guide = dict(
             toy=dict(
                 id="pretrain_next",
                 kicker="Interactive · Play the next-word game",
-                sub="Switch prompts and watch how predicting just one next word forces a model to juggle facts, cause-and-effect, and code syntax.",
+                sub="Switch prompts and watch how predicting just one next word forces a model to juggle facts, cause-and-effect, and code syntax. The odds are made up for illustration.",
             ),
             callout=(
                 "Why nobody has to hand-label the training library",
@@ -59,8 +59,8 @@ guide = dict(
             title="The fixed-compute seesaw",
             prose=[
                 "<p>Imagine you have one fixed training budget—a set number of mathematical operations your computers can perform before time runs out. You have two main dials to spend it on: make the model's brain bigger (more weights, <code>N</code>), or let it read more text (more tokens, <code>D</code>).</p>",
-                "<p>Every time one weight helps process one token, the math adds up to roughly <b>6 operations</b>: 2 on the forward guess (one multiply and one add) plus 4 on the backward correction (passing the error signal back and updating the weight). Multiply across all weights and all tokens and you get pretraining's conservation law: <b><code>C ≈ 6 N D</code></b>.</p>",
-                "<p>Hold your compute budget fixed and that simple product turns into a seesaw. Double the model's parameter count <code>N</code>, and it can only afford to read <b>half</b> as much text <code>D</code>—which leaves each individual weight with only <b>one quarter</b> as many reading examples!</p>",
+                "<p>Every time one weight helps process one token, the math adds up to roughly <b>6 operations</b>: 2 on the forward guess (one multiply and one add) plus 4 on the backward correction (two to pass the error signal back, two to work out that weight’s gradient). Multiply across all weights and all tokens and you get pretraining's conservation law: <b><code>C ≈ 6 N D</code></b>.</p>",
+                "<p>Hold your compute budget fixed and that simple product turns into a seesaw. Double the model's parameter count <code>N</code>, and it can only afford to read <b>half</b> as much text <code>D</code>—so the ratio of tokens to weights falls to <b>one quarter</b>. Every weight still sees every token. There are just half as many tokens and twice as many weights to train.</p>",
             ],
             cards=[
                 (
@@ -70,22 +70,22 @@ guide = dict(
                 ),
                 (
                     "The balanced sweet spot",
-                    "Brain size and reading volume grow together so every weight gets enough practice to pull its weight.",
+                    "Brain size and reading volume grow together so there is enough text to train every weight well.",
                     "k",
                 ),
                 (
                     "Smaller brain, extra reading",
-                    "Takes more reading per weight upfront, yet stays compact, nimble, and fast to run once people start chatting with it.",
+                    "Reads far more text for its size upfront, yet stays compact, nimble, and fast to run once people start chatting with it.",
                     "v",
                 ),
             ],
             toy=dict(
                 id="pretrain_seesaw",
                 kicker="Interactive · Tilt the fixed-compute seesaw",
-                sub="Drag model size up and down on one fixed compute budget to watch reading volume (D) halve and tokens per weight (D / N) plunge to a quarter.",
+                sub="Drag model size up and down on one fixed compute budget to watch reading volume (D) halve and the token-to-weight ratio (D / N) plunge to a quarter.",
             ),
             callout=(
-                "Why doubling size cuts practice per weight by 4×",
+                "Why doubling size cuts the token-to-weight ratio by 4×",
                 "<p>Halving total tokens <code>D</code> while spreading them across twice as many weights <code>N</code> multiplies two halves together: <code>(½ D) ÷ (2 N) = ¼ (D / N)</code>. That is why giant undertrained models regularly lose to smaller, better-read ones.</p>",
             ),
         ),
@@ -134,7 +134,7 @@ guide = dict(
             ),
             after_prose=[
                 "<h3>Why ~20 tokens per weight—and why real models walk past it</h3>",
-                r'<p>Because both power-law terms shrink gently (roughly \(\alpha \approx 0.34\) and \(\beta \approx 0.28\)), pouring all your compute into just one term leaves the other term huge. Shrinking both in lockstep puts the lowest training loss right along the famous <b>Chinchilla ridge: ~20 tokens per parameter</b>.</p>',
+                r'<p>Because both power-law terms shrink gently (roughly \(\alpha \approx 0.34\) and \(\beta \approx 0.28\)), pouring all your compute into just one term leaves the other term huge. So the best runs shrink both together. The famous <b>~20 tokens per parameter</b> comes from the paper’s other two methods. This fitted equation, taken literally, asks for more text at large scale.</p>',
                 "<p>Yet almost every open model you actually download today trains far past 20:1—sometimes hundreds or thousands of tokens per weight (<a href=\"#ref-2407.21783\">Llama 3</a>, <a href=\"#ref-2502.02737\">SmolLM2</a>). Why? Because Chinchilla only optimizes the cost of <b>training once</b>. As <a href=\"#ref-2401.00448\">Sardana et al.</a> showed, if millions of people will query your model after launch, overtraining a smaller model buys faster, lighter inference for the rest of its life.</p>",
             ],
             callout=(
@@ -163,7 +163,7 @@ guide = dict(
                 ),
                 (
                     "3. Low-precision training",
-                    "Weights rarely need 32 decimal digits. Dropping from 16-bit (BF16) to 8-bit (FP8) lets you train a larger model on the same bit-compute budget (<a href=\"#ref-2411.04330\">Kumar et al.</a>), trading tiny rounding noise for real capacity—until 4-bit updates bump into gradient noise (<a href=\"#ref-2505.19115\">Chmiel et al.</a>).",
+                    "Weights rarely need all 32 bits. Dropping from 16-bit (BF16) to 8-bit (FP8) lets you train a larger model on the same bit-compute budget (<a href=\"#ref-2411.04330\">Kumar et al.</a>), trading tiny rounding noise for real capacity. Even 4-bit can work, until gradients shrink close to the rounding noise (<a href=\"#ref-2505.19115\">Chmiel et al.</a>).",
                     "v",
                 ),
             ],
@@ -178,7 +178,7 @@ guide = dict(
                 id="wb_pretrain",
                 summary="Meet the Models: compare Dragon, Chinchilla, Llama 3 & DeepSeek-V3 compute",
                 kicker="By the Numbers Workbench · Meet the Models",
-                sub="Click a real published run to plug its active parameter count and token budget straight into C = 6ND and wall-time math.",
+                sub="Click a model to plug its active parameter count and token budget straight into C = 6ND and wall-time math.",
             ),
         ),
     ],
@@ -189,7 +189,7 @@ guide = dict(
                 aid="2001.08361",
                 label="Scaling Laws for Neural Language Models (Kaplan et al., 2020)",
                 accent="",
-                start_here="Section 1 and Figure 1—watch smooth straight lines appear on log-log plots across seven orders of magnitude of compute, data, and parameters.",
+                start_here="Section 1 and Figure 1—watch smooth straight lines appear on log-log plots with some trends spanning more than seven orders of magnitude.",
                 skip_first="Dense appendix derivations on critical batch sizes and architectural micro-sweeps.",
             ),
             dict(
@@ -203,7 +203,7 @@ guide = dict(
                 aid="2406.17557",
                 label="The FineWeb Datasets (Penedo et al., 2024)",
                 accent="p3",
-                start_here="Section 2 on deduplication and quality filtering—clear evidence that cleaning the library shifts scaling curves just as much as architecture tweaks.",
+                start_here="Sections 3.3–3.6 and 4 on filtering, deduplication and educational scoring—same model, different cleaning, clearly different scores.",
                 skip_first="Per-dump Common Crawl heuristic regex tables until you build a data pipeline yourself.",
             ),
             dict(
@@ -281,9 +281,13 @@ guide = dict(
         "2502.02737",
         "2505.19115",
     ],
-    verified_date="2026-12-23",
+    verified_date="2026-12-24",
     check="Verified 6ND scaling ratios, Chinchilla L(N, D) notation, and all 14 arXiv IDs against papers.json.",
     revisions=[
+        (
+            "2026-12-24",
+            "Corrections: every weight sees every token, so doubling size quarters the token-to-weight ratio, not each weight’s practice. The fitted equation does not itself give 20:1. Fixed the DeepSeek-V3 hours, the FineWeb pointer and two precision claims, and labeled the next-word odds as made up.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Models compute workbench.",

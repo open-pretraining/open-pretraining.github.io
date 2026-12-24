@@ -48,4 +48,5 @@ if runs_dir.is_dir():
 
 subprocess.run([sys.executable, str(root / "scripts/build_plates.py")], check=True)
 subprocess.run([sys.executable, str(root / "scripts/build_series.py")], check=True)
+subprocess.run([sys.executable, str(root / "scripts/build_chinchilla.py")], check=True)
 subprocess.run([sys.executable, str(root / "scripts/build_timeline.py")], check=True)

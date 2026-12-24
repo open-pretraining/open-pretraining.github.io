@@ -2,6 +2,7 @@
 
 from math import isclose, log
 import json
+import re
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -272,6 +273,31 @@ with sync_playwright() as pw:
             width,
             flush=True,
         )
+
+    # Numbers the guides quote in prose must match what the demos compute
+    np = browser.new_page(viewport={"width": 1280, "height": 850})
+    np.goto(base + "guides/optimizers/", wait_until="networkidle")
+    canyon = np.locator("#toy-opt_valley")
+    for angle, steps in (("45", ("14", "13", "10")), ("0", ("14", "7", "10"))):
+        canyon.locator(f'[data-rot="{angle}"]').click()
+        got = tuple(re.findall(r"(\d+) steps", canyon.locator("[data-ov-stats]").inner_text()))
+        assert got == steps, ("SGD, AdamW, Muon steps", angle, got)
+    np.evaluate("document.querySelectorAll('details').forEach((d) => (d.open = true))")
+    memory = np.locator("[data-ewb='wb_optimizers']")
+    for name, saved in (("Llama 3", "21.7%"), ("70B", "24.3%")):
+        memory.locator("button", has_text=name).click()
+        assert saved in memory.inner_text(), (name, saved)
+
+    # Under a causal mask "it" sees the same words in both sentences, so the arcs must match
+    np.goto(base + "guides/attention-and-kernels/", wait_until="networkidle")
+    arcs = np.locator("#toy-attn_arcs")
+    arcs.locator('[data-causal="1"]').click()
+    masked = []
+    for i in (0, 1):
+        arcs.locator(f'[data-aa="{i}"]').click()
+        masked.append(re.findall(r"\d+%", arcs.locator("[data-aa-svg]").inner_html()))
+    assert masked[0] and masked[0] == masked[1], masked
+    np.close()
 
     # Verify local progress persistence across reloads (labs, quizzes, last-read guide, Resume learning)
     persist_ctx = browser.new_context(viewport={"width": 1280, "height": 850})

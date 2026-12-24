@@ -25,9 +25,9 @@
       name="twitter:description"
       content="Zero-dependency pure-JS Transformer with exact analytical autograd training live in your browser."
     />
-    <link rel="icon" href="../assets/mark.svg?v=20261224b" />
-    <link rel="stylesheet" href="../style.css?v=20261224b" />
-    <link rel="stylesheet" href="../guides/guide.css?v=20261224b" />
+    <link rel="icon" href="../assets/mark.svg?v=20261224c" />
+    <link rel="stylesheet" href="../style.css?v=20261224c" />
+    <link rel="stylesheet" href="../guides/guide.css?v=20261224c" />
     <style>
       /* Micro-Hatchling Live — Scoped Workbench Styles (Daylight Paper + Dark Blueprint) */
       .pg-wrap {
@@ -678,6 +678,16 @@
           height: 210px;
         }
       }
+
+      /* On phones the 600-unit chart lands on about 350 pixels, so its type is set larger. */
+      @media (max-width: 600px) {
+        #loss-svg text {
+          font-size: 17px;
+        }
+        #loss-svg .wide-only {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -685,7 +695,7 @@
     <header>
       <div class="wrap top">
         <a class="brand" href="../" title="Open Pretraining Home"
-          ><img src="../assets/mark.svg?v=20261224b" alt="" width="36" height="36" />Open Pretraining</a
+          ><img src="../assets/mark.svg?v=20261224c" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
           <a href="../">Home</a><a href="../#papers">Papers</a><a href="../guides/">Guides</a
@@ -967,8 +977,8 @@
               <h2>Ready to scale from ~7.4K weights in JS to 85.7M weights on an 8 GB GPU?</h2>
               <p>
                 Every tensor you just watched train—embeddings, RMSNorm, causal multi-head attention, MLP,
-                cross-entropy loss, and decoupled weight decay—is the exact same math inside our single-file
-                PyTorch 8 GB trainer.
+                cross-entropy loss, and decoupled weight decay—has a counterpart in our single-file
+                PyTorch 8 GB trainer. Dragon swaps in rotary positions, SwiGLU, grouped-query attention, and Muon.
               </p>
             </div>
             <div class="actions" style="display: flex; flex-wrap: wrap; gap: 10px">
@@ -997,7 +1007,7 @@
     <footer>
       <div class="wrap bottom">
         <a href="../" class="brand"
-          ><img src="../assets/mark.svg?v=20261224b" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../assets/mark.svg?v=20261224c" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../#papers">Papers</a><a href="../guides/">Guides</a
           ><a href="../timeline/">Timeline</a
@@ -1007,7 +1017,7 @@
       </div>
     </footer>
 
-    <script src="./micro_hatchling.js?v=20261224b"></script>
+    <script src="./micro_hatchling.js?v=20261224c"></script>
     <script>
       (function () {
         "use strict";
@@ -1353,7 +1363,7 @@
               const cy = yPos(model.lastValLoss);
               svg += `<circle cx="${pad.l}" cy="${cy.toFixed(1)}" r="4" fill="#F39C4B"/>`;
             }
-            svg += `<text x="${pad.l + plotW / 2}" y="${pad.t + plotH / 2 + 4}" text-anchor="middle" fill="#8FA3C2" font-family="var(--font-mono)" font-size="12.5">Click ▶ Train or Step +25 to watch live gradients descend</text>`;
+            svg += `<text x="${pad.l + plotW / 2}" y="${pad.t + plotH / 2 + 4}" text-anchor="middle" fill="#8FA3C2" font-family="var(--font-mono)" font-size="12.5">Click ▶ Train or +100 steps<tspan class="wide-only"> to watch live gradients descend</tspan></text>`;
           } else {
             // Decimate if > 300 points so SVG stays crisp and fast
             const stride = Math.max(1, Math.floor(hist.length / 300));

@@ -40,16 +40,16 @@ guide = dict(
             prose=[
                 "<p>A language model never actually sees the word <i>\"strawberry\"</i> or the letter <i>\"a\"</i>. Before text enters the model, a translator called a <b>tokenizer</b> chops your sentence into pieces and swaps each piece for an integer ID from a numbered dictionary.</p>",
                 "<p>Splitting <b>letter by letter</b> keeps the dictionary tiny, yet stretches every paragraph into an exhausting chain of pieces that slows attention to a crawl. Splitting <b>word by word</b> swings to the other extreme: every typo, plural, URL, and code variable bloats the dictionary without end.</p>",
-                "<p><b>Byte-Pair Encoding (BPE)</b> (<a href=\"#ref-1508.07909\">Sennrich et al.</a>) finds a smart middle ground. Start with raw bytes, then repeatedly merge the most common neighbors into reusable Lego bricks—common words like <code>the</code> earn one ID, while rare words like <code>retraining</code> snap together from familiar pieces like <code>re</code> + <code>train</code> + <code>ing</code>.</p>",
+                "<p><b>Byte-Pair Encoding (BPE)</b> (<a href=\"#ref-1508.07909\">Sennrich et al.</a>) finds a smart middle ground. Start with single characters (modern versions start with raw bytes), then repeatedly merge the most common neighbors into reusable Lego bricks—common words like <code>the</code> earn one ID, while rare words like <code>retraining</code> snap together from familiar pieces like <code>re</code> + <code>train</code> + <code>ing</code>.</p>",
             ],
             toy=dict(
                 id="tok_sandbox",
                 kicker="Interactive · Type your own text",
-                sub="Type English prose, Python code, emojis, or non-Latin text and watch it split live into subword pieces and exact UTF-8 bytes.",
+                sub="Type English prose, Python code, emojis, or non-Latin text and watch it split live into pieces. The 50k and 262k modes use simplified rules; the Dragon mode runs a real 1,024-token merge table.",
             ),
             callout=(
                 "Why models sometimes miscount letters in a word",
-                "<p>When a tokenizer hands the model a single integer ID for <code>strawberry</code>, the model never directly sees three separate <code>r</code> characters—it only receives one opaque ID and has to remember how that word is spelled!</p>",
+                "<p>When a tokenizer turns <code>strawberry</code> into just a few integer IDs, the model never directly sees three separate <code>r</code> characters—it only receives opaque IDs and has to remember how that word is spelled!</p>",
             ),
         ),
         dict(
@@ -158,7 +158,7 @@ guide = dict(
                 id="wb_tokenizers",
                 summary="Meet the Tokenizers: compare Dragon, GPT-2, Llama 3 & Gemma 2",
                 kicker="By the Numbers Workbench · Meet the Tokenizers",
-                sub="Inspect embedding-table parameter share, uint16/uint32 shard width, and non-Latin quadratic attention tax on four real vocabularies.",
+                sub="Compare embedding-table parameter share, shard width, and vocabulary size on four real vocabularies.",
             ),
         ),
     ],
@@ -190,7 +190,7 @@ guide = dict(
                 aid="2412.09871",
                 label="Byte Latent Transformer: Patches Scale Better Than Tokens (Pagnoni et al., 2024)",
                 accent="",
-                start_here="Section 2 and Figure 1—watch how next-byte surprise (entropy) stretches patches over predictable stretches and zooms in on tricky bytes.",
+                start_here="Section 2 and Figures 3–4—watch how next-byte surprise (entropy) stretches patches over predictable stretches and zooms in on tricky bytes.",
                 skip_first="Local encoder/decoder cross-attention implementation details on a first pass.",
             ),
         ],
@@ -261,9 +261,13 @@ guide = dict(
         "2507.07955",
         "2605.08044",
     ],
-    verified_date="2026-12-23",
+    verified_date="2026-12-24",
     check="Verified uint16/uint32 boundary (65,536 → 65,537), BPB formula arithmetic, and all 14 arXiv IDs against papers.json.",
     revisions=[
+        (
+            "2026-12-24",
+            "Corrections: labeled the 50k and 262k toy modes as simplified rules, removed an unsourced “non-Latin tax” figure from the workbench, and fixed the BLT and Sennrich descriptions.",
+        ),
         (
             "2026-12-23",
             "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Tokenizers workbench.",
