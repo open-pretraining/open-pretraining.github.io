@@ -68,6 +68,147 @@
         margin: 0;
       }
 
+      /* Guided Experiments Strip (4 one-click museum demos) */
+      .pg-guided {
+        display: grid;
+        gap: 8px;
+      }
+
+      .pg-guided-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px 12px;
+      }
+
+      .pg-guided-k {
+        font: 700 11.5px/1.2 var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--hero-emerald);
+      }
+
+      .pg-guided-hint {
+        font: 500 12px/1.3 var(--body);
+        color: #9EB0CC;
+      }
+
+      .pg-exp-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .pg-exp-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid #2C4466;
+        border-top: 2px solid var(--hero-sky);
+        background: rgba(8, 13, 23, 0.84);
+        color: #E8EEF7;
+        text-align: left;
+        cursor: pointer;
+        min-width: 0;
+        transition: border-color 0.14s, background 0.14s, transform 0.12s;
+      }
+
+      .pg-exp-btn:hover {
+        border-color: var(--hero-sky);
+        background: #13223A;
+        transform: translateY(-1px);
+      }
+
+      .pg-exp-btn[aria-pressed="true"] {
+        border-color: var(--hero-emerald);
+        border-top-color: var(--hero-emerald);
+        background: rgba(25, 61, 51, 0.45);
+        box-shadow: inset 0 0 0 1px rgba(83, 201, 155, 0.4);
+      }
+
+      .pg-exp-btn.exp-warn { border-top-color: var(--hero-amber); }
+      .pg-exp-btn.exp-danger { border-top-color: var(--hero-crimson); }
+
+      .pg-exp-title {
+        font: 700 12.8px/1.25 var(--font-mono);
+        color: #FFFFFF;
+      }
+
+      .pg-exp-desc {
+        font: 400 12.2px/1.4 var(--body);
+        color: #B4C5DF;
+      }
+
+      /* Plain-English Live Narrator Strip */
+      .pg-narrator {
+        background: rgba(14, 26, 44, 0.92);
+        border: 1px solid #2E486B;
+        border-left: 3px solid var(--hero-emerald);
+        border-radius: 10px;
+        padding: 11px 14px;
+        font: 400 13.8px/1.52 var(--body);
+        color: #DCE7F7;
+      }
+
+      .pg-narrator strong {
+        color: #FFFFFF;
+        font-weight: 700;
+      }
+
+      .pg-narrator code {
+        background: rgba(123, 170, 240, 0.16);
+        color: #D8E8FF;
+      }
+
+      .pg-narrator.warn {
+        border-left-color: var(--hero-amber);
+        background: rgba(58, 36, 16, 0.55);
+      }
+
+      .pg-narrator.danger {
+        border-left-color: var(--hero-crimson);
+        background: rgba(68, 20, 32, 0.62);
+      }
+
+      .pg-attn-readout {
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid #223552;
+        background: rgba(5, 9, 16, 0.85);
+        font: 500 12.6px/1.45 var(--body);
+        color: #C8D6EA;
+      }
+
+      .pg-attn-readout b {
+        color: #FFFFFF;
+        font-family: var(--font-mono);
+      }
+
+      .pg-attn-card rect[data-h] {
+        cursor: pointer;
+      }
+
+      .pg-attn-card rect[data-h]:hover {
+        stroke: #FFFFFF;
+        stroke-width: 1.2;
+      }
+
+      @media (max-width: 960px) {
+        .pg-exp-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 560px) {
+        .pg-exp-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
       /* Dark Blueprint Workbench Band */
       .pg-workbench {
         background: linear-gradient(180deg, var(--hero-bg-top) 0%, var(--hero-bg-bot) 100%);
@@ -599,12 +740,13 @@
           <p class="series-kicker">Interactive Playground &middot; Pure JS Autograd &middot; Zero Install</p>
           <h1>Micro-Hatchling <span>Live</span></h1>
           <p class="pg-deck">
-            Paste any text, click <b>Train</b>, and watch a real ~8,000-parameter Transformer learn from
-            random weights right in your browser—real gradients, real attention heads, zero install.
+            A real ~7,400-weight Transformer running live in your browser—10,000× smaller than Dragon, so it
+            won’t write essays. Its job is to let you <b>feel four real pretraining mechanics happen to live
+            weights in 5 seconds</b>: words emerging from noise, memorization diverging from generalization,
+            AdamW outpacing plain SGD, and learning-rate explosions.
           </p>
           <p class="pg-meta-line">
-            1-block causal decoder &middot; d_model=24 &middot; 2 heads (d_head=12) &middot; d_ff=48 (GELU)
-            &middot; Pre-RMSNorm &middot; 90/10 train/val split &middot; Deterministic seed 1337
+            Pick a guided experiment below to see each lesson live, or paste your own text and tweak any knob.
           </p>
         </div>
       </section>
@@ -618,6 +760,35 @@
       <!-- Dark Blueprint Live Training Workbench -->
       <section class="pg-workbench" aria-label="Micro-Hatchling Live Training Workbench">
         <div class="pg-wrap pg-shell">
+          <!-- 4 One-Click Guided Experiments -->
+          <div class="pg-guided">
+            <div class="pg-guided-head">
+              <span class="pg-guided-k">Start here · 4 one-click experiments</span>
+              <span class="pg-guided-hint">Each button resets to seed 1337 and auto-trains to the exact “aha” moment</span>
+            </div>
+            <div class="pg-exp-grid" role="group" aria-label="Guided experiments">
+              <button type="button" class="pg-exp-btn" data-exp="emerge" aria-pressed="false">
+                <span class="pg-exp-title">1. Watch words emerge</span>
+                <span class="pg-exp-desc">250 steps on arXiv abstracts (AdamW). Watch loss beat random chance and spaces/words appear.</span>
+              </button>
+              <button type="button" class="pg-exp-btn exp-warn" data-exp="memorize" aria-pressed="false">
+                <span class="pg-exp-title">2. Catch it memorizing</span>
+                <span class="pg-exp-desc">120 steps on 4 repeated lines. Green train loss dives near 0.2 while amber val shoots past 5.5!</span>
+              </button>
+              <button type="button" class="pg-exp-btn exp-danger" data-exp="explode" aria-pressed="false">
+                <span class="pg-exp-title">3. Blow up the LR</span>
+                <span class="pg-exp-desc">100× learning rate, unclipped. Watch real gradients detonate in 3 steps—why warmup &amp; clipping exist.</span>
+              </button>
+              <button type="button" class="pg-exp-btn" data-exp="sgd" aria-pressed="false">
+                <span class="pg-exp-title">4. Compare Plain SGD</span>
+                <span class="pg-exp-desc">250 steps on the exact same seed &amp; text without AdamW’s adaptive scaling—watch it stall ~3.0.</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Plain-English Live Narrator -->
+          <div class="pg-narrator" id="pg-narrator" role="status" aria-live="polite"></div>
+
           <!-- Telemetry Strip -->
           <div class="pg-telemetry" role="status" aria-live="polite">
             <div class="pg-stat">
@@ -780,7 +951,7 @@
               <div class="pg-panel-head">
                 <h2 class="pg-panel-title">3. Live 2-Head Causal Self-Attention Heatmap</h2>
                 <span class="pg-panel-sub" id="attn-meta"
-                  >Query rows attend to key columns (k ≤ t) on last ≤16 prompt chars</span
+                  >Each row is a letter looking back at earlier letters (columns) · brighter = stronger attention</span
                 >
               </div>
               <div class="pg-attn-grid">
@@ -808,6 +979,9 @@
                     aria-label="Attention Head 1 causal probability matrix"
                   ></svg>
                 </div>
+              </div>
+              <div class="pg-attn-readout" id="attn-readout">
+                Hover or tap any colored square above to read which earlier character a letter is attending to.
               </div>
             </div>
           </div>
@@ -877,6 +1051,9 @@
         let currentLrMode = "healthy"; // healthy | sabotage15 | meltdown
         let currentBlockSize = 24;
         let isTraining = false;
+        let targetStep = null;
+        let activeExp = null;
+        let lastAttnData = null;
         let rafId = null;
         let model = null;
         let spsSmoothed = 0;
@@ -909,6 +1086,8 @@
         const elAttnSvg0 = document.getElementById("attn-svg-0");
         const elAttnSvg1 = document.getElementById("attn-svg-1");
         const elAttnMeta = document.getElementById("attn-meta");
+        const elAttnReadout = document.getElementById("attn-readout");
+        const elNarrator = document.getElementById("pg-narrator");
         const elAlert = document.getElementById("alert-banner");
         const elAlertText = document.getElementById("alert-text");
         const elParamGrid = document.getElementById("param-breakdown");
@@ -942,6 +1121,7 @@
 
         function setTrainingState(running) {
           isTraining = running;
+          if (!running) targetStep = null;
           btnTrain.setAttribute("aria-pressed", running ? "true" : "false");
           btnTrain.textContent = running ? "❚❚ Pause" : "▶ Train";
           if (!running && rafId !== null) {
@@ -953,6 +1133,90 @@
             lastFrameSteps = 0;
             rafId = requestAnimationFrame(trainLoop);
           }
+        }
+
+        function renderNarrator() {
+          if (!elNarrator || !model) return;
+          const st = model.stepCount;
+          const tl = model.lastTrainLoss;
+          const vl = model.lastValLoss;
+          const lnV = Math.log(Math.max(2, model.vocabSize));
+
+          if (model.exploded) {
+            elNarrator.className = "pg-narrator danger";
+            elNarrator.innerHTML =
+              "<strong>💥 Gradient explosion caught live:</strong> Unclipped <code>lr=" +
+              model.lr +
+              "</code> launched the weights off the cliff in just " +
+              st +
+              " steps. This is why every real pretraining run uses learning-rate warmup, gradient clipping, and QK-Norm. Click <b>Lower to Healthy LR &amp; Reset</b> or try Experiment 1.";
+            return;
+          }
+          if (model.spiking) {
+            elNarrator.className = "pg-narrator warn";
+            elNarrator.innerHTML =
+              "<strong>⚠ Learning rate overshooting:</strong> Train loss spiked to <b>" +
+              fmtNum(tl, 2) +
+              "</b> (worse than random chance " +
+              lnV.toFixed(2) +
+              ") because steps are too wide for the loss canyon. Watch it thrash instead of converging.";
+            return;
+          }
+          if (st === 0) {
+            elNarrator.className = "pg-narrator";
+            elNarrator.innerHTML =
+              "<strong>Step 0 (untrained random weights):</strong> Loss starts right at uniform random guessing (<code>ln(" +
+              model.vocabSize +
+              ") = " +
+              lnV.toFixed(2) +
+              "</code>), sample output is pure key-smash, and both attention heatmaps below are flat gray. Click <b>1. Watch words emerge</b> above to see real weights learn in 2 seconds.";
+            return;
+          }
+          if (Number.isFinite(tl) && Number.isFinite(vl) && vl - tl > 1.2 && st >= 40) {
+            elNarrator.className = "pg-narrator warn";
+            elNarrator.innerHTML =
+              "<strong>🚨 Overfitting caught live (Step " +
+              st +
+              "):</strong> Green train loss plunged to <b>" +
+              tl.toFixed(2) +
+              "</b> while amber held-out val loss climbed to <b>" +
+              vl.toFixed(2) +
+              "</b>! On a tiny corpus, the model memorizes the training lines verbatim instead of generalizing—look at Panel 2 copying the exact prompt lines.";
+            return;
+          }
+          if (currentOpt === "sgd" && st >= 50) {
+            elNarrator.className = "pg-narrator";
+            elNarrator.innerHTML =
+              "<strong>Plain SGD at Step " +
+              st +
+              " (train " +
+              fmtNum(tl, 2) +
+              ", val " +
+              fmtNum(vl, 2) +
+              "):</strong> On the exact same seed and batch order, plain SGD moves far slower than AdamW because every weight shares one unscaled step size. Compare by clicking <b>1. Watch words emerge</b> (AdamW hits ~2.1 in 250 steps).";
+            return;
+          }
+          if (st < 80) {
+            elNarrator.className = "pg-narrator";
+            elNarrator.innerHTML =
+              "<strong>Step " +
+              st +
+              " — beating random chance (" +
+              lnV.toFixed(2) +
+              " → " +
+              fmtNum(tl, 2) +
+              "):</strong> Real gradients are learning character frequencies, spaces, and common pairs like <code>th</code>, <code>in</code>, and <code>er</code>. Keep training or let it finish to 250 steps.";
+            return;
+          }
+          elNarrator.className = "pg-narrator";
+          elNarrator.innerHTML =
+            "<strong>Step " +
+            st +
+            " — words &amp; attention structure emerging (train " +
+            fmtNum(tl, 2) +
+            ", val " +
+            fmtNum(vl, 2) +
+            "):</strong> Notice how train and held-out val fall together, recognizable word fragments appear in Panel 2, and bright diagonal/vertical stripes have formed in the attention heatmaps below. Hover any square in Panel 3 to read it, or try <b>2. Catch it memorizing</b>.";
         }
 
         function buildModel(resetPrompt) {
@@ -982,6 +1246,7 @@
           spsSmoothed = 0;
           renderParamLedger();
           renderStats();
+          renderNarrator();
           renderBanner();
           renderLossChart();
           renderSample();
@@ -1167,7 +1432,7 @@
           elSampleBadge.textContent = `Step ${model.stepCount.toLocaleString()}`;
         }
 
-        function renderAttentionHead(svgEl, chars, mat, L, colorRgb) {
+        function renderAttentionHead(svgEl, headIdx, chars, mat, L, colorRgb) {
           const marginL = 24;
           const marginT = 22;
           const marginR = 8;
@@ -1179,7 +1444,6 @@
           svgEl.setAttribute("viewBox", `0 0 ${viewW} ${viewH}`);
 
           let svg = "";
-          // Key column labels (top) & Query row labels (left)
           const fontSize = cell >= 16 ? 10.5 : 9;
           for (let i = 0; i < L; i++) {
             const lbl = escHtml(fmtChar(chars[i]));
@@ -1189,19 +1453,17 @@
             svg += `<text x="${marginL - 6}" y="${cy.toFixed(1)}" text-anchor="end" fill="#A9B9D1" font-family="var(--font-mono)" font-size="${fontSize}">${lbl}</text>`;
           }
 
-          // Cells
           for (let r = 0; r < L; r++) {
             for (let c = 0; c < L; c++) {
               const x = marginL + c * cell;
               const y = marginT + r * cell;
               if (c > r) {
-                // Masked future token
                 svg += `<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" rx="2" fill="rgba(255,255,255,0.02)"/>`;
               } else {
                 const p = mat[r * L + c];
                 const safeP = Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 0;
                 const alpha = (0.08 + 0.92 * Math.pow(safeP, 0.72)).toFixed(3);
-                svg += `<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" rx="2" fill="rgba(${colorRgb},${alpha})"><title>q[${r}]='${escHtml(fmtChar(chars[r]))}' → k[${c}]='${escHtml(fmtChar(chars[c]))}': ${(safeP * 100).toFixed(1)}%</title></rect>`;
+                svg += `<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" rx="2" fill="rgba(${colorRgb},${alpha})" data-h="${headIdx}" data-r="${r}" data-c="${c}" data-p="${safeP.toFixed(4)}"><title>Head ${headIdx}: '${escHtml(fmtChar(chars[r]))}' → '${escHtml(fmtChar(chars[c]))}' (${(safeP * 100).toFixed(1)}%)</title></rect>`;
               }
             }
           }
@@ -1209,13 +1471,70 @@
           svgEl.innerHTML = svg;
         }
 
+        function explainAttnCell(h, r, c, p) {
+          if (!lastAttnData || !elAttnReadout) return;
+          const qCh = escHtml(fmtChar(lastAttnData.chars[r] || "?"));
+          const kCh = escHtml(fmtChar(lastAttnData.chars[c] || "?"));
+          const dist = r - c;
+          const rel =
+            dist === 0
+              ? "looking at itself"
+              : dist === 1
+                ? "1 letter back (previous character)"
+                : `${dist} letters back`;
+          elAttnReadout.innerHTML =
+            `<b>Head ${h}:</b> Row <b>'${qCh}'</b> (pos ${r}) puts <b>${(p * 100).toFixed(1)}%</b> of its attention on <b>'${kCh}'</b> (pos ${c} — ${rel}).`;
+        }
+
         function renderAttention() {
           const prompt = elPromptInput.value || model.corpus.text.slice(0, 16);
           const attn = model.inspectAttention(prompt, 16);
-          elAttnMeta.textContent = `Showing last ${attn.seqLen} prompt chars ("${attn.chars.map(fmtChar).join("")}") · causal lower triangle (k ≤ t)`;
-          renderAttentionHead(elAttnSvg0, attn.chars, attn.heads[0], attn.seqLen, "83,201,155");
-          renderAttentionHead(elAttnSvg1, attn.chars, attn.heads[1], attn.seqLen, "123,170,240");
+          lastAttnData = attn;
+          elAttnMeta.textContent = `Rows look back at earlier columns on "${attn.chars.map(fmtChar).join("")}" · brighter square = stronger weight`;
+          renderAttentionHead(elAttnSvg0, 0, attn.chars, attn.heads[0], attn.seqLen, "83,201,155");
+          renderAttentionHead(elAttnSvg1, 1, attn.chars, attn.heads[1], attn.seqLen, "123,170,240");
+
+          if (elAttnReadout) {
+            if (model.stepCount === 0) {
+              elAttnReadout.innerHTML =
+                "<b>Step 0 (untrained):</b> Both triangles are flat uniform gray because random weights spread attention evenly over past letters. Run <b>1. Watch words emerge</b> and watch stripes form—or hover any square.";
+            } else {
+              // Find strongest non-trivial link in Head 0 (for rows >= 3) to highlight automatically
+              const L = attn.seqLen;
+              const m0 = attn.heads[0];
+              let bestR = Math.max(0, L - 1), bestC = 0, bestP = -1;
+              for (let r = Math.min(3, L - 1); r < L; r++) {
+                for (let c = 0; c <= r; c++) {
+                  const p = m0[r * L + c];
+                  if (Number.isFinite(p) && p > bestP) {
+                    bestP = p;
+                    bestR = r;
+                    bestC = c;
+                  }
+                }
+              }
+              const qCh = escHtml(fmtChar(attn.chars[bestR] || "?"));
+              const kCh = escHtml(fmtChar(attn.chars[bestC] || "?"));
+              elAttnReadout.innerHTML =
+                `<b>Step ${model.stepCount}:</b> Bright stripes show learned specialization (e.g., Head 0 links <b>'${qCh}' → '${kCh}'</b> at <b>${(bestP * 100).toFixed(0)}%</b>). Hover or tap any square to inspect it.`;
+            }
+          }
         }
+
+        [elAttnSvg0, elAttnSvg1].forEach((svgEl) => {
+          const handlePick = (ev) => {
+            const rect = ev.target.closest("rect[data-h]");
+            if (!rect) return;
+            explainAttnCell(
+              Number(rect.dataset.h),
+              Number(rect.dataset.r),
+              Number(rect.dataset.c),
+              Number(rect.dataset.p)
+            );
+          };
+          svgEl.addEventListener("mousemove", handlePick);
+          svgEl.addEventListener("click", handlePick);
+        });
 
         function runSteps(count) {
           const tStart = performance.now();
@@ -1233,6 +1552,7 @@
             spsSmoothed = ran / dt;
           }
           renderStats();
+          renderNarrator();
           renderBanner();
           renderLossChart();
           renderSample();
@@ -1253,7 +1573,7 @@
             if (model.stepCount % 25 === 0 || model.stepCount === 5) {
               shouldRefreshRich = true;
             }
-            if (model.exploded) {
+            if (model.exploded || (targetStep !== null && model.stepCount >= targetStep)) {
               setTrainingState(false);
               shouldRefreshRich = true;
               break;
@@ -1269,6 +1589,7 @@
           }
 
           renderStats();
+          renderNarrator();
           renderBanner();
           renderLossChart();
           if (shouldRefreshRich) {
@@ -1280,6 +1601,46 @@
             rafId = requestAnimationFrame(trainLoop);
           }
         }
+
+        // Guided 1-click experiments
+        const GUIDED_EXPS = {
+          emerge: { corpus: "arxiv", opt: "adamw", lr: "healthy", steps: 250 },
+          memorize: { corpus: "trap", opt: "adamw", lr: "healthy", steps: 120 },
+          explode: { corpus: "arxiv", opt: "adamw", lr: "meltdown", steps: 15 },
+          sgd: { corpus: "arxiv", opt: "sgd", lr: "healthy", steps: 250 },
+        };
+
+        function syncControlPressed() {
+          document.querySelectorAll("[data-opt]").forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.opt === currentOpt ? "true" : "false")
+          );
+          document.querySelectorAll("[data-lr]").forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.lr === currentLrMode ? "true" : "false")
+          );
+          document.querySelectorAll("[data-corpus]").forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.corpus === currentCorpusKey ? "true" : "false")
+          );
+          document.querySelectorAll("[data-exp]").forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.exp === activeExp ? "true" : "false")
+          );
+        }
+
+        document.querySelectorAll("[data-exp]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.dataset.exp;
+            const cfg = GUIDED_EXPS[key];
+            if (!cfg) return;
+            activeExp = key;
+            currentCorpusKey = cfg.corpus;
+            currentOpt = cfg.opt;
+            currentLrMode = cfg.lr;
+            elCorpusInput.value = BUILTIN_CORPORA[currentCorpusKey].text;
+            syncControlPressed();
+            buildModel(true);
+            targetStep = cfg.steps;
+            setTrainingState(true);
+          });
+        });
 
         // Event bindings
         btnTrain.addEventListener("click", () => {
