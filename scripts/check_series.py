@@ -84,8 +84,10 @@ with sync_playwright() as pw:
     # Verify XML sitemap and robots.txt
     sm_root = ET.fromstring((_repo_root / "sitemap.xml").read_text(encoding="utf-8"))
     sm_locs = [el.text for el in sm_root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
-    assert len(sm_locs) == 11, sm_locs
+    assert len(sm_locs) == 13, sm_locs
     assert "https://openpretrain.ai/guides/" in sm_locs
+    assert "https://openpretrain.ai/guides/read-chinchilla/" in sm_locs
+    assert "https://openpretrain.ai/playground/" in sm_locs
     assert "https://openpretrain.ai/guides/personalization/" in sm_locs
     assert "https://openpretrain.ai/sitemap/" in sm_locs
     assert "Sitemap: https://openpretrain.ai/sitemap.xml" in (_repo_root / "robots.txt").read_text(encoding="utf-8")
@@ -94,7 +96,7 @@ with sync_playwright() as pw:
         seen_labs = set()
         seen_toys = set()
         page.set_viewport_size({"width": width, "height": 850})
-        for url in [base + "about/", base + "guides/", base + "sitemap/", *urls]:
+        for url in [base + "about/", base + "guides/", base + "guides/read-chinchilla/", base + "playground/", base + "sitemap/", *urls]:
             page.goto(url)
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
@@ -138,7 +140,7 @@ with sync_playwright() as pw:
                 hr = page.locator("[data-hatchling-runs]")
                 assert hr.count() == 1
                 assert hr.locator(".run-svg").evaluate("el => el.children.length > 0")
-                for rid in ("lr_explosion", "memorization", "baseline"):
+                for rid in ("timemachine", "lr_explosion", "memorization", "baseline"):
                     hr.locator(f'[data-run-id="{rid}"]').click()
                     assert hr.locator("[data-run-sample]").inner_text().strip()
                     assert "NaN" not in hr.inner_text()

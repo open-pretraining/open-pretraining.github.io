@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F5F6F0" />
+    <title>Micro-Hatchling Live · Open Pretraining</title>
+    <meta
+      name="description"
+      content="Train a real ~8K-parameter character-level Transformer from random weights live in your browser—exact analytical backprop, AdamW vs. SGD, live loss curves, text sampling, and 2-head causal attention heatmaps."
+    />
+    <link rel="canonical" href="https://openpretrain.ai/playground/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Pretraining" />
+    <meta property="og:title" content="Micro-Hatchling Live · Open Pretraining" />
+    <meta
+      property="og:description"
+      content="Paste any text, click Train, and watch a real ~8,000-parameter Transformer learn from random weights right in your browser—real gradients, real attention heads, zero install."
+    />
+    <meta property="og:url" content="https://openpretrain.ai/playground/" />
+    <meta property="og:image" content="https://openpretrain.ai/assets/og-dragon.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Micro-Hatchling Live · Open Pretraining" />
+    <meta
+      name="twitter:description"
+      content="Zero-dependency pure-JS Transformer with exact analytical autograd training live in your browser."
+    />
+    <link rel="icon" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../guides/guide.css" />
+    <style>
+      /* Micro-Hatchling Live — Scoped Workbench Styles (Daylight Paper + Dark Blueprint) */
+      .pg-wrap {
+        width: 100%;
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+
+      .pg-lead {
+        border-top: 0;
+        padding-block: clamp(20px, 2.8vw, 34px) clamp(20px, 2.6vw, 30px);
+        background: var(--paper);
+      }
+
+      .pg-lead h1 {
+        font-size: clamp(26px, 4.2vw, 40px);
+        line-height: 1.14;
+        letter-spacing: -0.028em;
+        margin: 4px 0 10px;
+        color: var(--ink);
+      }
+
+      .pg-lead h1 span {
+        color: var(--accent);
+      }
+
+      .pg-lead .pg-deck {
+        font-size: clamp(16px, 1.45vw, 18px);
+        line-height: 1.56;
+        color: var(--prose);
+        max-width: 72ch;
+        margin: 0 0 8px;
+      }
+
+      .pg-lead .pg-meta-line {
+        font: 500 12.5px/1.5 var(--font-mono);
+        color: var(--muted);
+        margin: 0;
+      }
+
+      /* Dark Blueprint Workbench Band */
+      .pg-workbench {
+        background: linear-gradient(180deg, var(--hero-bg-top) 0%, var(--hero-bg-bot) 100%);
+        color: var(--hero-ink);
+        border-block: 1px solid var(--hero-border);
+        padding-block: clamp(20px, 2.8vw, 32px);
+        padding-left: max(4vw, 14px, env(safe-area-inset-left, 0px));
+        padding-right: max(4vw, 14px, env(safe-area-inset-right, 0px));
+      }
+
+      .pg-shell {
+        display: grid;
+        gap: 14px;
+      }
+
+      /* Top Telemetry Bar */
+      .pg-telemetry {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .pg-stat {
+        background: rgba(8, 13, 23, 0.78);
+        border: 1px solid var(--hero-box-border);
+        border-radius: 10px;
+        padding: 9px 11px;
+        min-width: 0;
+      }
+
+      .pg-stat-k {
+        display: block;
+        font: 600 10.5px/1.25 var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #8FA3C2;
+      }
+
+      .pg-stat-v {
+        display: block;
+        margin-top: 4px;
+        font: 700 clamp(15px, 1.8vw, 20px)/1.15 var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: #FFFFFF;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pg-stat-v.emerald { color: var(--hero-emerald); }
+      .pg-stat-v.amber { color: var(--hero-amber); }
+      .pg-stat-v.sky { color: var(--hero-sky); }
+      .pg-stat-v.crimson { color: var(--hero-crimson); }
+
+      /* Controls Panel */
+      .pg-controls-card {
+        background: rgba(8, 13, 23, 0.72);
+        border: 1px solid var(--hero-box-border);
+        border-radius: 12px;
+        padding: 13px 14px;
+        display: grid;
+        gap: 11px;
+      }
+
+      .pg-ctrl-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+      }
+
+      .pg-ctrl-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .pg-ctrl-lbl {
+        font: 600 10.5px/1.2 var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #8FA3C2;
+        margin-right: 2px;
+      }
+
+      .pg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 12px;
+        min-height: 36px;
+        border-radius: 8px;
+        border: 1px solid #344E73;
+        background: rgba(255, 255, 255, 0.045);
+        color: #E8EEF7;
+        font: 600 12.5px/1.2 var(--font-mono);
+        white-space: nowrap;
+        max-width: 100%;
+        transition: background 0.14s, border-color 0.14s, color 0.14s;
+      }
+
+      .pg-btn:hover {
+        border-color: var(--hero-sky);
+        background: rgba(123, 170, 240, 0.14);
+      }
+
+      .pg-btn.train {
+        background: var(--hero-emerald);
+        border-color: var(--hero-emerald);
+        color: #08121B;
+        font-weight: 800;
+        min-width: 108px;
+      }
+
+      .pg-btn.train:hover {
+        background: #6CE4B5;
+        border-color: #6CE4B5;
+      }
+
+      .pg-btn.train[aria-pressed="true"] {
+        background: var(--hero-amber);
+        border-color: var(--hero-amber);
+        color: #080D17;
+      }
+
+      .pg-btn[aria-pressed="true"]:not(.train) {
+        background: var(--hero-sky);
+        border-color: var(--hero-sky);
+        color: #080D17;
+        font-weight: 700;
+      }
+
+      .pg-btn.danger[aria-pressed="true"] {
+        background: #D94B5F;
+        border-color: #D94B5F;
+        color: #FFFFFF;
+      }
+
+      .pg-btn.warn[aria-pressed="true"] {
+        background: var(--hero-amber);
+        border-color: var(--hero-amber);
+        color: #080D17;
+      }
+
+      .pg-btn.subtle {
+        font-family: var(--body);
+        font-weight: 500;
+        font-size: 12.8px;
+        white-space: normal;
+        text-align: left;
+      }
+
+      /* Corpus Drawer Row */
+      .pg-corpus-box {
+        display: grid;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid #1E314D;
+      }
+
+      .pg-corpus-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .pg-corpus-meta {
+        font: 500 11.5px/1.35 var(--font-mono);
+        color: #9EB0CC;
+      }
+
+      .pg-textarea {
+        width: 100%;
+        min-height: 78px;
+        max-height: 220px;
+        resize: vertical;
+        padding: 9px 11px;
+        border-radius: 8px;
+        border: 1px solid #2A4163;
+        background: #060B13;
+        color: #DCE7F7;
+        font: 400 12.5px/1.5 var(--font-mono);
+        outline: none;
+      }
+
+      .pg-textarea:focus {
+        border-color: var(--hero-sky);
+        box-shadow: 0 0 0 2px rgba(123, 170, 240, 0.2);
+      }
+
+      /* Explosion / Warning Banner */
+      .pg-banner {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font: 600 13px/1.4 var(--font-mono);
+      }
+
+      .pg-banner.show {
+        display: flex;
+      }
+
+      .pg-banner.exploded {
+        background: rgba(217, 75, 95, 0.18);
+        border: 1px solid #E06678;
+        color: #FFD5DC;
+      }
+
+      .pg-banner.spiking {
+        background: rgba(243, 156, 75, 0.16);
+        border: 1px solid var(--hero-amber);
+        color: #FFE4C4;
+      }
+
+      /* 3 Live Visual Panels Grid */
+      .pg-panels {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 14px;
+        align-items: stretch;
+      }
+
+      .pg-panel {
+        background: var(--hero-box-bg);
+        border: 1px solid var(--hero-box-border);
+        border-radius: 12px;
+        padding: 14px;
+        background-image:
+          linear-gradient(var(--hero-grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+        background-size: 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .pg-panel.full-span {
+        grid-column: 1 / -1;
+      }
+
+      .pg-panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px 12px;
+      }
+
+      .pg-panel-title {
+        font: 700 13px/1.3 var(--font-mono);
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #FFFFFF;
+        margin: 0;
+      }
+
+      .pg-panel-sub {
+        font: 500 11.5px/1.35 var(--font-mono);
+        color: #9EB0CC;
+      }
+
+      /* Loss SVG */
+      .pg-chart-wrap {
+        width: 100%;
+        flex: 1;
+        min-height: 225px;
+      }
+
+      .pg-chart-wrap svg {
+        display: block;
+        width: 100%;
+        height: 240px;
+        overflow: visible;
+      }
+
+      .pg-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font: 500 11.5px/1.3 var(--font-mono);
+        color: #A9B9D1;
+      }
+
+      .pg-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pg-legend i {
+        width: 12px;
+        height: 3px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+
+      /* Live Sampler */
+      .pg-sample-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pg-prompt-input {
+        flex: 1 1 150px;
+        min-width: 0;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid #304A6E;
+        background: #060B13;
+        color: #FFFFFF;
+        font: 500 12.5px/1.3 var(--font-mono);
+      }
+
+      .pg-prompt-input:focus {
+        outline: none;
+        border-color: var(--hero-sky);
+      }
+
+      .pg-temp-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 600 11.5px/1.2 var(--font-mono);
+        color: #C5D1E5;
+      }
+
+      .pg-temp-wrap input[type="range"] {
+        width: 78px;
+        accent-color: var(--hero-amber);
+      }
+
+      .pg-sample-output {
+        flex: 1;
+        min-height: 158px;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 11px 12px;
+        border-radius: 8px;
+        border: 1px solid #223552;
+        background: rgba(5, 9, 16, 0.88);
+        font: 500 13px/1.62 var(--font-mono);
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #EEF3F9;
+      }
+
+      .pg-sample-prompt {
+        color: var(--hero-sky);
+        background: rgba(123, 170, 240, 0.14);
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+
+      .pg-sample-gen {
+        color: #EEF3F9;
+      }
+
+      .pg-sample-foot {
+        font: 500 11.5px/1.4 var(--font-mono);
+        color: #8FA3C2;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      /* 2-Head Attention Heatmaps */
+      .pg-attn-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .pg-attn-card {
+        background: rgba(5, 9, 16, 0.74);
+        border: 1px solid #223552;
+        border-radius: 10px;
+        padding: 10px 12px;
+        min-width: 0;
+      }
+
+      .pg-attn-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        font: 600 11.5px/1.25 var(--font-mono);
+      }
+
+      .pg-attn-card svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 290px;
+      }
+
+      /* Bottom Daylight Bridge & Specs */
+      .pg-bridge {
+        background: var(--paper);
+        border-top: 1px solid var(--line);
+        padding-block: clamp(26px, 3.6vw, 44px);
+        padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+        padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+      }
+
+      .pg-bridge-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--accent);
+        border-radius: 14px;
+        padding: clamp(18px, 2.4vw, 26px);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px 24px;
+        box-shadow: 0 1px 2px rgba(17, 22, 34, 0.04);
+      }
+
+      .pg-bridge-copy {
+        flex: 1 1 340px;
+        min-width: 0;
+      }
+
+      .pg-bridge-copy h2 {
+        font-size: clamp(19px, 2.4vw, 23px);
+        margin: 0 0 6px;
+      }
+
+      .pg-bridge-copy p {
+        margin: 0;
+        color: var(--prose);
+        font-size: 15px;
+      }
+
+      .pg-specs-drawer {
+        margin-top: 16px;
+      }
+
+      .pg-param-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .pg-param-chip {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        font: 500 12px/1.4 var(--font-mono);
+        color: var(--prose);
+      }
+
+      .pg-param-chip b {
+        color: var(--navy-t);
+        display: block;
+      }
+
+      /* Responsive Breakpoints (Zero horizontal overflow down to 320px) */
+      @media (max-width: 960px) {
+        .pg-telemetry {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .pg-panels {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (max-width: 700px) {
+        .pg-attn-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (max-width: 480px) {
+        .pg-telemetry {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .pg-btn {
+          padding: 7px 9px;
+          font-size: 11.8px;
+        }
+        .pg-chart-wrap svg {
+          height: 210px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="../"
+          ><img src="../assets/mark.svg" alt="" width="36" height="36" />Open Pretraining</a
+        >
+        <div class="trail" role="navigation" aria-label="Main">
+          <a href="../#papers">Papers</a><a href="../guides/">Guides</a
+          ><a href="../#calculators">Calculators</a><a href="../about/">About</a
+          ><a href="../#contribute">Contribute</a>
+        </div>
+        <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining"
+          ><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"
+            /></svg
+          >GitHub</a
+        >
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Compact Daylight Paper Intro -->
+      <section class="band pg-lead">
+        <div class="pg-wrap">
+          <p class="series-kicker">Interactive Playground &middot; Pure JS Autograd &middot; Zero Install</p>
+          <h1>Micro-Hatchling <span>Live</span></h1>
+          <p class="pg-deck">
+            Paste any text, click <b>Train</b>, and watch a real ~8,000-parameter Transformer learn from
+            random weights right in your browser—real gradients, real attention heads, zero install.
+          </p>
+          <p class="pg-meta-line">
+            1-block causal decoder &middot; d_model=24 &middot; 2 heads (d_head=12) &middot; d_ff=48 (GELU)
+            &middot; Pre-RMSNorm &middot; 90/10 train/val split &middot; Deterministic seed 1337
+          </p>
+        </div>
+      </section>
+
+      <noscript>
+        <div class="pg-wrap" style="padding: 14px 16px; color: var(--amber-t)">
+          Enable JavaScript to train Micro-Hatchling Live in your browser.
+        </div>
+      </noscript>
+
+      <!-- Dark Blueprint Live Training Workbench -->
+      <section class="pg-workbench" aria-label="Micro-Hatchling Live Training Workbench">
+        <div class="pg-wrap pg-shell">
+          <!-- Telemetry Strip -->
+          <div class="pg-telemetry" role="status" aria-live="polite">
+            <div class="pg-stat">
+              <span class="pg-stat-k">Step</span>
+              <span class="pg-stat-v" id="stat-step">0</span>
+            </div>
+            <div class="pg-stat">
+              <span class="pg-stat-k">Parameters</span>
+              <span class="pg-stat-v sky" id="stat-params">—</span>
+            </div>
+            <div class="pg-stat">
+              <span class="pg-stat-k">Train Loss</span>
+              <span class="pg-stat-v emerald" id="stat-train">—</span>
+            </div>
+            <div class="pg-stat">
+              <span class="pg-stat-k">Val Loss (10%)</span>
+              <span class="pg-stat-v amber" id="stat-val">—</span>
+            </div>
+            <div class="pg-stat">
+              <span class="pg-stat-k">Grad Norm</span>
+              <span class="pg-stat-v" id="stat-grad">—</span>
+            </div>
+            <div class="pg-stat">
+              <span class="pg-stat-k">Throughput</span>
+              <span class="pg-stat-v" id="stat-sps">—</span>
+            </div>
+          </div>
+
+          <!-- Controls & Corpus Workbench -->
+          <div class="pg-controls-card">
+            <div class="pg-ctrl-row">
+              <div class="pg-ctrl-group">
+                <button type="button" class="pg-btn train" id="btn-train" aria-pressed="false">
+                  ▶ Train
+                </button>
+                <button type="button" class="pg-btn" id="btn-step25">Step +25</button>
+                <button type="button" class="pg-btn" id="btn-reset">Reset weights</button>
+              </div>
+
+              <div class="pg-ctrl-group" role="group" aria-label="Optimizer">
+                <span class="pg-ctrl-lbl">Optimizer</span>
+                <button type="button" class="pg-btn" data-opt="adamw" aria-pressed="true">AdamW</button>
+                <button type="button" class="pg-btn" data-opt="sgd" aria-pressed="false">Plain SGD</button>
+              </div>
+
+              <div class="pg-ctrl-group" role="group" aria-label="Context Window">
+                <span class="pg-ctrl-lbl">Context</span>
+                <button type="button" class="pg-btn" data-ctx="24" aria-pressed="true">T=24</button>
+                <button type="button" class="pg-btn" data-ctx="16" aria-pressed="false">T=16</button>
+              </div>
+            </div>
+
+            <div class="pg-ctrl-row">
+              <div class="pg-ctrl-group" role="group" aria-label="Learning Rate & Sabotage">
+                <span class="pg-ctrl-lbl">LR Mode</span>
+                <button type="button" class="pg-btn" data-lr="healthy" aria-pressed="true">
+                  Healthy (lr=0.015)
+                </button>
+                <button type="button" class="pg-btn warn" data-lr="sabotage15" aria-pressed="false">
+                  🔥 Sabotage: 15× LR (0.225)
+                </button>
+                <button type="button" class="pg-btn danger" data-lr="meltdown" aria-pressed="false">
+                  💥 Meltdown: 100× LR (1.5)
+                </button>
+              </div>
+            </div>
+
+            <!-- Built-in Corpora + Editable Textarea -->
+            <div class="pg-corpus-box">
+              <div class="pg-corpus-head">
+                <div class="pg-ctrl-group" role="group" aria-label="Built-in Corpora">
+                  <span class="pg-ctrl-lbl">Corpus</span>
+                  <button type="button" class="pg-btn subtle" data-corpus="arxiv" aria-pressed="true">
+                    arXiv Pretraining Abstracts
+                  </button>
+                  <button type="button" class="pg-btn subtle" data-corpus="shakespeare" aria-pressed="false">
+                    Tiny Shakespeare
+                  </button>
+                  <button type="button" class="pg-btn subtle" data-corpus="python" aria-pressed="false">
+                    Python Loops
+                  </button>
+                  <button type="button" class="pg-btn subtle warn" data-corpus="trap" aria-pressed="false">
+                    4-Line Trap (Memorize!)
+                  </button>
+                </div>
+                <span class="pg-corpus-meta" id="corpus-meta"></span>
+              </div>
+              <label for="corpus-input" class="sr-only">Training corpus text (editable)</label>
+              <textarea
+                id="corpus-input"
+                class="pg-textarea"
+                spellcheck="false"
+                aria-label="Training corpus text — edit or paste any text to rebuild char vocabulary and train live"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Graceful Explosion / Spike Banner -->
+          <div class="pg-banner" id="alert-banner" role="alert">
+            <span id="alert-text"></span>
+            <div class="pg-ctrl-group">
+              <button type="button" class="pg-btn" id="btn-fix-lr">Lower to Healthy LR &amp; Reset</button>
+            </div>
+          </div>
+
+          <!-- 3 Live Visual Panels -->
+          <div class="pg-panels">
+            <!-- Panel 1: Live Train & Val Loss Chart -->
+            <div class="pg-panel">
+              <div class="pg-panel-head">
+                <h2 class="pg-panel-title">1. Live Train &amp; Held-Out Val Loss</h2>
+                <span class="pg-panel-sub" id="loss-subtitle">Uniform chance ln(V) = —</span>
+              </div>
+              <div class="pg-chart-wrap">
+                <svg
+                  id="loss-svg"
+                  viewBox="0 0 600 240"
+                  role="img"
+                  aria-label="Live training loss and held-out validation loss curves over optimizer steps"
+                ></svg>
+              </div>
+              <div class="pg-legend">
+                <span><i style="background: var(--hero-emerald)"></i>Train loss (90% split)</span>
+                <span><i style="background: var(--hero-amber)"></i>Held-out Val loss (10% split)</span>
+                <span><i style="background: #516788"></i>Random chance ln(V)</span>
+              </div>
+            </div>
+
+            <!-- Panel 2: Live Autoregressive Sample Output -->
+            <div class="pg-panel">
+              <div class="pg-panel-head">
+                <h2 class="pg-panel-title">2. Live Autoregressive Sample</h2>
+                <span class="pg-panel-sub" id="sample-meta">Auto-updates every 25 steps</span>
+              </div>
+              <div class="pg-sample-controls">
+                <label for="prompt-input" class="sr-only">Prompt prefix</label>
+                <input
+                  id="prompt-input"
+                  class="pg-prompt-input"
+                  type="text"
+                  maxlength="64"
+                  placeholder="Prompt text..."
+                  aria-label="Prompt text for live generation and attention heatmap"
+                />
+                <label class="pg-temp-wrap" for="temp-slider">
+                  T=<span id="temp-val">0.70</span>
+                  <input id="temp-slider" type="range" min="0.1" max="1.5" step="0.05" value="0.7" />
+                </label>
+                <button type="button" class="pg-btn" id="btn-sample">Sample now</button>
+              </div>
+              <div class="pg-sample-output" id="sample-output" aria-live="polite"></div>
+              <div class="pg-sample-foot">
+                <span>Blue = prompt &middot; White = live sampled weights</span>
+                <span id="sample-step-badge">Step 0</span>
+              </div>
+            </div>
+
+            <!-- Panel 3: Live 2-Head Causal Attention Heatmap -->
+            <div class="pg-panel full-span">
+              <div class="pg-panel-head">
+                <h2 class="pg-panel-title">3. Live 2-Head Causal Self-Attention Heatmap</h2>
+                <span class="pg-panel-sub" id="attn-meta"
+                  >Query rows attend to key columns (k ≤ t) on last ≤16 prompt chars</span
+                >
+              </div>
+              <div class="pg-attn-grid">
+                <div class="pg-attn-card">
+                  <div class="pg-attn-card-head">
+                    <span style="color: var(--hero-emerald)">Head 0 &middot; dims 0..11</span>
+                    <span style="color: #8FA3C2" id="attn-h0-info">softmax(QKᵀ / √12)</span>
+                  </div>
+                  <svg
+                    id="attn-svg-0"
+                    viewBox="0 0 360 280"
+                    role="img"
+                    aria-label="Attention Head 0 causal probability matrix"
+                  ></svg>
+                </div>
+                <div class="pg-attn-card">
+                  <div class="pg-attn-card-head">
+                    <span style="color: var(--hero-sky)">Head 1 &middot; dims 12..23</span>
+                    <span style="color: #8FA3C2" id="attn-h1-info">softmax(QKᵀ / √12)</span>
+                  </div>
+                  <svg
+                    id="attn-svg-1"
+                    viewBox="0 0 360 280"
+                    role="img"
+                    aria-label="Attention Head 1 causal probability matrix"
+                  ></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bridge CTA + Exact Parameter Ledger -->
+      <section class="pg-bridge">
+        <div class="pg-wrap">
+          <div class="pg-bridge-card">
+            <div class="pg-bridge-copy">
+              <h2>Ready to scale from ~8K weights in JS to 85.7M weights on an 8 GB GPU?</h2>
+              <p>
+                Every tensor you just watched train—embeddings, RMSNorm, causal multi-head attention, MLP,
+                cross-entropy loss, and decoupled weight decay—is the exact same math inside our single-file
+                PyTorch 8 GB trainer.
+              </p>
+            </div>
+            <div class="actions" style="display: flex; flex-wrap: wrap; gap: 10px">
+              <a class="btn primary" href="../guides/how-to-pretrain-your-dragon/"
+                >Open How to Pretrain Your Dragon →</a
+              >
+              <a class="btn" href="../guides/">All 7 guides →</a>
+            </div>
+          </div>
+
+          <details class="sidebar-drawer pg-specs-drawer">
+            <summary>Inspect live parameter tensors &amp; exact analytical autograd (12 tensors)</summary>
+            <p style="font-size: 14px; color: var(--prose); margin: 6px 0 8px">
+              <code>playground/micro_hatchling.js</code> implements zero-dependency exact forward and
+              backward passes in <code>Float64Array</code>—verified against centered finite differences
+              across all 12 parameter tensors with max relative error &lt; 10<sup>−5</sup>. Switching
+              between <b>AdamW</b> and <b>Plain SGD</b> resets to the exact same seeded PRNG
+              (<code>mulberry32(1337)</code>) for identical initial weights and batch order.
+            </p>
+            <div class="pg-param-grid" id="param-breakdown"></div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap bottom">
+        <a href="../" class="brand"
+          ><img src="../assets/mark.svg" alt="" width="30" height="30" />Open Pretraining</a
+        >
+        <a href="../#papers">Papers</a><a href="../guides/">Guides</a
+        ><a href="../#calculators">Calculators</a><a href="../about/">About</a
+        ><a href="../sitemap/">Site map</a><a href="../guides/#verification">Methods</a
+        ><a href="../#contribute">Contribute</a><a href="https://tryardent.com">By Ardent ↗</a>
+      </div>
+    </footer>
+
+    <script src="./micro_hatchling.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const MH = window.MicroHatchling;
+        if (!MH) return;
+
+        const { MicroHatchling, BUILTIN_CORPORA, PARAM_NAMES } = MH;
+
+        // State
+        let currentCorpusKey = "arxiv";
+        let currentOpt = "adamw";
+        let currentLrMode = "healthy"; // healthy | sabotage15 | meltdown
+        let currentBlockSize = 24;
+        let isTraining = false;
+        let rafId = null;
+        let model = null;
+        let spsSmoothed = 0;
+        let lastFrameSteps = 0;
+        let lastSpsTime = performance.now();
+        let corpusDebounce = null;
+
+        const LR_CONFIGS = {
+          healthy: { lr: 0.015, gradClip: 2.0, label: "Healthy (lr=0.015)" },
+          sabotage15: { lr: 0.225, gradClip: 0, label: "15× LR (lr=0.225, unclipped)" },
+          meltdown: { lr: 1.5, gradClip: 0, label: "100× LR (lr=1.5, unclipped)" },
+        };
+
+        // DOM references
+        const elStep = document.getElementById("stat-step");
+        const elParams = document.getElementById("stat-params");
+        const elTrain = document.getElementById("stat-train");
+        const elVal = document.getElementById("stat-val");
+        const elGrad = document.getElementById("stat-grad");
+        const elSps = document.getElementById("stat-sps");
+        const elCorpusMeta = document.getElementById("corpus-meta");
+        const elCorpusInput = document.getElementById("corpus-input");
+        const elPromptInput = document.getElementById("prompt-input");
+        const elTempSlider = document.getElementById("temp-slider");
+        const elTempVal = document.getElementById("temp-val");
+        const elSampleOut = document.getElementById("sample-output");
+        const elSampleBadge = document.getElementById("sample-step-badge");
+        const elLossSub = document.getElementById("loss-subtitle");
+        const elLossSvg = document.getElementById("loss-svg");
+        const elAttnSvg0 = document.getElementById("attn-svg-0");
+        const elAttnSvg1 = document.getElementById("attn-svg-1");
+        const elAttnMeta = document.getElementById("attn-meta");
+        const elAlert = document.getElementById("alert-banner");
+        const elAlertText = document.getElementById("alert-text");
+        const elParamGrid = document.getElementById("param-breakdown");
+
+        const btnTrain = document.getElementById("btn-train");
+        const btnStep25 = document.getElementById("btn-step25");
+        const btnReset = document.getElementById("btn-reset");
+        const btnSample = document.getElementById("btn-sample");
+        const btnFixLr = document.getElementById("btn-fix-lr");
+
+        function fmtChar(ch) {
+          if (ch === " ") return "␣";
+          if (ch === "\n") return "↵";
+          if (ch === "\t") return "⇥";
+          return ch;
+        }
+
+        function escHtml(str) {
+          return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function fmtNum(val, digits) {
+          if (val === null || val === undefined) return "—";
+          if (!Number.isFinite(val)) return "diverged";
+          return val.toFixed(digits);
+        }
+
+        function setTrainingState(running) {
+          isTraining = running;
+          btnTrain.setAttribute("aria-pressed", running ? "true" : "false");
+          btnTrain.textContent = running ? "❚❚ Pause" : "▶ Train";
+          if (!running && rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          if (running) {
+            lastSpsTime = performance.now();
+            lastFrameSteps = 0;
+            rafId = requestAnimationFrame(trainLoop);
+          }
+        }
+
+        function buildModel(resetPrompt) {
+          setTrainingState(false);
+          const lrCfg = LR_CONFIGS[currentLrMode];
+          const text = elCorpusInput.value || BUILTIN_CORPORA.arxiv.text;
+
+          model = new MicroHatchling(text, {
+            blockSize: currentBlockSize,
+            dModel: 24,
+            nHeads: 2,
+            dFF: 48,
+            batchSize: 12,
+            optimizer: currentOpt,
+            lr: lrCfg.lr,
+            gradClip: lrCfg.gradClip,
+            seed: 1337,
+          });
+          model.evalInitialState();
+
+          if (resetPrompt && BUILTIN_CORPORA[currentCorpusKey]) {
+            elPromptInput.value = BUILTIN_CORPORA[currentCorpusKey].defaultPrompt;
+          } else if (!elPromptInput.value.trim()) {
+            elPromptInput.value = text.slice(0, 18);
+          }
+
+          spsSmoothed = 0;
+          renderParamLedger();
+          renderStats();
+          renderBanner();
+          renderLossChart();
+          renderSample();
+          renderAttention();
+        }
+
+        function renderParamLedger() {
+          const summary = model.getParamSummary();
+          const c = model.corpus;
+          elCorpusMeta.textContent =
+            `${c.text.length.toLocaleString()} chars · V=${c.vocabSize} unique · ` +
+            `${c.trainIds.length.toLocaleString()} train / ${c.valIds.length.toLocaleString()} val`;
+
+          const lnV = Math.log(Math.max(2, model.vocabSize));
+          elLossSub.textContent = `Random chance ln(${model.vocabSize}) = ${lnV.toFixed(2)} · B=${model.batchSize}, T=${model.blockSize}`;
+
+          const shapeLabels = {
+            wte: `[${model.vocabSize}×${model.dModel}]`,
+            wpe: `[${model.blockSize}×${model.dModel}]`,
+            rn1: `[${model.dModel}]`,
+            Wq: `[${model.dModel}×${model.dModel}]`,
+            Wk: `[${model.dModel}×${model.dModel}]`,
+            Wv: `[${model.dModel}×${model.dModel}]`,
+            Wo: `[${model.dModel}×${model.dModel}]`,
+            rn2: `[${model.dModel}]`,
+            W1: `[${model.dModel}×${model.dFF}]`,
+            W2: `[${model.dFF}×${model.dModel}]`,
+            rnF: `[${model.dModel}]`,
+            lm_head: `[${model.dModel}×${model.vocabSize}]`,
+          };
+
+          elParamGrid.innerHTML = PARAM_NAMES.map(
+            (name) =>
+              `<div class="pg-param-chip"><b>${name} ${shapeLabels[name]}</b>${summary[name].toLocaleString()} params</div>`
+          ).join("");
+        }
+
+        function renderStats() {
+          elStep.textContent = model.stepCount.toLocaleString();
+          elParams.textContent = model.paramCount.toLocaleString();
+
+          if (model.exploded) {
+            elTrain.textContent =
+              model.lastTrainLoss !== null && Number.isFinite(model.lastTrainLoss)
+                ? model.lastTrainLoss.toFixed(1) + "!"
+                : "EXPLODED";
+            elTrain.className = "pg-stat-v crimson";
+          } else {
+            elTrain.textContent = fmtNum(model.lastTrainLoss, 3);
+            elTrain.className = "pg-stat-v emerald";
+          }
+
+          elVal.textContent = model.exploded && !Number.isFinite(model.lastValLoss)
+            ? "EXPLODED"
+            : fmtNum(model.lastValLoss, 3);
+          elVal.className = model.exploded ? "pg-stat-v crimson" : "pg-stat-v amber";
+
+          elGrad.textContent = model.stepCount === 0 ? "—" : fmtNum(model.lastGradNorm, 2);
+          elSps.textContent = spsSmoothed > 0.5 ? `${Math.round(spsSmoothed)} /s` : "—";
+        }
+
+        function renderBanner() {
+          if (model.exploded) {
+            elAlert.className = "pg-banner show exploded";
+            elAlertText.textContent =
+              "LOSS EXPLODED (NaN / >20) — click Reset or lower LR";
+          } else if (model.spiking) {
+            elAlert.className = "pg-banner show spiking";
+            elAlertText.textContent =
+              `⚠ LOSS SPIKE (${model.lastTrainLoss.toFixed(2)} > ln(V)) — LR=${model.lr} is overshooting; lower LR for clean convergence`;
+          } else {
+            elAlert.className = "pg-banner";
+            elAlertText.textContent = "";
+          }
+        }
+
+        function renderLossChart() {
+          const W = 600;
+          const H = 240;
+          const pad = { l: 44, r: 16, t: 16, b: 28 };
+          const plotW = W - pad.l - pad.r;
+          const plotH = H - pad.t - pad.b;
+
+          const hist = model.history;
+          const lnV = Math.log(Math.max(2, model.vocabSize));
+
+          // Determine Y range cleanly
+          let yMax = Math.max(lnV + 0.6, 4.5);
+          for (let i = 0; i < hist.length; i++) {
+            const tl = hist[i].trainLoss;
+            const vl = hist[i].valLoss;
+            if (Number.isFinite(tl)) yMax = Math.max(yMax, Math.min(tl * 1.08, 22));
+            if (Number.isFinite(vl)) yMax = Math.max(yMax, Math.min(vl * 1.08, 22));
+          }
+          const yMin = 0;
+          const maxStep = Math.max(50, hist.length > 0 ? hist[hist.length - 1].step : 50);
+
+          const xPos = (s) => pad.l + (s / maxStep) * plotW;
+          const yPos = (v) => {
+            const clamped = Math.max(yMin, Math.min(yMax, v));
+            return pad.t + plotH - ((clamped - yMin) / (yMax - yMin)) * plotH;
+          };
+
+          let svg = "";
+
+          // Grid lines (4 horizontal ticks)
+          for (let i = 0; i <= 4; i++) {
+            const val = (yMax * i) / 4;
+            const y = yPos(val);
+            svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="rgba(123,170,240,0.14)" stroke-width="1"/>`;
+            svg += `<text x="${pad.l - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#8FA3C2" font-family="var(--font-mono)" font-size="10.5">${val.toFixed(1)}</text>`;
+          }
+
+          // X ticks
+          const xTicks = [0, Math.round(maxStep * 0.25), Math.round(maxStep * 0.5), Math.round(maxStep * 0.75), maxStep];
+          for (let i = 0; i < xTicks.length; i++) {
+            const s = xTicks[i];
+            const x = xPos(s);
+            svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${H - pad.b}" stroke="rgba(123,170,240,0.08)" stroke-width="1"/>`;
+            svg += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#8FA3C2" font-family="var(--font-mono)" font-size="10.5">${s}</text>`;
+          }
+
+          // Random chance reference line ln(V)
+          const yChance = yPos(lnV);
+          svg += `<line x1="${pad.l}" y1="${yChance.toFixed(1)}" x2="${W - pad.r}" y2="${yChance.toFixed(1)}" stroke="#516788" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+          svg += `<text x="${W - pad.r - 4}" y="${(yChance - 5).toFixed(1)}" text-anchor="end" fill="#7D93B3" font-family="var(--font-mono)" font-size="10">ln(V) ${lnV.toFixed(2)}</text>`;
+
+          // Step-0 initial val marker if no steps yet
+          if (hist.length === 0) {
+            if (Number.isFinite(model.lastValLoss)) {
+              const cy = yPos(model.lastValLoss);
+              svg += `<circle cx="${pad.l}" cy="${cy.toFixed(1)}" r="4" fill="#F39C4B"/>`;
+            }
+            svg += `<text x="${pad.l + plotW / 2}" y="${pad.t + plotH / 2 + 4}" text-anchor="middle" fill="#8FA3C2" font-family="var(--font-mono)" font-size="12.5">Click ▶ Train or Step +25 to watch live gradients descend</text>`;
+          } else {
+            // Decimate if > 300 points so SVG stays crisp and fast
+            const stride = Math.max(1, Math.floor(hist.length / 300));
+            const trainPts = [];
+            const valPts = [];
+            for (let i = 0; i < hist.length; i += stride) {
+              const pt = hist[i];
+              if (Number.isFinite(pt.trainLoss)) {
+                trainPts.push(`${xPos(pt.step).toFixed(1)},${yPos(pt.trainLoss).toFixed(1)}`);
+              }
+              if (pt.valLoss !== null && Number.isFinite(pt.valLoss)) {
+                valPts.push(`${xPos(pt.step).toFixed(1)},${yPos(pt.valLoss).toFixed(1)}`);
+              }
+            }
+            const last = hist[hist.length - 1];
+            if (Number.isFinite(last.trainLoss)) {
+              trainPts.push(`${xPos(last.step).toFixed(1)},${yPos(last.trainLoss).toFixed(1)}`);
+            }
+            if (last.valLoss !== null && Number.isFinite(last.valLoss)) {
+              valPts.push(`${xPos(last.step).toFixed(1)},${yPos(last.valLoss).toFixed(1)}`);
+            }
+
+            if (valPts.length > 1) {
+              svg += `<polyline fill="none" stroke="#F39C4B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${valPts.join(" ")}"/>`;
+            }
+            if (trainPts.length > 1) {
+              svg += `<polyline fill="none" stroke="#53C99B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${trainPts.join(" ")}"/>`;
+            }
+            if (Number.isFinite(last.trainLoss)) {
+              svg += `<circle cx="${xPos(last.step).toFixed(1)}" cy="${yPos(last.trainLoss).toFixed(1)}" r="3.8" fill="${model.exploded ? "#E06678" : "#53C99B"}"/>`;
+            }
+            if (last.valLoss !== null && Number.isFinite(last.valLoss)) {
+              svg += `<circle cx="${xPos(last.step).toFixed(1)}" cy="${yPos(last.valLoss).toFixed(1)}" r="3.5" fill="#F39C4B"/>`;
+            }
+          }
+
+          elLossSvg.innerHTML = svg;
+        }
+
+        function renderSample() {
+          const prompt = elPromptInput.value;
+          const temp = parseFloat(elTempSlider.value) || 0.7;
+          const res = model.sample(prompt, 130, temp);
+          if (res.exploded) {
+            elSampleOut.innerHTML = `<span class="pg-sample-prompt">${escHtml(res.prompt)}</span><span style="color:#E06678"> [weights diverged — lower LR or click Reset]</span>`;
+          } else {
+            elSampleOut.innerHTML = `<span class="pg-sample-prompt">${escHtml(res.prompt)}</span><span class="pg-sample-gen">${escHtml(res.generated)}</span>`;
+          }
+          elSampleBadge.textContent = `Step ${model.stepCount.toLocaleString()}`;
+        }
+
+        function renderAttentionHead(svgEl, chars, mat, L, colorRgb) {
+          const marginL = 24;
+          const marginT = 22;
+          const marginR = 8;
+          const marginB = 8;
+          const cell = Math.max(12, Math.min(20, Math.floor((330 - marginL - marginR) / Math.max(1, L))));
+          const gridSize = cell * L;
+          const viewW = marginL + gridSize + marginR;
+          const viewH = marginT + gridSize + marginB;
+          svgEl.setAttribute("viewBox", `0 0 ${viewW} ${viewH}`);
+
+          let svg = "";
+          // Key column labels (top) & Query row labels (left)
+          const fontSize = cell >= 16 ? 10.5 : 9;
+          for (let i = 0; i < L; i++) {
+            const lbl = escHtml(fmtChar(chars[i]));
+            const cx = marginL + i * cell + cell / 2;
+            const cy = marginT + i * cell + cell / 2 + 3.5;
+            svg += `<text x="${cx.toFixed(1)}" y="${marginT - 6}" text-anchor="middle" fill="#A9B9D1" font-family="var(--font-mono)" font-size="${fontSize}">${lbl}</text>`;
+            svg += `<text x="${marginL - 6}" y="${cy.toFixed(1)}" text-anchor="end" fill="#A9B9D1" font-family="var(--font-mono)" font-size="${fontSize}">${lbl}</text>`;
+          }
+
+          // Cells
+          for (let r = 0; r < L; r++) {
+            for (let c = 0; c < L; c++) {
+              const x = marginL + c * cell;
+              const y = marginT + r * cell;
+              if (c > r) {
+                // Masked future token
+                svg += `<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" rx="2" fill="rgba(255,255,255,0.02)"/>`;
+              } else {
+                const p = mat[r * L + c];
+                const safeP = Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 0;
+                const alpha = (0.08 + 0.92 * Math.pow(safeP, 0.72)).toFixed(3);
+                svg += `<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" rx="2" fill="rgba(${colorRgb},${alpha})"><title>q[${r}]='${escHtml(fmtChar(chars[r]))}' → k[${c}]='${escHtml(fmtChar(chars[c]))}': ${(safeP * 100).toFixed(1)}%</title></rect>`;
+              }
+            }
+          }
+
+          svgEl.innerHTML = svg;
+        }
+
+        function renderAttention() {
+          const prompt = elPromptInput.value || model.corpus.text.slice(0, 16);
+          const attn = model.inspectAttention(prompt, 16);
+          elAttnMeta.textContent = `Showing last ${attn.seqLen} prompt chars ("${attn.chars.map(fmtChar).join("")}") · causal lower triangle (k ≤ t)`;
+          renderAttentionHead(elAttnSvg0, attn.chars, attn.heads[0], attn.seqLen, "83,201,155");
+          renderAttentionHead(elAttnSvg1, attn.chars, attn.heads[1], attn.seqLen, "123,170,240");
+        }
+
+        function runSteps(count) {
+          const tStart = performance.now();
+          let ran = 0;
+          for (let i = 0; i < count; i++) {
+            model.step();
+            ran++;
+            if (model.exploded) {
+              setTrainingState(false);
+              break;
+            }
+          }
+          const dt = (performance.now() - tStart) / 1000;
+          if (dt > 0 && ran > 0) {
+            spsSmoothed = ran / dt;
+          }
+          renderStats();
+          renderBanner();
+          renderLossChart();
+          renderSample();
+          renderAttention();
+        }
+
+        function trainLoop(now) {
+          if (!isTraining) return;
+          const budgetMs = 14;
+          const t0 = performance.now();
+          let stepsThisFrame = 0;
+          let shouldRefreshRich = false;
+
+          while (performance.now() - t0 < budgetMs && stepsThisFrame < 6) {
+            model.step();
+            stepsThisFrame++;
+            lastFrameSteps++;
+            if (model.stepCount % 25 === 0 || model.stepCount === 5) {
+              shouldRefreshRich = true;
+            }
+            if (model.exploded) {
+              setTrainingState(false);
+              shouldRefreshRich = true;
+              break;
+            }
+          }
+
+          const elapsed = (now - lastSpsTime) / 1000;
+          if (elapsed >= 0.35) {
+            const inst = lastFrameSteps / elapsed;
+            spsSmoothed = spsSmoothed > 0 ? 0.65 * spsSmoothed + 0.35 * inst : inst;
+            lastSpsTime = now;
+            lastFrameSteps = 0;
+          }
+
+          renderStats();
+          renderBanner();
+          renderLossChart();
+          if (shouldRefreshRich) {
+            renderSample();
+            renderAttention();
+          }
+
+          if (isTraining) {
+            rafId = requestAnimationFrame(trainLoop);
+          }
+        }
+
+        // Event bindings
+        btnTrain.addEventListener("click", () => {
+          if (model.exploded) {
+            buildModel(false);
+          }
+          setTrainingState(!isTraining);
+        });
+
+        btnStep25.addEventListener("click", () => {
+          setTrainingState(false);
+          if (model.exploded) buildModel(false);
+          runSteps(25);
+        });
+
+        btnReset.addEventListener("click", () => {
+          buildModel(false);
+        });
+
+        btnFixLr.addEventListener("click", () => {
+          currentLrMode = "healthy";
+          document.querySelectorAll("[data-lr]").forEach((b) => {
+            b.setAttribute("aria-pressed", b.dataset.lr === "healthy" ? "true" : "false");
+          });
+          buildModel(false);
+        });
+
+        btnSample.addEventListener("click", () => {
+          renderSample();
+          renderAttention();
+        });
+
+        elTempSlider.addEventListener("input", () => {
+          elTempVal.textContent = parseFloat(elTempSlider.value).toFixed(2);
+          renderSample();
+        });
+
+        elPromptInput.addEventListener("input", () => {
+          renderAttention();
+        });
+
+        // Optimizer buttons (same seed reset for fair AdamW vs SGD race!)
+        document.querySelectorAll("[data-opt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentOpt = btn.dataset.opt;
+            document.querySelectorAll("[data-opt]").forEach((b) => {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            buildModel(false);
+          });
+        });
+
+        // Context length buttons
+        document.querySelectorAll("[data-ctx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentBlockSize = parseInt(btn.dataset.ctx, 10) || 24;
+            document.querySelectorAll("[data-ctx]").forEach((b) => {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            buildModel(false);
+          });
+        });
+
+        // LR preset buttons (can switch live mid-training OR from scratch!)
+        document.querySelectorAll("[data-lr]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentLrMode = btn.dataset.lr;
+            document.querySelectorAll("[data-lr]").forEach((b) => {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            const cfg = LR_CONFIGS[currentLrMode];
+            if (model) {
+              model.lr = cfg.lr;
+              model.gradClip = cfg.gradClip;
+            }
+          });
+        });
+
+        // Corpus preset buttons
+        document.querySelectorAll("[data-corpus]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentCorpusKey = btn.dataset.corpus;
+            document.querySelectorAll("[data-corpus]").forEach((b) => {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            elCorpusInput.value = BUILTIN_CORPORA[currentCorpusKey].text;
+            buildModel(true);
+          });
+        });
+
+        // Live editable corpus textarea (debounced clean reset)
+        elCorpusInput.addEventListener("input", () => {
+          clearTimeout(corpusDebounce);
+          corpusDebounce = setTimeout(() => {
+            document.querySelectorAll("[data-corpus]").forEach((b) => {
+              b.setAttribute("aria-pressed", "false");
+            });
+            currentCorpusKey = "custom";
+            buildModel(false);
+          }, 260);
+        });
+
+        // Initialize default corpus & render step 0
+        elCorpusInput.value = BUILTIN_CORPORA.arxiv.text;
+        elPromptInput.value = BUILTIN_CORPORA.arxiv.defaultPrompt;
+        buildModel(true);
+      })();
+    </script>
+  </body>
+</html>

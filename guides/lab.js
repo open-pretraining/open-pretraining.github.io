@@ -3324,6 +3324,14 @@
       const manifestLink = runsRoot.querySelector("[data-run-manifest-link]");
 
       const RUN_DIAG = {
+        timemachine: {
+          0: "Untrained random weights (val 3.534 BPB): uniform logits over 2,048 tokens emit pure token-soup noise.",
+          50: "7.1s on Apple Silicon MPS (val 2.404 BPB): Hybrid Muon locks onto arXiv URLs and paper cadence within 50 steps.",
+          150: "19.0s (val 1.994 BPB): held-out compression drops below 2.0 bits/byte and coherent technical phrases emerge.",
+          250: "Generalization sweet spot (best val 1.906 BPB) on the 370 KB abstract corpus before extra epochs begin memorizing.",
+          300: "37.0s (val 1.912 BPB): model titles and ML jargon sharpen while train loss (2.83) pulls cleanly away from val (4.15).",
+          500: "61.4s total (train 1.309, val 1.983 BPB): classic small-corpus U-curve—past ~250 steps on 214 abstracts, extra passes memorize instead of generalizing.",
+        },
         baseline: {
           0: "Untrained random weights (val 3.534 BPB): uniform logits over 2,048 tokens emit pure token-soup garbage.",
           1: "Step 1 warmup (0.07× LR): gradients are clean and finite, and held-out BPB already ticks down to 3.499.",
@@ -3351,7 +3359,8 @@
       };
 
       const RUN_META = {
-        baseline: { label: "Healthy baseline", lossCol: C.navy, bpbCol: C.emerald },
+        timemachine: { label: "500-step time machine", lossCol: C.navy, bpbCol: C.emerald },
+        baseline: { label: "200-step baseline", lossCol: C.navy, bpbCol: C.emerald },
         lr_explosion: { label: "40× LR explosion", lossCol: C.ochre, bpbCol: C.crimson },
         memorization: { label: "8-doc memorization", lossCol: C.emerald, bpbCol: C.crimson },
       };

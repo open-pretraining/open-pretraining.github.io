@@ -196,7 +196,7 @@ guide = dict(
                 aid="2203.15556",
                 label="Training Compute-Optimal LLMs — Chinchilla (Hoffmann et al., 2022)",
                 accent="p2",
-                start_here="Section 3's three ways of fitting L(N, D) and Figure 1 showing why scaling tokens alongside parameters beats giant undertrained models.",
+                start_here='Section 3’s three ways of fitting L(N, D) and Figure 1 showing why scaling tokens alongside parameters beats giant undertrained models — or open our <a href="../read-chinchilla/">side-by-side Annotated Chinchilla walkthrough →</a>.',
                 skip_first="Full downstream benchmark grids at the back—focus on the iso-FLOP valleys first.",
             ),
             dict(

@@ -245,7 +245,7 @@ def render_tok_sandbox():
 
 def load_dragon_runs():
     runs = {}
-    for name in ("baseline", "lr_explosion", "memorization"):
+    for name in ("timemachine", "baseline", "lr_explosion", "memorization"):
         path = root / "data" / "dragon" / f"hatchling_{name}.json"
         if path.exists():
             runs[name] = json.loads(path.read_text(encoding="utf-8"))
@@ -258,12 +258,13 @@ def render_hatchling_runs():
     <div class="sandbox-shell">
       <div class="sandbox-head">
         <div>
-          <span class="kicker">Measured Local Runs · scripts/dragon_train.py</span>
+          <span class="kicker">Measured Local Runs · scripts/dragon_train.py (Apple Silicon MPS)</span>
           <h2>Watch Hatchling learn, explode, and memorize — step by step</h2>
-          <p>Every curve and text sample below comes directly from our committed JSON manifests in <code>data/dragon/</code>. Switch between a healthy baseline and two deliberate failure runs, then scrub across checkpoints to watch the weights evolve.</p>
+          <p>Every curve and text sample below comes directly from our committed JSON manifests in <code>data/dragon/</code>. Scrub the 500-step Time Machine or compare against deliberate failure runs — or <a href="https://colab.research.google.com/github/open-pretraining/open-pretrain/blob/main/notebooks/train_dragon_colab.ipynb" target="_blank" rel="noopener">train Hatchling free in Google Colab ↗</a> &middot; <a href="../../playground/">train a live Transformer in your browser →</a>.</p>
         </div>
         <div class="pre run-tabs">
-          <button type="button" data-run-id="baseline" aria-pressed="true">Healthy Baseline</button>
+          <button type="button" data-run-id="timemachine" aria-pressed="true">500-Step Time Machine</button>
+          <button type="button" data-run-id="baseline" aria-pressed="false">200-Step Baseline</button>
           <button type="button" data-run-id="lr_explosion" aria-pressed="false">LR Explosion (0.8)</button>
           <button type="button" data-run-id="memorization" aria-pressed="false">8-Doc Memorization</button>
         </div>
@@ -1333,7 +1334,7 @@ def build_all():
   <p class="signature">Read in order (01 → 07) or jump anywhere &middot; <a href="#verification">Methods &amp; labels</a> &middot; <a href="#corrections">Status</a> &middot; <a href="../about/">About</a></p>
 </div></section>
 <section class="band alt index-roadmap-band"><div class="guide-wrap">
-  <div class="starter-row"><span class="starter-lbl">Jump to a toy or workbench:</span> {"".join(starters)}</div>
+  <div class="starter-row"><span class="starter-lbl">Jump straight in:</span> <a href="../playground/">Live Browser Transformer Playground →</a><a href="read-chinchilla/">Annotated Paper: Chinchilla →</a>{"".join(starters)}</div>
   <div class="chapters-grid">{cards}</div>
   <div class="chapter gratitude" style="margin-top:20px">
     <span class="kicker">Open Research Commons · {len(papers)} metadata-checked papers</span>
@@ -1399,6 +1400,8 @@ def build_sitemaps():
             (f'https://openpretrain.ai/guides/{g["slug"]}/', g.get("verified_date", latest_date), "0.9")
             for g in chapters
         ],
+        ("https://openpretrain.ai/guides/read-chinchilla/", latest_date, "0.9"),
+        ("https://openpretrain.ai/playground/", latest_date, "0.9"),
         ("https://openpretrain.ai/about/", latest_date, "0.8"),
         ("https://openpretrain.ai/sitemap/", latest_date, "0.5"),
     ]
@@ -1566,6 +1569,8 @@ def build_sitemaps():
       <ul class="sitemap-list">
         <li><a href="../#papers">Searchable {len(papers)}-paper arXiv catalog</a><a class="sm-lab" href="../#papers">Browse →</a></li>
         <li><a href="../guides/">Interactive Guides overview</a><a class="sm-lab" href="../guides/">Explore →</a></li>
+        <li><a href="../playground/">Micro-Hatchling Live Browser Transformer Playground</a><a class="sm-lab" href="../playground/">Train live →</a></li>
+        <li><a href="../guides/read-chinchilla/">Annotated First Paper: Chinchilla (arXiv:2203.15556)</a><a class="sm-lab" href="../guides/read-chinchilla/">Read →</a></li>
         <li><a href="../#calculators">Standalone quick calculators</a><a class="sm-lab" href="../#calculators">Open →</a></li>
         <li><a href="../#contribute">Contribute papers, corrections, or ablations</a><a class="sm-lab" href="../#contribute">Join →</a></li>
       </ul>

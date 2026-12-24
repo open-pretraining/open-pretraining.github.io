@@ -105,7 +105,27 @@
           <span>Budget FLOPs, VRAM, KV cache, rollouts &amp; QLoRA</span>
         </a>
       </section>
+      <div class="wrap new-strip" id="new-strip" aria-label="New interactive additions">
+        <span class="ns-badge">New</span>
+        <a href="playground/">Train a live Transformer in your browser (Playground) →</a>
+        <span class="ns-sep" aria-hidden="true">·</span>
+        <a href="guides/read-chinchilla/">Read your first real paper: Annotated Chinchilla →</a>
+      </div>
       <section class="wrap library" id="papers">
+        <div class="playlists" id="playlists" role="group" aria-label="Curated reading playlists">
+          <button type="button" class="pl-btn active" data-playlist="all" aria-pressed="true">
+            All 214 papers
+          </button>
+          <button type="button" class="pl-btn" data-playlist="canon" aria-pressed="false">
+            Core Canon (10)
+          </button>
+          <button type="button" class="pl-btn" data-playlist="dragon" aria-pressed="false">
+            8 GB Dragon Stack (10)
+          </button>
+          <button type="button" class="pl-btn" data-playlist="frontier" aria-pressed="false">
+            2025–2026 Frontier (10)
+          </button>
+        </div>
         <div class="controls">
           <h2>Research papers <span id="count"></span></h2>
           <label class="search"
@@ -134,6 +154,124 @@
             ><span data-icon="chevron"></span
           ></label>
         </div>
+        <details class="lineage-box" id="lineage-box">
+          <summary>
+            <span class="lb-title">Family tree of modern LLMs</span>
+            <span class="lb-sub">3 lineages · click any paper to inspect</span>
+          </summary>
+          <div class="lineage-wrap">
+            <svg
+              class="lineage-svg"
+              viewBox="0 0 820 220"
+              width="820"
+              height="220"
+              role="img"
+              aria-label="Family tree of modern LLMs across Memory and Attention, Learning and Stability, and Scaling and Reasoning. Click any paper node to open its details."
+            >
+              <defs>
+                <marker id="lt-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#2C4A6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <marker id="lt-arr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <marker id="lt-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#1B7A54" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+              </defs>
+              <!-- Lane 1: Memory & Attention -->
+              <text class="lt-lane lt-b" x="12" y="38">MEMORY &amp;</text>
+              <text class="lt-lane lt-b" x="12" y="52">ATTENTION</text>
+              <line class="lt-edge lt-eb" x1="274" y1="41" x2="292" y2="41" marker-end="url(#lt-arr-b)" />
+              <line class="lt-edge lt-eb" x1="407" y1="41" x2="425" y2="41" marker-end="url(#lt-arr-b)" />
+              <line class="lt-edge lt-eb" x1="540" y1="41" x2="558" y2="41" marker-end="url(#lt-arr-b)" />
+              <line class="lt-edge lt-eb" x1="673" y1="41" x2="691" y2="41" marker-end="url(#lt-arr-b)" />
+              <g class="lt-node lt-nb" data-paper-id="1706.03762" role="button" tabindex="0" aria-label="Attention Is All You Need (2017)">
+                <rect x="162" y="22" width="112" height="38" rx="8" />
+                <text class="lt-name" x="218" y="39">Attention</text>
+                <text class="lt-yr" x="218" y="53">'17 · 1706.03762</text>
+              </g>
+              <g class="lt-node lt-nb" data-paper-id="2104.09864" role="button" tabindex="0" aria-label="RoFormer / RoPE (2021)">
+                <rect x="295" y="22" width="112" height="38" rx="8" />
+                <text class="lt-name" x="351" y="39">RoPE</text>
+                <text class="lt-yr" x="351" y="53">'21 · 2104.09864</text>
+              </g>
+              <g class="lt-node lt-nb" data-paper-id="2205.14135" role="button" tabindex="0" aria-label="FlashAttention (2022)">
+                <rect x="428" y="22" width="112" height="38" rx="8" />
+                <text class="lt-name" x="484" y="39">FlashAttn</text>
+                <text class="lt-yr" x="484" y="53">'22 · 2205.14135</text>
+              </g>
+              <g class="lt-node lt-nb" data-paper-id="2305.13245" role="button" tabindex="0" aria-label="Grouped-Query Attention (2023)">
+                <rect x="561" y="22" width="112" height="38" rx="8" />
+                <text class="lt-name" x="617" y="39">GQA</text>
+                <text class="lt-yr" x="617" y="53">'23 · 2305.13245</text>
+              </g>
+              <g class="lt-node lt-nb" data-paper-id="2405.04434" role="button" tabindex="0" aria-label="DeepSeek-V2 MLA (2024)">
+                <rect x="694" y="22" width="112" height="38" rx="8" />
+                <text class="lt-name" x="750" y="39">MLA</text>
+                <text class="lt-yr" x="750" y="53">'24 · 2405.04434</text>
+              </g>
+              <!-- Lane 2: Learning & Stability -->
+              <text class="lt-lane lt-o" x="12" y="107">LEARNING &amp;</text>
+              <text class="lt-lane lt-o" x="12" y="121">STABILITY</text>
+              <line class="lt-edge lt-eo" x1="274" y1="110" x2="292" y2="110" marker-end="url(#lt-arr-o)" />
+              <line class="lt-edge lt-eo" x1="407" y1="110" x2="425" y2="110" marker-end="url(#lt-arr-o)" />
+              <line class="lt-edge lt-eo" x1="540" y1="110" x2="558" y2="110" marker-end="url(#lt-arr-o)" />
+              <g class="lt-node lt-no" data-paper-id="1711.05101" role="button" tabindex="0" aria-label="AdamW (2017)">
+                <rect x="162" y="91" width="112" height="38" rx="8" />
+                <text class="lt-name" x="218" y="108">AdamW</text>
+                <text class="lt-yr" x="218" y="122">'17 · 1711.05101</text>
+              </g>
+              <g class="lt-node lt-no" data-paper-id="2404.06395" role="button" tabindex="0" aria-label="MiniCPM WSD Schedule (2024)">
+                <rect x="295" y="91" width="112" height="38" rx="8" />
+                <text class="lt-name" x="351" y="108">WSD</text>
+                <text class="lt-yr" x="351" y="122">'24 · 2404.06395</text>
+              </g>
+              <g class="lt-node lt-no" data-paper-id="2502.16982" role="button" tabindex="0" aria-label="Muon is Scalable (2025)">
+                <rect x="428" y="91" width="112" height="38" rx="8" />
+                <text class="lt-name" x="484" y="108">Muon</text>
+                <text class="lt-yr" x="484" y="122">'25 · 2502.16982</text>
+              </g>
+              <g class="lt-node lt-no" data-paper-id="2507.20534" role="button" tabindex="0" aria-label="Kimi K2 QK-Clip (2025)">
+                <rect x="561" y="91" width="112" height="38" rx="8" />
+                <text class="lt-name" x="617" y="108">QK-Clip</text>
+                <text class="lt-yr" x="617" y="122">'25 · 2507.20534</text>
+              </g>
+              <!-- Lane 3: Scaling & Reasoning -->
+              <text class="lt-lane lt-g" x="12" y="176">SCALING &amp;</text>
+              <text class="lt-lane lt-g" x="12" y="190">REASONING</text>
+              <line class="lt-edge lt-eg" x1="274" y1="179" x2="292" y2="179" marker-end="url(#lt-arr-g)" />
+              <line class="lt-edge lt-eg" x1="407" y1="179" x2="425" y2="179" marker-end="url(#lt-arr-g)" />
+              <line class="lt-edge lt-eg" x1="540" y1="179" x2="558" y2="179" marker-end="url(#lt-arr-g)" />
+              <line class="lt-edge lt-eg" x1="673" y1="179" x2="691" y2="179" marker-end="url(#lt-arr-g)" />
+              <g class="lt-node lt-ng" data-paper-id="2001.08361" role="button" tabindex="0" aria-label="Kaplan Scaling Laws (2020)">
+                <rect x="162" y="160" width="112" height="38" rx="8" />
+                <text class="lt-name" x="218" y="177">Kaplan</text>
+                <text class="lt-yr" x="218" y="191">'20 · 2001.08361</text>
+              </g>
+              <g class="lt-node lt-ng" data-paper-id="2203.15556" role="button" tabindex="0" aria-label="Chinchilla Scaling Laws (2022)">
+                <rect x="295" y="160" width="112" height="38" rx="8" />
+                <text class="lt-name" x="351" y="177">Chinchilla</text>
+                <text class="lt-yr" x="351" y="191">'22 · 2203.15556</text>
+              </g>
+              <g class="lt-node lt-ng" data-paper-id="2106.09685" role="button" tabindex="0" aria-label="LoRA (2021)">
+                <rect x="428" y="160" width="112" height="38" rx="8" />
+                <text class="lt-name" x="484" y="177">LoRA</text>
+                <text class="lt-yr" x="484" y="191">'21 · 2106.09685</text>
+              </g>
+              <g class="lt-node lt-ng" data-paper-id="2305.18290" role="button" tabindex="0" aria-label="Direct Preference Optimization (2023)">
+                <rect x="561" y="160" width="112" height="38" rx="8" />
+                <text class="lt-name" x="617" y="177">DPO</text>
+                <text class="lt-yr" x="617" y="191">'23 · 2305.18290</text>
+              </g>
+              <g class="lt-node lt-ng" data-paper-id="2501.12948" role="button" tabindex="0" aria-label="DeepSeek-R1 GRPO (2025)">
+                <rect x="694" y="160" width="112" height="38" rx="8" />
+                <text class="lt-name" x="750" y="177">GRPO / R1</text>
+                <text class="lt-yr" x="750" y="191">'25 · 2501.12948</text>
+              </g>
+            </svg>
+          </div>
+        </details>
         <p id="summary" class="sr" role="status"></p>
         <div id="results"><p>Loading papers…</p></div>
         <div id="pages"></div>

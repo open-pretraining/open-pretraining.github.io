@@ -462,12 +462,131 @@
         return tokens;
       };
 
+      const fatalDecoder = new TextDecoder("utf-8", { fatal: true });
+      const DRAGON_WORD_RE = / ?[A-Za-z]+| ?[0-9]+| ?[^\sA-Za-z0-9]+|\s+/g;
+      const dragonState = { status: "idle", model: null, promise: null };
+
+      const buildDragonModel = (data) => {
+        const firstMergeId = Number.isFinite(data?.first_merge_id) ? data.first_merge_id : 257;
+        const eotId = Number.isFinite(data?.eot_id) ? data.eot_id : 256;
+        const merges = Array.isArray(data?.merges) ? data.merges : [];
+        const rank = new Map();
+        const vocab = new Map();
+        for (let b = 0; b < 256; b++) vocab.set(b, [b]);
+        vocab.set(eotId, [10, 10]);
+        for (let i = 0; i < merges.length; i++) {
+          const pair = merges[i];
+          if (!Array.isArray(pair) || pair.length !== 2) continue;
+          const a = pair[0];
+          const b = pair[1];
+          const newId = firstMergeId + i;
+          rank.set(a * 65536 + b, newId);
+          const va = vocab.get(a);
+          const vb = vocab.get(b);
+          if (va && vb) vocab.set(newId, va.concat(vb));
+        }
+        return { firstMergeId, eotId, vocabSize: Number(data?.vocab_size) || firstMergeId + merges.length, rank, vocab, cache: new Map() };
+      };
+
+      const mergeDragonChunk = (chunk, model) => {
+        const cached = model.cache.get(chunk);
+        if (cached) return cached;
+        let ids = Array.from(encoder.encode(chunk));
+        while (ids.length >= 2) {
+          let bestRank = 1e9;
+          let bestA = -1;
+          let bestB = -1;
+          for (let i = 0; i < ids.length - 1; i++) {
+            const r = model.rank.get(ids[i] * 65536 + ids[i + 1]);
+            if (r !== undefined && r < bestRank) {
+              bestRank = r;
+              bestA = ids[i];
+              bestB = ids[i + 1];
+            }
+          }
+          if (bestRank === 1e9) break;
+          const next = [];
+          for (let i = 0; i < ids.length; ) {
+            if (i + 1 < ids.length && ids[i] === bestA && ids[i + 1] === bestB) {
+              next.push(bestRank);
+              i += 2;
+            } else {
+              next.push(ids[i]);
+              i += 1;
+            }
+          }
+          ids = next;
+        }
+        if (model.cache.size < 4096) model.cache.set(chunk, ids);
+        return ids;
+      };
+
+      const formatDragonToken = (id, bytes) => {
+        const hex = bytes.map((b) => "0x" + b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+        try {
+          const decoded = fatalDecoder.decode(Uint8Array.from(bytes));
+          const hasControl = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(decoded);
+          if (hasControl) {
+            return { raw: decoded, display: hex, bytes, isByte: true, id, hint: "control byte" };
+          }
+          const display = decoded
+            .replace(/\r\n|\n|\r/g, "↵")
+            .replace(/\t/g, "⇥")
+            .replace(/ /g, "·");
+          return { raw: decoded, display: display || hex, bytes, isByte: false, id, hint: "" };
+        } catch {
+          return { raw: "", display: hex, bytes, isByte: true, id, hint: "partial UTF-8 byte" };
+        }
+      };
+
+      const tokenizeDragon = (text, model) => {
+        const tokens = [];
+        if (!model) {
+          // Offline fallback: raw UTF-8 bytes 0..255
+          const rawBytes = Array.from(encoder.encode(text));
+          for (const b of rawBytes) tokens.push(formatDragonToken(b, [b]));
+          return tokens;
+        }
+        for (const m of text.matchAll(DRAGON_WORD_RE)) {
+          const ids = mergeDragonChunk(m[0], model);
+          for (const id of ids) {
+            const bytes = model.vocab.get(id) || [id & 0xff];
+            tokens.push(formatDragonToken(id, bytes));
+          }
+        }
+        return tokens;
+      };
+
+      const ensureDragonLoaded = (onDone) => {
+        if (dragonState.status === "ready" || dragonState.status === "error") return;
+        if (!dragonState.promise) {
+          dragonState.status = "loading";
+          dragonState.promise = fetch("../../data/dragon_bpe.json")
+            .then((res) => {
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return res.json();
+            })
+            .then((data) => {
+              dragonState.model = buildDragonModel(data);
+              dragonState.status = "ready";
+            })
+            .catch(() => {
+              dragonState.model = null;
+              dragonState.status = "error";
+            })
+            .finally(() => {
+              if (typeof onDone === "function") onDone();
+            });
+        }
+      };
+
       let mode = "en50k";
 
       body.innerHTML = `
         <div class="tbtn-row">
           <button type="button" class="tbtn" data-tm="en50k" aria-pressed="true">50k English BPE</button>
           <button type="button" class="tbtn" data-tm="multi262k" aria-pressed="false">262k Multilingual</button>
+          <button type="button" class="tbtn" data-tm="dragon1k" aria-pressed="false">Dragon BPE (real 1k)</button>
         </div>
         <div class="tbtn-row" data-ts-samples>
           ${SAMPLES.map(([lbl], i) => `<button type="button" class="tbtn" data-ts="${i}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(lbl)}</button>`).join("")}
@@ -494,28 +613,55 @@
       const render = () => {
         const text = ta.value || "";
         const totalBytes = encoder.encode(text).length;
-        const toks = text.length ? tokenize(text, mode) : [];
+
+        if (mode === "dragon1k" && dragonState.status === "loading") {
+          chipsEl.innerHTML = `<span style="color:#8FA4C2;font-size:13px">Loading real Dragon BPE merge table (1,024 uint16 tokens)…</span>`;
+          statsEl.innerHTML = `
+            <div class="el-stat sky"><span>UTF-8 bytes</span><b>${fmt(totalBytes, 0)} B</b></div>
+            <div class="el-stat"><span>Tokens</span><b>—</b></div>
+            <div class="el-stat ok"><span>Bytes / tok</span><b>—</b></div>
+            <div class="el-stat ok"><span>1B-tok shard</span><b>2.0 GB (uint16)</b></div>
+          `;
+          return;
+        }
+
+        const isDragon = mode === "dragon1k";
+        const toks = text.length
+          ? isDragon
+            ? tokenizeDragon(text, dragonState.model)
+            : tokenize(text, mode)
+          : [];
         const bpt = toks.length ? totalBytes / toks.length : 0;
 
         if (!toks.length) {
           chipsEl.innerHTML = `<span style="color:#8FA4C2;font-size:13px">Type or pick a sample above to see token boundaries.</span>`;
         } else {
-          chipsEl.innerHTML = toks
-            .slice(0, 180)
-            .map((t, idx) => {
-              const hex = t.bytes.map((b) => "0x" + b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
-              const tip = `${t.bytes.length} UTF-8 byte${t.bytes.length === 1 ? "" : "s"}: ${hex}${t.hint ? ` (byte of ${t.hint})` : ""}`;
-              const [bg, bd] = t.isByte
-                ? ["rgba(240,113,132,0.26)", "rgba(240,113,132,0.62)"]
-                : CHIP_PAL[idx % CHIP_PAL.length];
-              const sub = t.isByte
-                ? `<small class="tok-b">1B</small>`
-                : t.bytes.length > 1 && /[^\x00-\x7f]/.test(t.raw)
-                  ? `<small class="tok-b">${t.bytes.length}B</small>`
-                  : "";
-              return `<span class="tok-chip" style="background:${bg};border-color:${bd}" title="${esc(tip)}">${esc(t.display)}${sub}</span>`;
-            })
-            .join("");
+          const offlineBanner =
+            isDragon && dragonState.status === "error"
+              ? `<div style="width:100%;color:#F39C4B;font-size:11.5px;margin-bottom:4px">Offline fallback: showing raw UTF-8 byte IDs (0–255) because <code>dragon_bpe.json</code> could not be loaded.</div>`
+              : "";
+          chipsEl.innerHTML =
+            offlineBanner +
+            toks
+              .slice(0, 180)
+              .map((t, idx) => {
+                const hex = t.bytes.map((b) => "0x" + b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+                const tip = isDragon
+                  ? `Token #${t.id} (uint16) · ${t.bytes.length} UTF-8 byte${t.bytes.length === 1 ? "" : "s"}: ${hex}${t.hint ? ` (${t.hint})` : ""}`
+                  : `${t.bytes.length} UTF-8 byte${t.bytes.length === 1 ? "" : "s"}: ${hex}${t.hint ? ` (byte of ${t.hint})` : ""}`;
+                const [bg, bd] = t.isByte
+                  ? ["rgba(240,113,132,0.26)", "rgba(240,113,132,0.62)"]
+                  : CHIP_PAL[idx % CHIP_PAL.length];
+                const sub = isDragon
+                  ? `<small class="tok-b">#${t.id}</small>`
+                  : t.isByte
+                    ? `<small class="tok-b">1B</small>`
+                    : t.bytes.length > 1 && /[^\x00-\x7f]/.test(t.raw)
+                      ? `<small class="tok-b">${t.bytes.length}B</small>`
+                      : "";
+                return `<span class="tok-chip" style="background:${bg};border-color:${bd}" title="${esc(tip)}">${esc(t.display)}${sub}</span>`;
+              })
+              .join("");
         }
 
         const shardCls = mode === "multi262k" ? "warn" : "ok";
@@ -532,6 +678,9 @@
         b.onclick = () => {
           mode = b.dataset.tm;
           modeBtns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          if (mode === "dragon1k" && dragonState.status === "idle") {
+            ensureDragonLoaded(() => render());
+          }
           render();
         };
       });
@@ -728,10 +877,103 @@
         },
       ];
 
+      const STOP_WORDS = new Set(["the", "a", "an", "on", "at", "her", "was", "too", "because", "before"]);
+      const AFFINITY = {
+        animal: ["cross", "tired", "it", "didn't", "street"],
+        "didn't": ["cross", "animal", "street", "because", "tired", "wide"],
+        cross: ["animal", "street", "didn't", "wide", "tired"],
+        street: ["cross", "wide", "it", "animal", "the"],
+        because: ["didn't", "cross", "tired", "wide", "it"],
+        it: ["animal", "street", "tired", "wide", "cross"],
+        was: ["it", "tired", "wide", "animal", "street"],
+        too: ["tired", "wide", "was", "it"],
+        tired: ["animal", "it", "too", "was", "didn't"],
+        wide: ["street", "it", "too", "was", "cross"],
+        she: ["sat", "checked", "her", "bank", "account"],
+        sat: ["she", "bank", "river", "dusk", "mossy"],
+        on: ["sat", "bank", "river", "mossy"],
+        mossy: ["river", "bank", "sat", "dusk"],
+        river: ["bank", "mossy", "sat", "dusk"],
+        bank: ["river", "mossy", "savings", "account", "sat", "checked"],
+        at: ["dusk", "sat", "bank"],
+        dusk: ["sat", "bank", "river", "mossy"],
+        checked: ["she", "account", "bank", "savings", "rent"],
+        her: ["she", "savings", "account", "checked"],
+        savings: ["bank", "account", "checked", "rent"],
+        account: ["bank", "savings", "checked", "rent", "her"],
+        before: ["rent", "checked", "account"],
+        rent: ["account", "savings", "checked", "bank", "before"],
+      };
+      const ARC_PALETTE = ["#53C99B", "#7BAAF0", "#F39C4B", "#B695F8", "#8FA4C2"];
+      const normWord = (w) => w.toLowerCase().replace(/[^a-z']/g, "");
+
+      const normalizeWeights = (rawArcs) => {
+        const valid = rawArcs.filter((a) => Number.isFinite(a[1]) && a[1] > 0);
+        const total = valid.reduce((acc, a) => acc + a[1], 0);
+        if (!valid.length || total <= 0) return [];
+        const exact = valid.map(([ti, wt, col]) => ({
+          ti,
+          col,
+          raw: (wt / total) * 100,
+          floored: Math.floor((wt / total) * 100),
+        }));
+        let rem = 100 - exact.reduce((acc, x) => acc + x.floored, 0);
+        const order = [...exact].sort((a, b) => (b.raw - b.floored) - (a.raw - a.floored));
+        for (let k = 0; k < rem; k++) order[k % order.length].floored += 1;
+        return exact
+          .filter((x) => x.floored > 0)
+          .map((x) => [x.ti, x.floored, x.col]);
+      };
+
+      const computeArcsFor = (c, srcIdx, causalOn) => {
+        if (causalOn && srcIdx === 0) {
+          return [[0, 100, "#7BAAF0"]];
+        }
+        if (srcIdx === c.src) {
+          if (!causalOn) return c.arcs;
+          const back = c.arcs.filter(([ti]) => ti <= srcIdx);
+          if (back.length) return normalizeWeights(back);
+        }
+        const srcNorm = normWord(c.words[srcIdx]);
+        const aff = AFFINITY[srcNorm] || [];
+        const scored = [];
+        for (let i = 0; i < c.words.length; i++) {
+          if (i === srcIdx) continue;
+          if (causalOn && i > srcIdx) continue;
+          const wn = normWord(c.words[i]);
+          const dist = Math.abs(i - srcIdx);
+          let sc = 0.25 / (1 + 0.35 * dist);
+          if (!STOP_WORDS.has(wn)) sc += 0.45 / (1 + 0.18 * dist);
+          if (srcNorm === "the" && i === srcIdx + 1) sc += 2.6;
+          if (wn === "the" && i === srcIdx - 1) sc += 0.55;
+          const affIdx = aff.indexOf(wn);
+          if (affIdx !== -1) sc += 2.4 - affIdx * 0.32;
+          const revAff = AFFINITY[wn] || [];
+          if (revAff.includes(srcNorm)) sc += 0.75;
+          scored.push({ ti: i, sc });
+        }
+        if (!scored.length) return [[srcIdx, 100, "#7BAAF0"]];
+        scored.sort((a, b) => b.sc - a.sc || a.ti - b.ti);
+        const top = scored.slice(0, Math.min(4, scored.length));
+        const maxSc = top[0].sc;
+        const withTemp = top.map((item, rank) => {
+          const expW = Math.exp((item.sc - maxSc) * 1.15);
+          const col = rank < 3 ? ARC_PALETTE[rank] : "#8FA4C2";
+          return [item.ti, expW, col];
+        });
+        return normalizeWeights(withTemp);
+      };
+
       let curIdx = 0;
+      let activeSrc = CASES[0].src;
+      let causalOn = false;
 
       body.innerHTML = `
         <div class="tbtn-row" data-aa-btns></div>
+        <div class="tbtn-row" data-aa-mask>
+          <button type="button" class="tbtn" data-causal="0" aria-pressed="true">Bidirectional (encoder)</button>
+          <button type="button" class="tbtn" data-causal="1" aria-pressed="false">Causal mask: ON (decoder)</button>
+        </div>
         <div class="el-svg-box">
           <svg viewBox="0 0 560 162" role="img" aria-label="Attention arcs connecting a focus word to context words" data-aa-svg></svg>
         </div>
@@ -739,11 +981,13 @@
       `;
 
       const btnsEl = body.querySelector("[data-aa-btns]");
+      const maskBtns = [...body.querySelectorAll("[data-causal]")];
       const svg = body.querySelector("[data-aa-svg]");
       const noteEl = body.querySelector("[data-aa-note]");
 
       const render = () => {
         const c = CASES[curIdx];
+        activeSrc = clamp(activeSrc, 0, c.words.length - 1);
         btnsEl.innerHTML = CASES.map(
           (item, i) =>
             `<button type="button" class="tbtn" data-aa="${i}" aria-pressed="${i === curIdx ? "true" : "false"}">${esc(item.label)}</button>`,
@@ -751,9 +995,15 @@
         btnsEl.querySelectorAll("[data-aa]").forEach((b) => {
           b.onclick = () => {
             curIdx = Number(b.dataset.aa);
+            activeSrc = CASES[curIdx].src;
             render();
           };
         });
+        maskBtns.forEach((b) =>
+          b.setAttribute("aria-pressed", (b.dataset.causal === "1") === causalOn ? "true" : "false"),
+        );
+
+        const arcs = computeArcsFor(c, activeSrc, causalOn);
 
         // Compute proportional word slot centers inside 12..548
         const weights = c.words.map((w) => Math.max(3.6, w.length + 1.4));
@@ -771,14 +1021,26 @@
         });
 
         const baseY = 122;
-        const srcX = centers[c.src];
-        const targetMap = new Map(c.arcs.map(([ti, pct, col]) => [ti, { pct, col }]));
+        const srcX = centers[activeSrc];
+        const targetMap = new Map(arcs.map(([ti, pct, col]) => [ti, { pct, col }]));
 
-        let s = `<text x="14" y="18" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">ATTENTION FROM "${esc(c.words[c.src].toUpperCase())}"</text>`;
+        let s = `<text x="14" y="18" fill="#7BAAF0" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">ATTENTION FROM "${esc(c.words[activeSrc].toUpperCase())}"${causalOn ? " · CAUSAL MASK" : ""}</text>`;
+        s += `<text x="546" y="18" text-anchor="end" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="9.5">Click any word to inspect its arcs</text>`;
 
         // Draw low-weight arcs first, top-weight arcs on top
-        const orderedArcs = [...c.arcs].sort((a, b) => a[1] - b[1]);
+        const orderedArcs = [...arcs].sort((a, b) => a[1] - b[1]);
         orderedArcs.forEach(([ti, pct, col]) => {
+          if (ti === activeSrc) {
+            // Self-attention loop (e.g. token 0 under causal mask)
+            const loopX = srcX;
+            const ctrlY = baseY - 62;
+            s += `<path d="M${(loopX - 7).toFixed(1)},${baseY - 2} C${(loopX - 24).toFixed(1)},${ctrlY.toFixed(1)} ${(loopX + 24).toFixed(1)},${ctrlY.toFixed(1)} ${(loopX + 7).toFixed(1)},${baseY - 2}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round"/>`;
+            const badgeX = clamp(loopX, 26, 534);
+            const badgeY = baseY - 52;
+            s += `<rect x="${(badgeX - 21).toFixed(1)}" y="${(badgeY - 10).toFixed(1)}" width="42" height="18" rx="9" fill="#080E1A" stroke="${col}" stroke-width="1.3"/>`;
+            s += `<text x="${badgeX.toFixed(1)}" y="${(badgeY + 2.5).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">${pct}%</text>`;
+            return;
+          }
           const tx = centers[ti];
           const midX = (srcX + tx) / 2;
           const dist = Math.abs(srcX - tx);
@@ -794,22 +1056,78 @@
           }
         });
 
-        // Draw word pills along bottom row
+        // Draw clickable word pills along bottom row
         c.words.forEach((w, idx) => {
           const cx = centers[idx];
           const pw = Math.max(26, widths[idx] - 4);
-          const isSrc = idx === c.src;
-          const hit = targetMap.get(idx);
-          const fill = isSrc ? "#1E3A5F" : hit && hit.pct >= 20 ? "#132B28" : "#101B2E";
-          const stroke = isSrc ? "#7BAAF0" : hit && hit.pct >= 20 ? hit.col : "#243854";
-          const txtCol = isSrc ? "#FFFFFF" : hit && hit.pct >= 20 ? "#FFFFFF" : "#A9B9D1";
-          s += `<rect x="${(cx - pw / 2).toFixed(1)}" y="${baseY}" width="${pw.toFixed(1)}" height="28" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isSrc || (hit && hit.pct >= 20) ? 1.8 : 1}"/>`;
-          s += `<text x="${cx.toFixed(1)}" y="${baseY + 18}" text-anchor="middle" fill="${txtCol}" font-family="Inter,sans-serif" font-size="${c.words.length > 9 ? 10.8 : 12}" font-weight="${isSrc || (hit && hit.pct >= 20) ? 700 : 500}">${esc(w)}</text>`;
+          const isSrc = idx === activeSrc;
+          const isMasked = causalOn && idx > activeSrc;
+          const hit = isMasked ? null : targetMap.get(idx);
+          const fill = isSrc ? "#1E3A5F" : isMasked ? "#0B1322" : hit && hit.pct >= 20 ? "#132B28" : "#101B2E";
+          const stroke = isSrc ? "#7BAAF0" : isMasked ? "#1F3048" : hit && hit.pct >= 20 ? hit.col : "#243854";
+          const txtCol = isSrc ? "#FFFFFF" : isMasked ? "#536782" : hit && hit.pct >= 20 ? "#FFFFFF" : "#A9B9D1";
+          s += `<g data-word-idx="${idx}" style="cursor:pointer" role="button" tabindex="0" aria-label="Focus attention on ${esc(w)}">`;
+          if (isMasked) {
+            s += `<rect x="${(cx - 12).toFixed(1)}" y="${baseY - 17}" width="24" height="14" rx="7" fill="#0D1729" stroke="#2D4261" stroke-width="1"/>`;
+            s += `<text x="${cx.toFixed(1)}" y="${baseY - 7}" text-anchor="middle" fill="#7D93B2" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">−∞</text>`;
+          }
+          s += `<rect x="${(cx - pw / 2).toFixed(1)}" y="${baseY}" width="${pw.toFixed(1)}" height="28" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isSrc || (hit && hit.pct >= 20) ? 1.8 : 1}"${isMasked ? ' stroke-dasharray="3 2" opacity="0.6"' : ""}/>`;
+          s += `<text x="${cx.toFixed(1)}" y="${baseY + 18}" text-anchor="middle" fill="${txtCol}" font-family="Inter,sans-serif" font-size="${c.words.length > 9 ? 10.8 : 12}" font-weight="${isSrc || (hit && hit.pct >= 20) ? 700 : 500}"${isMasked ? ' opacity="0.65"' : ""}>${esc(w)}</text>`;
+          s += `</g>`;
         });
 
         svg.innerHTML = s;
-        noteEl.innerHTML = c.note;
+
+        const srcWord = c.words[activeSrc];
+        if (causalOn && activeSrc === 0) {
+          noteEl.innerHTML = `<b>First token under causal mask:</b> <code>"${esc(srcWord)}"</code> has no earlier tokens to read, and every future word is masked to <code>−∞</code> before softmax—so it puts <b>100%</b> self-attention on itself.`;
+        } else if (activeSrc === c.src && !causalOn) {
+          noteEl.innerHTML = c.note;
+        } else {
+          const topSorted = [...arcs].sort((a, b) => b[1] - a[1]);
+          const top1 = topSorted[0];
+          const top2 = topSorted[1];
+          const maskedCount = causalOn ? c.words.length - 1 - activeSrc : 0;
+          const topSummary = top2
+            ? `<b>${top1[1]}%</b> on <b>"${esc(c.words[top1[0]])}"</b> and <b>${top2[1]}%</b> on <b>"${esc(c.words[top2[0]])}"</b>`
+            : `<b>${top1[1]}%</b> on <b>"${esc(c.words[top1[0]])}"</b>`;
+          if (causalOn) {
+            noteEl.innerHTML =
+              maskedCount > 0
+                ? `<b>Causal mask active:</b> ${maskedCount} future word${maskedCount === 1 ? "" : "s"} to the right ${maskedCount === 1 ? "gets" : "get"} <code>−∞</code> (0% weight), renormalizing <code>"${esc(srcWord)}"</code>'s backward attention to 100% (${topSummary}). Click the last word to see full backward context!`
+                : `<b>Final token (causal):</b> <code>"${esc(srcWord)}"</code> sits at the end so nothing is masked—it attends backward with ${topSummary}.`;
+          } else {
+            noteEl.innerHTML = `<b>Inspecting "${esc(srcWord)}" (bidirectional):</b> routes ${topSummary}. Toggle <b>Causal mask: ON</b> to block future words to the right.`;
+          }
+        }
       };
+
+      maskBtns.forEach((b) => {
+        b.onclick = () => {
+          causalOn = b.dataset.causal === "1";
+          render();
+        };
+      });
+
+      const pickWordFromTarget = (target) => {
+        const g = target && target.closest ? target.closest("[data-word-idx]") : null;
+        if (!g) return;
+        const idx = Number(g.dataset.wordIdx);
+        if (Number.isInteger(idx) && idx >= 0) {
+          activeSrc = idx;
+          render();
+        }
+      };
+      svg.addEventListener("click", (ev) => pickWordFromTarget(ev.target));
+      svg.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          const g = ev.target && ev.target.closest ? ev.target.closest("[data-word-idx]") : null;
+          if (g) {
+            ev.preventDefault();
+            pickWordFromTarget(g);
+          }
+        }
+      });
 
       render();
     },
@@ -935,10 +1253,11 @@
        ------------------------------------------------------------------- */
     opt_valley(body) {
       let rot = 45;
-      let opt = "muon";
+      let opt = "all";
       const NSTEPS = 30;
       const KAPPA = 16;
       let stepN = NSTEPS;
+      let startWorld = null; // null => canonical toWorld(-1.08, 0.28)
       let timer = null;
 
       body.innerHTML = `
@@ -956,13 +1275,14 @@
           <button type="button" class="tbtn" data-rot="45" aria-pressed="true">45° Rotated canyon</button>
         </div>
         <div class="tbtn-row">
+          <button type="button" class="tbtn" data-opt="all" aria-pressed="true">Race all 3</button>
           <button type="button" class="tbtn" data-opt="sgd" aria-pressed="false">SGD</button>
           <button type="button" class="tbtn" data-opt="adamw" aria-pressed="false">AdamW</button>
-          <button type="button" class="tbtn" data-opt="muon" aria-pressed="true">Muon</button>
+          <button type="button" class="tbtn" data-opt="muon" aria-pressed="false">Muon</button>
           <button type="button" class="tbtn tbtn-play" data-ov-play aria-pressed="false">▶ Animate steps</button>
         </div>
         <div class="el-svg-box">
-          <svg viewBox="0 0 480 222" role="img" aria-label="2D loss canyon trajectory comparing SGD, AdamW, and Muon" data-ov-svg></svg>
+          <svg viewBox="0 0 480 222" style="cursor:crosshair" role="img" aria-label="2D loss canyon trajectory comparing SGD, AdamW, and Muon. Click anywhere in the canyon to drop a new start point." data-ov-svg></svg>
         </div>
         <div class="el-stats" data-ov-stats></div>
         <p class="el-note-dark" data-ov-note></p>
@@ -976,7 +1296,7 @@
           ovPredBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === idx ? "true" : "false"));
           ovFb.innerHTML =
             (idx === 1 ? "Spot on — rotating breaks AdamW! " : "Surprise — rotating trips AdamW up! ") +
-            "Because AdamW scales each coordinate independently, twisting the valley 45° couples <code>x</code> and <code>y</code>. Click <b>AdamW</b> then <b>Muon</b> at 45° to compare.";
+            "Because AdamW scales each coordinate independently, twisting the valley 45° couples <code>x</code> and <code>y</code>. Watch <b>Race all 3</b> (or compare <b>AdamW</b> vs <b>Muon</b>) at 45°.";
         };
       });
 
@@ -987,7 +1307,11 @@
       const statsEl = body.querySelector("[data-ov-stats]");
       const noteEl = body.querySelector("[data-ov-note]");
 
-      const simulate = (kind, deg) => {
+      const CX = 240, CY = 122, SC = 78;
+      const WX = (x) => CX + x * SC;
+      const WY = (y) => CY - y * SC;
+
+      const simulate = (kind, deg, customStart) => {
         const rad = (deg * Math.PI) / 180;
         const cosT = Math.cos(rad);
         const sinT = Math.sin(rad);
@@ -1001,7 +1325,7 @@
           const [v, u] = toEig(x, y);
           return toWorld(v, KAPPA * u);
         };
-        let [x, y] = toWorld(-1.08, 0.28);
+        let [x, y] = customStart ? [customStart[0], customStart[1]] : toWorld(-1.08, 0.28);
         let mx = 0, my = 0, vx = 0, vy = 0;
         const pts = [[x, y]];
         let hit = null;
@@ -1033,8 +1357,8 @@
             x -= dx;
             y -= dy;
           }
-          x = clamp(x, -1.35, 1.35);
-          y = clamp(y, -1.0, 1.0);
+          x = clamp(x, -2.75, 2.75);
+          y = clamp(y, -1.12, 1.18);
           pts.push([x, y]);
           if (hit === null && lossAt(x, y) < 0.025) hit = t;
         }
@@ -1045,22 +1369,34 @@
         sgd: {
           nm: "SGD",
           col: "#F39C4B",
-          note: () => "<b>SGD bounces wall-to-wall:</b> Because the canyon is 16× steeper across than along, one shared learning rate zig-zags wildly and crawls toward the minimum.",
+          note: () => "<b>SGD bounces wall-to-wall:</b> Because the canyon is 16× steeper across than along, one shared learning rate zig-zags wildly and crawls toward the minimum. <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
         adamw: {
           nm: "AdamW",
           col: "#7BAAF0",
           note: (deg) =>
-            deg === 0
+            (deg === 0
               ? "<b>AdamW at 0°:</b> When the canyon lines up with the x/y axes, per-coordinate scaling handles the steepness cleanly."
-              : "<b>AdamW fooled at 45°:</b> Rotating the canyon couples x and y—diagonal scaling can't see the tilt, so it curves and overshoots.",
+              : "<b>AdamW fooled at 45°:</b> Rotating the canyon couples x and y—diagonal scaling can't see the tilt, so it curves and overshoots.") +
+            " <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
         muon: {
           nm: "Muon",
           col: "#53C99B",
-          note: () => "<b>Muon cuts straight to the minimum:</b> Orthogonalizing the gradient matrix equalizes every direction regardless of rotation angle.",
+          note: () => "<b>Muon cuts straight to the minimum:</b> Orthogonalizing the gradient matrix equalizes every direction regardless of rotation angle. <em>Click anywhere in the canyon to drop a new start point.</em>",
+        },
+        all: {
+          nm: "Race all 3",
+          col: "#53C99B",
+          note: (deg) =>
+            (deg === 0
+              ? "<b>3-way race at 0°:</b> Both AdamW and Muon descend cleanly when the valley aligns with the axes, while SGD bounces wall-to-wall."
+              : "<b>3-way race at 45°:</b> Rotating the valley trips up AdamW's axis-aligned scaling while Muon still cuts straight into <code>w*</code>.") +
+            " <em>Click anywhere in the canyon to drop a new start point.</em>",
         },
       };
+
+      const fmtSteps = (hit) => (hit ? `${hit} ${hit === 1 ? "step" : "steps"}` : `>${NSTEPS} steps`);
 
       const stopAnim = (done = false) => {
         if (timer !== null) {
@@ -1071,24 +1407,60 @@
         playBtn.textContent = done ? "↺ Replay steps" : "▶ Animate steps";
       };
 
-      const render = () => {
-        const sim = simulate(opt, rot);
-        const sgdSim = simulate("sgd", rot);
-        const meta = META[opt];
-        const slice = sim.pts.slice(0, stepN + 1);
-        const endPt = slice[slice.length - 1];
-        const curLoss = sim.lossAt(endPt[0], endPt[1]);
+      const startAnim = () => {
+        stopAnim(false);
+        stepN = 1;
+        playBtn.setAttribute("aria-pressed", "true");
+        playBtn.textContent = "❚❚ Pause";
+        render();
+        timer = setInterval(() => {
+          if (stepN >= NSTEPS) {
+            stopAnim(true);
+            return;
+          }
+          stepN += 1;
+          render();
+          if (stepN >= NSTEPS) stopAnim(true);
+        }, 85);
+      };
 
-        const cx = 240, cy = 122, sc = 78;
-        const WX = (x) => cx + x * sc;
-        const WY = (y) => cy - y * sc;
+      const render = () => {
+        const sgdSim = simulate("sgd", rot, startWorld);
+        const adamSim = simulate("adamw", rot, startWorld);
+        const muonSim = simulate("muon", rot, startWorld);
+        const sims = { sgd: sgdSim, adamw: adamSim, muon: muonSim };
+        const isAll = opt === "all";
+        const refSim = isAll ? muonSim : sims[opt];
+        const meta = META[opt];
 
         let s = `<defs><clipPath id="ov-clip"><rect x="12" y="24" width="456" height="190" rx="6"/></clipPath></defs>`;
-        s += `<text x="14" y="17" fill="${meta.col}" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">${meta.nm.toUpperCase()} · ${rot}° CANYON · STEP ${stepN}/${NSTEPS}</text>`;
-        s += `<text x="466" y="17" text-anchor="end" fill="${sim.hit && stepN >= sim.hit ? "#53C99B" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${sim.hit ? "REACHED MIN @ STEP " + sim.hit : "STILL BOUNCING"}</text>`;
+
+        if (isAll) {
+          s += `<text x="14" y="17" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">`;
+          s += `<tspan fill="#F39C4B">● SGD</tspan><tspan fill="#6E84A3"> · </tspan>`;
+          s += `<tspan fill="#7BAAF0">● AdamW</tspan><tspan fill="#6E84A3"> · </tspan>`;
+          s += `<tspan fill="#53C99B">● Muon</tspan><tspan fill="#8FA4C2"> · ${rot}° · STEP ${stepN}/${NSTEPS}</tspan>`;
+          s += `</text>`;
+          const fastest = [
+            ["SGD", sgdSim.hit, "#F39C4B"],
+            ["AdamW", adamSim.hit, "#7BAAF0"],
+            ["Muon", muonSim.hit, "#53C99B"],
+          ]
+            .filter(([, h]) => h !== null)
+            .sort((a, b) => a[1] - b[1])[0];
+          const badgeTxt = fastest
+            ? `${fastest[0].toUpperCase()} @ STEP ${fastest[1]}`
+            : `STEP ${stepN}/${NSTEPS}`;
+          const badgeCol = fastest ? fastest[2] : "#F39C4B";
+          s += `<text x="466" y="17" text-anchor="end" fill="${badgeCol}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${badgeTxt}</text>`;
+        } else {
+          s += `<text x="14" y="17" fill="${meta.col}" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">${meta.nm.toUpperCase()} · ${rot}° CANYON · STEP ${stepN}/${NSTEPS}</text>`;
+          s += `<text x="466" y="17" text-anchor="end" fill="${refSim.hit && stepN >= refSim.hit ? "#53C99B" : "#F39C4B"}" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">${refSim.hit ? "REACHED MIN @ STEP " + refSim.hit : "STILL BOUNCING"}</text>`;
+        }
+
         s += `<g clip-path="url(#ov-clip)">`;
-        s += `<line x1="14" x2="466" y1="${cy}" y2="${cy}" stroke="#192940" stroke-dasharray="3 3"/>`;
-        s += `<line x1="${cx}" x2="${cx}" y1="26" y2="212" stroke="#192940" stroke-dasharray="3 3"/>`;
+        s += `<line x1="14" x2="466" y1="${CY}" y2="${CY}" stroke="#192940" stroke-dasharray="3 3"/>`;
+        s += `<line x1="${CX}" x2="${CX}" y1="26" y2="212" stroke="#192940" stroke-dasharray="3 3"/>`;
 
         [0.05, 0.18, 0.42, 0.78, 1.25].forEach((cVal, ci) => {
           const rv = Math.sqrt(2 * cVal);
@@ -1096,7 +1468,7 @@
           let d = "";
           for (let a = 0; a <= 64; a++) {
             const ang = (a / 64) * Math.PI * 2;
-            const [wx, wy] = sim.toWorld(rv * Math.cos(ang), ru * Math.sin(ang));
+            const [wx, wy] = refSim.toWorld(rv * Math.cos(ang), ru * Math.sin(ang));
             const sx = WX(wx);
             const sy = WY(wy);
             d += (a ? "L" : "M") + sx.toFixed(1) + "," + sy.toFixed(1);
@@ -1104,43 +1476,109 @@
           s += `<path d="${d}Z" fill="none" stroke="#B695F8" stroke-width="${ci === 0 ? 1.4 : 1}" opacity="${(0.52 - ci * 0.08).toFixed(2)}"/>`;
         });
 
-        if (opt !== "sgd") {
-          const sgdSlice = sgdSim.pts.slice(0, stepN + 1);
-          const sp = sgdSlice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
-          s += `<path d="${sp}" fill="none" stroke="#F39C4B" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.52"/>`;
+        s += `<text x="20" y="39" fill="#8FA4C2" font-family="JetBrains Mono,monospace" font-size="9.5" paint-order="stroke" stroke="#080E1A" stroke-width="3.5" stroke-linejoin="round" style="pointer-events:none">Click anywhere in the canyon to drop w₀</text>`;
+
+        if (isAll) {
+          const racers = [
+            { sim: sgdSim, col: "#F39C4B", sw: 2.0, op: 0.88 },
+            { sim: adamSim, col: "#7BAAF0", sw: 2.3, op: 0.95 },
+            { sim: muonSim, col: "#53C99B", sw: 2.6, op: 1.0 },
+          ];
+          racers.forEach(({ sim, col, sw, op }) => {
+            const slice = sim.pts.slice(0, stepN + 1);
+            const pathStr = slice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+            s += `<path d="${pathStr}" fill="none" stroke="${col}" stroke-width="${sw}" opacity="${op}" stroke-linejoin="round"/>`;
+            slice.forEach(([x, y], i) => {
+              if (i > 0 && i % 4 === 0) {
+                s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="2.1" fill="${col}" stroke="#080E1A" stroke-width="1"/>`;
+              }
+            });
+          });
+          // Draw live racing heads on top of all paths
+          racers.forEach(({ sim, col }) => {
+            const endPt = sim.pts[Math.min(stepN, sim.pts.length - 1)];
+            const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
+            s += `<circle cx="${ex}" cy="${ey}" r="7.5" fill="${col}" opacity="0.26"/>`;
+            s += `<circle cx="${ex}" cy="${ey}" r="4.4" fill="#FFFFFF" stroke="${col}" stroke-width="2.2"/>`;
+          });
+        } else {
+          if (opt !== "sgd") {
+            const sgdSlice = sgdSim.pts.slice(0, stepN + 1);
+            const sp = sgdSlice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+            s += `<path d="${sp}" fill="none" stroke="#F39C4B" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.52"/>`;
+          }
+          const slice = refSim.pts.slice(0, stepN + 1);
+          const endPt = slice[slice.length - 1];
+          const pathStr = slice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
+          s += `<path d="${pathStr}" fill="none" stroke="${meta.col}" stroke-width="2.6" stroke-linejoin="round"/>`;
+          slice.forEach(([x, y], i) => {
+            if (i === 0 || i % 3 === 0) {
+              s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="${i === 0 ? 4.5 : 2.3}" fill="${i === 0 ? "#FFFFFF" : meta.col}" stroke="#080E1A" stroke-width="1.2"/>`;
+            }
+          });
+          const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
+          s += `<circle cx="${ex}" cy="${ey}" r="8" fill="${meta.col}" opacity="0.28"/>`;
+          s += `<circle cx="${ex}" cy="${ey}" r="4.8" fill="#FFFFFF" stroke="${meta.col}" stroke-width="2.2"/>`;
         }
 
-        const pathStr = slice.map(([x, y], i) => (i ? "L" : "M") + WX(x).toFixed(1) + "," + WY(y).toFixed(1)).join("");
-        s += `<path d="${pathStr}" fill="none" stroke="${meta.col}" stroke-width="2.6" stroke-linejoin="round"/>`;
-        slice.forEach(([x, y], i) => {
-          if (i === 0 || i % 3 === 0) {
-            s += `<circle cx="${WX(x).toFixed(1)}" cy="${WY(y).toFixed(1)}" r="${i === 0 ? 4.5 : 2.3}" fill="${i === 0 ? "#FFFFFF" : meta.col}" stroke="#080E1A" stroke-width="1.2"/>`;
-          }
-        });
+        // Minimum & start markers with dark halos
+        s += `<circle cx="${CX}" cy="${CY}" r="4.8" fill="#53C99B" stroke="#080E1A" stroke-width="1.5"/>`;
+        s += `<text x="${CX + 9}" y="${CY + 4}" fill="#53C99B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">w* (min)</text>`;
 
-        const ex = WX(endPt[0]).toFixed(1), ey = WY(endPt[1]).toFixed(1);
-        s += `<circle cx="${ex}" cy="${ey}" r="8" fill="${meta.col}" opacity="0.28"/>`;
-        s += `<circle cx="${ex}" cy="${ey}" r="4.8" fill="#FFFFFF" stroke="${meta.col}" stroke-width="2.2"/>`;
-        s += `<circle cx="${cx}" cy="${cy}" r="4.8" fill="#53C99B" stroke="#080E1A" stroke-width="1.5"/>`;
-        s += `<text x="${cx + 9}" y="${cy + 4}" fill="#53C99B" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">w* (min)</text>`;
-        const stX = WX(sim.pts[0][0]);
-        const stY = WY(sim.pts[0][1]);
-        s += `<text x="${(stX - 7).toFixed(1)}" y="${(stY - 7).toFixed(1)}" text-anchor="end" fill="#E8EEF7" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">start</text>`;
+        const stX = WX(refSim.pts[0][0]);
+        const stY = WY(refSim.pts[0][1]);
+        s += `<circle cx="${stX.toFixed(1)}" cy="${stY.toFixed(1)}" r="4.6" fill="#FFFFFF" stroke="#080E1A" stroke-width="1.6"/>`;
+        const lblAnchor = stX < 84 ? "start" : "end";
+        const lblX = stX < 84 ? stX + 8 : stX - 8;
+        const lblY = stY < 52 ? stY + 15 : stY - 7;
+        s += `<text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${lblAnchor}" fill="#E8EEF7" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" paint-order="stroke" stroke="#080E1A" stroke-width="4" stroke-linejoin="round">w₀</text>`;
         s += `</g>`;
 
         svg.innerHTML = s;
-        statsEl.innerHTML = `
-          <div class="el-stat sky"><span>Step</span><b>${stepN} / ${NSTEPS}</b></div>
-          <div class="el-stat ${curLoss < 0.03 ? "ok" : "warn"}"><span>Current Loss</span><b>${fmtFix(curLoss, 3)}</b></div>
-          <div class="el-stat ${sim.hit && sim.hit <= 16 ? "ok" : "warn"}"><span>Convergence</span><b>${sim.hit ? sim.hit + " steps" : ">" + NSTEPS + " steps"}</b></div>
-        `;
+        if (isAll) {
+          statsEl.innerHTML = `
+            <div class="el-stat warn"><span>SGD</span><b>${fmtSteps(sgdSim.hit)}</b></div>
+            <div class="el-stat sky"><span>AdamW</span><b>${fmtSteps(adamSim.hit)}</b></div>
+            <div class="el-stat ok"><span>Muon</span><b>${fmtSteps(muonSim.hit)}</b></div>
+          `;
+        } else {
+          const endPt = refSim.pts[Math.min(stepN, refSim.pts.length - 1)];
+          const curLoss = refSim.lossAt(endPt[0], endPt[1]);
+          statsEl.innerHTML = `
+            <div class="el-stat sky"><span>Step</span><b>${stepN} / ${NSTEPS}</b></div>
+            <div class="el-stat ${curLoss < 0.03 ? "ok" : "warn"}"><span>Current Loss</span><b>${fmtFix(curLoss, 3)}</b></div>
+            <div class="el-stat ${refSim.hit && refSim.hit <= 16 ? "ok" : "warn"}"><span>Convergence</span><b>${fmtSteps(refSim.hit)}</b></div>
+          `;
+        }
         noteEl.innerHTML = meta.note(rot);
       };
+
+      svg.addEventListener("click", (ev) => {
+        let vx = CX, vy = CY;
+        const ctm = typeof svg.getScreenCTM === "function" ? svg.getScreenCTM() : null;
+        if (ctm && typeof DOMPoint === "function") {
+          const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+          vx = pt.x;
+          vy = pt.y;
+        } else {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          vx = ((ev.clientX - rect.left) / rect.width) * 480;
+          vy = ((ev.clientY - rect.top) / rect.height) * 222;
+        }
+        vx = clamp(vx, 18, 462);
+        vy = clamp(vy, 28, 208);
+        const wx = clamp((vx - CX) / SC, -2.5, 2.5);
+        const wy = clamp((CY - vy) / SC, -1.05, 1.12);
+        startWorld = [wx, wy];
+        startAnim();
+      });
 
       rotBtns.forEach((b) => {
         b.onclick = () => {
           stopAnim(false);
           rot = Number(b.dataset.rot);
+          startWorld = null;
           stepN = NSTEPS;
           rotBtns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
           render();
@@ -1160,19 +1598,7 @@
           stopAnim(false);
           return;
         }
-        stepN = 1;
-        playBtn.setAttribute("aria-pressed", "true");
-        playBtn.textContent = "❚❚ Pause";
-        render();
-        timer = setInterval(() => {
-          if (stepN >= NSTEPS) {
-            stopAnim(true);
-            return;
-          }
-          stepN += 1;
-          render();
-          if (stepN >= NSTEPS) stopAnim(true);
-        }, 85);
+        startAnim();
       };
       render();
     },

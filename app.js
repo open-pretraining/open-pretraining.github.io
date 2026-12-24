@@ -58,6 +58,77 @@ const starters = [
   "2305.18290",
   "2106.09685",
 ];
+const playlists = {
+  canon: [
+    { id: "1706.03762", note: "self-attention, Q/K/V projections, and the Transformer block." },
+    { id: "1711.05101", note: "why decoupled weight decay beats L2 regularization in adaptive optimizers." },
+    { id: "2001.08361", note: "the power-law relationship between loss, parameters, tokens, and FLOPs." },
+    { id: "2104.09864", note: "rotary position embeddings encoding relative distance in Q·K dot products." },
+    { id: "2106.09685", note: "low-rank weight updates that adapt large models on a single GPU." },
+    { id: "2203.15556", note: "the ~20 tokens-per-parameter compute-optimal scaling frontier." },
+    { id: "2205.14135", note: "tiled SRAM attention turning O(N²) HBM traffic into exact O(N) memory." },
+    { id: "2305.13245", note: "sharing K/V heads across query groups to cut inference KV cache 4–8×." },
+    { id: "2305.18290", note: "closed-form preference alignment without a separate reward model." },
+    { id: "2501.12948", note: "pure-RL verifiable reasoning emergence via GRPO without SFT warm-start." },
+  ],
+  dragon: [
+    { id: "2406.17557", note: "web filtering and deduplication recipes that outperform raw Common Crawl." },
+    { id: "2305.16264", note: "how many epochs you can repeat unique tokens before diminishing returns." },
+    { id: "1508.07909", note: "byte-pair merging that turns raw text into a compact subword vocabulary." },
+    { id: "2407.13623", note: "sizing vocabulary (~16k–32k for small models) so embeddings don't starve layers." },
+    { id: "2205.14135", note: "fitting long context into 8 GB VRAM without materializing attention scores." },
+    { id: "2305.13245", note: "cutting KV-cache memory during checkpoint evaluation and local generation." },
+    { id: "2410.10989", note: "fused Triton RMSNorm, RoPE, SwiGLU, and chunked loss saving ~60% activation RAM." },
+    { id: "2404.06395", note: "Warmup–Stable–Decay schedules so you can branch and anneal any checkpoint." },
+    { id: "2502.16982", note: "Newton–Schulz orthogonalized matrix updates converging ~2× faster than AdamW." },
+    { id: "2505.02222", note: "practical Muon+AdamW splits, learning-rate ratios, and wall-clock tradeoffs." },
+  ],
+  frontier: [
+    { id: "2412.19437", note: "FP8 mixed-precision pretraining, MLA, and auxiliary-loss-free MoE at 671B." },
+    { id: "2501.12948", note: "large-scale RLVR reasoning and distilling chain-of-thought into small models." },
+    { id: "2502.02737", note: "multi-stage data-centric pretraining recipes for high-leverage 1.7B models." },
+    { id: "2502.16982", note: "orthogonalized matrix-momentum updates scaling cleanly to multi-billion LLMs." },
+    { id: "2503.13423", note: "cross-whitespace superword merges cutting token counts and FLOPs ~25–30%." },
+    { id: "2412.09871", note: "entropy-driven dynamic byte patches replacing static BPE tokenizers." },
+    { id: "2507.07955", note: "learned end-to-end hierarchical chunk boundaries without any external tokenizer." },
+    { id: "2507.20534", note: "MuonClip (QK-Clip) stabilizing 1T-parameter MoE pretraining with zero spikes." },
+    { id: "2603.05451", note: "asymmetric hardware pipelining and kernel co-design for Blackwell-class GPUs." },
+    { id: "2409.20296", note: "tailoring alignment beyond one average preference toward individual users." },
+  ],
+};
+const paperGuides = {
+  "2203.15556": [
+    { tag: "Annotated Chinchilla", label: "Annotated Chinchilla walkthrough →", href: "guides/read-chinchilla/" },
+    { tag: "Compute & Scaling", label: "Open Compute & Scaling guide →", href: "guides/pretraining/#f2" },
+  ],
+  "2001.08361": [{ tag: "Compute & Scaling", label: "Open Compute & Scaling guide →", href: "guides/pretraining/#f2" }],
+  "2401.00448": [{ tag: "Compute & Scaling", label: "Open Compute & Scaling guide →", href: "guides/pretraining/#f3" }],
+  "1706.03762": [{ tag: "Attention & Kernels", label: "Open Attention & Kernels guide →", href: "guides/attention-and-kernels/" }],
+  "2104.09864": [{ tag: "Attention & Kernels", label: "Open Attention & Kernels guide →", href: "guides/attention-and-kernels/#f2" }],
+  "2205.14135": [{ tag: "Attention & Kernels", label: "Open Attention & Kernels guide →", href: "guides/attention-and-kernels/#f2" }],
+  "2305.13245": [{ tag: "Attention & Kernels", label: "Open Attention & Kernels guide →", href: "guides/attention-and-kernels/#f3" }],
+  "2405.04434": [{ tag: "Attention & Kernels", label: "Open Attention & Kernels guide →", href: "guides/attention-and-kernels/#f3" }],
+  "1711.05101": [{ tag: "Optimizers", label: "Open Optimizers guide →", href: "guides/optimizers/" }],
+  "2404.06395": [{ tag: "Optimizers", label: "Open Optimizers guide →", href: "guides/optimizers/#f2" }],
+  "2502.16982": [{ tag: "Optimizers", label: "Open Optimizers guide →", href: "guides/optimizers/#f1" }],
+  "2505.02222": [{ tag: "Optimizers", label: "Open Optimizers guide →", href: "guides/optimizers/#f3" }],
+  "2507.20534": [{ tag: "Optimizers", label: "Open Optimizers guide →", href: "guides/optimizers/#f3" }],
+  "1508.07909": [{ tag: "Tokenizers", label: "Open Tokenizers guide →", href: "guides/tokenizers/" }],
+  "2407.13623": [{ tag: "Tokenizers", label: "Open Tokenizers guide →", href: "guides/tokenizers/#f2" }],
+  "2412.09871": [{ tag: "Tokenizers", label: "Open Tokenizers guide →", href: "guides/tokenizers/#f3" }],
+  "2503.13423": [{ tag: "Tokenizers", label: "Open Tokenizers guide →", href: "guides/tokenizers/#f3" }],
+  "2106.09685": [{ tag: "Post-Training", label: "Open Post-Training guide →", href: "guides/post-training-and-personal-llms/" }],
+  "2203.02155": [{ tag: "Post-Training", label: "Open Post-Training guide →", href: "guides/post-training-and-personal-llms/#f0" }],
+  "2402.03300": [{ tag: "Post-Training", label: "Open Post-Training guide →", href: "guides/post-training-and-personal-llms/#f1" }],
+  "2501.12948": [{ tag: "Post-Training", label: "Open Post-Training guide →", href: "guides/post-training-and-personal-llms/#f2" }],
+  "2305.18290": [{ tag: "Personalization", label: "Open Personalization guide →", href: "guides/personalization/" }],
+  "2305.14314": [{ tag: "Personalization", label: "Open Personalization guide →", href: "guides/personalization/#f2" }],
+  "2404.16019": [{ tag: "Personalization", label: "Open Personalization guide →", href: "guides/personalization/#f2" }],
+  "2409.20296": [{ tag: "Personalization", label: "Open Personalization guide →", href: "guides/personalization/#f3" }],
+  "2305.16264": [{ tag: "Dragon (8 GB)", label: "Open Dragon (8 GB) guide →", href: "guides/how-to-pretrain-your-dragon/" }],
+  "2406.17557": [{ tag: "Dragon (8 GB)", label: "Open Dragon (8 GB) guide →", href: "guides/how-to-pretrain-your-dragon/" }],
+  "2410.10989": [{ tag: "Dragon (8 GB)", label: "Open Dragon (8 GB) guide →", href: "guides/how-to-pretrain-your-dragon/" }],
+};
 const $ = (id) => document.getElementById(id);
 const icon = (name) =>
   '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
@@ -84,18 +155,47 @@ menu.onclick = () => mobile(!$("nav").classList.contains("open"));
 $("nav").onclick = () => mobile(false);
 topics.forEach((name, i) => $("topic").add(new Option(name, i)));
 let papers = [],
+  paperById = new Map(),
+  activePlaylist = "all",
   loading = true,
   page = 1;
 const perPage = 10;
 function authors(p) {
   return p.authors.length > 2 ? p.authors[0] + " et al." : p.authors.join(" & ");
 }
+function setPlaylist(key) {
+  activePlaylist = playlists[key] ? key : "all";
+  const bar = $("playlists");
+  if (bar) {
+    bar.querySelectorAll("[data-playlist]").forEach((btn) => {
+      const on = btn.dataset.playlist === activePlaylist;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+  page = 1;
+  render();
+}
 function render() {
   if (loading) return;
-  const query = $("query").value.trim().toLowerCase().split(/\s+/),
+  const rawQuery = $("query").value.trim().toLowerCase(),
+    query = rawQuery ? rawQuery.split(/\s+/) : [],
     topic = $("topic").value;
   $("topic").classList.toggle("wide", topic !== "" && topics[topic].length > 9);
-  const filtered = papers.filter(
+  const plItems = playlists[activePlaylist];
+  const plMeta = new Map();
+  let source = papers;
+  if (plItems) {
+    source = [];
+    plItems.forEach((item, idx) => {
+      const p = paperById.get(item.id);
+      if (p) {
+        source.push(p);
+        plMeta.set(item.id, { step: String(idx + 1).padStart(2, "0"), note: item.note });
+      }
+    });
+  }
+  const filtered = source.filter(
     (p) => (topic === "" || p.topic === Number(topic)) && query.every((q) => p.index.includes(q)),
   );
   const sort = $("sort").value;
@@ -109,8 +209,16 @@ function render() {
   $("results").innerHTML =
     filtered
       .slice(start, end)
-      .map(
-        (p) =>
+      .map((p) => {
+        const guides = paperGuides[p.arxiv_id];
+        const guideTag = guides
+          ? '<span class="guide-tag">Guide: ' + esc(guides[0].tag) + "</span>"
+          : "";
+        const pm = plMeta.get(p.arxiv_id);
+        const plNote = pm
+          ? '<span class="pl-note"><b>' + pm.step + "</b> · Read this for: " + esc(pm.note) + "</span>"
+          : "";
+        return (
           '<button class="paper-row" data-id="' +
           esc(p.arxiv_id) +
           '">' +
@@ -123,11 +231,15 @@ function render() {
           esc(p.published.slice(0, 4)) +
           "<b>·</b>arXiv " +
           esc(p.arxiv_id) +
-          "</span></span>" +
+          guideTag +
+          "</span>" +
+          plNote +
+          "</span>" +
           chip(p.topic) +
           icon("right") +
-          "</button>",
-      )
+          "</button>"
+        );
+      })
       .join("") ||
     '<div class="empty">No papers match these filters. <button class="textlink" id="reset">Clear filters</button></div>';
   $("pages").innerHTML = n
@@ -153,7 +265,12 @@ function render() {
     : "";
 }
 function paperInfo(p) {
+  if (!p) return;
   const dialog = $("paper");
+  const guides = paperGuides[p.arxiv_id] || [];
+  const guideLinks = guides
+    .map((g) => '<a class="btn guide-btn" href="' + esc(g.href) + '">' + esc(g.label) + "</a>")
+    .join("");
   dialog.innerHTML =
     '<button class="close" aria-label="Close">' +
     icon("close") +
@@ -177,7 +294,9 @@ function paperInfo(p) {
     '" target="_blank" rel="noopener">Read on arXiv ' +
     icon("out") +
     "</a>" +
-    '<button class="btn" id="cite">Copy BibTeX</button></div>';
+    '<button class="btn" id="cite">Copy BibTeX</button>' +
+    guideLinks +
+    "</div>";
   dialog.querySelector(".close").onclick = () => dialog.close();
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -216,12 +335,34 @@ function filter() {
 }
 $("query").oninput = filter;
 $("sort").onchange = $("topic").onchange = filter;
+if ($("playlists")) {
+  $("playlists").onclick = (e) => {
+    const btn = e.target.closest("[data-playlist]");
+    if (btn) setPlaylist(btn.dataset.playlist);
+  };
+}
+if ($("lineage-box")) {
+  const openLineage = (el) => {
+    const node = el && el.closest && el.closest("[data-paper-id]");
+    if (node) paperInfo(paperById.get(node.dataset.paperId));
+  };
+  $("lineage-box").onclick = (e) => openLineage(e.target);
+  $("lineage-box").onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      const node = e.target.closest && e.target.closest("[data-paper-id]");
+      if (node) {
+        e.preventDefault();
+        openLineage(node);
+      }
+    }
+  };
+}
 $("results").onclick = (e) => {
   const row = e.target.closest("[data-id]");
-  if (row) paperInfo(papers.find((p) => p.arxiv_id === row.dataset.id));
+  if (row) paperInfo(paperById.get(row.dataset.id));
   if (e.target.id === "reset") {
     $("query").value = $("topic").value = "";
-    filter();
+    setPlaylist("all");
     $("query").focus();
   }
 };
@@ -269,6 +410,7 @@ function route() {
   $("paper").close();
   $("hero").hidden = $("papers").hidden = !library;
   if ($("start-strip")) $("start-strip").hidden = !library;
+  if ($("new-strip")) $("new-strip").hidden = !library;
   $("page").hidden = library;
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
@@ -293,7 +435,9 @@ fetch("papers.json")
   .then((res) => res.json())
   .then((data) => {
     papers = data;
+    paperById = new Map();
     for (const p of papers) {
+      paperById.set(p.arxiv_id, p);
       p.index = [
         p.title,
         p.short_label,
