@@ -4018,12 +4018,14 @@ details.evidence-drawer ol:last-child {
   overflow-wrap: anywhere;
 }
 
+p.run-manifest-link a,
 .run-manifest-link a {
-  color: var(--hero-sky);
+  color: #8DC2FF;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
+p.run-manifest-link a:hover,
 .run-manifest-link a:hover {
   color: #FFFFFF;
 }
@@ -4080,7 +4082,7 @@ body.skim-mode #sources {
 
 .el-wrap {
   width: 100%;
-  max-width: 680px;
+  max-width: 780px;
   min-width: 0;
   margin: 0 auto;
 }
@@ -4327,25 +4329,19 @@ nav.toc.el-toc .toc-links {
 /* 3-card sticky-note concept strip */
 .notes-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 18px 0 22px;
-}
-
-@media (max-width: 640px) {
-  .notes-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 20px 0 24px;
 }
 
 .sticky {
   background: var(--card);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--c1);
+  border-left: 4px solid var(--c1);
   border-radius: 12px;
-  padding: 14px 15px;
+  padding: 18px 22px;
   display: grid;
-  gap: 5px;
+  gap: 8px;
   align-content: start;
   box-shadow: 0 1px 2px rgba(17, 22, 34, 0.04);
 }
@@ -4355,32 +4351,75 @@ nav.toc.el-toc .toc-links {
 }
 
 .sticky.k {
-  border-top-color: var(--c2);
+  border-left-color: var(--c2);
   background: #FFFBF6;
 }
 
 .sticky.v {
-  border-top-color: var(--c3);
+  border-left-color: var(--c3);
   background: #F6FBF9;
 }
 
 .sticky-k {
-  font: 600 10.5px/1.25 var(--font-mono);
+  font: 700 11px/1.25 var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   color: var(--muted);
 }
 
 .sticky strong {
-  font: 600 15.5px/1.3 var(--font-mono);
+  font: 700 17px/1.35 var(--body);
   color: var(--ink);
 }
 
 .sticky p {
-  font-size: 14.4px;
-  line-height: 1.54;
+  font-size: 15.5px;
+  line-height: 1.65;
   color: var(--prose);
   margin: 0;
+}
+
+.debate-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 22px;
+  margin-top: 4px;
+}
+
+.debate-side {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.debate-pill {
+  display: inline-block;
+  width: fit-content;
+  font: 700 10.5px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #EAF0F7;
+  color: var(--navy-t);
+  border: 1px solid #C8D7E8;
+}
+
+.debate-pill.against {
+  background: #FDF3EC;
+  color: var(--amber-t);
+  border-color: #EAC4A8;
+}
+
+.el-wrap details.sidebar-drawer {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .debate-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
 }
 
 /* Dark Blueprint Interactive Toy Card */

@@ -1,4 +1,4 @@
-"""Guide 5: How Post-Training & Reasoning Work (Floor-0-to-Paper Elevator)."""
+"""Guide 5: How Post-Training & Reasoning Work (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -21,20 +21,20 @@ guide = dict(
         ("25% → 90%", "oracle pass@8 lift with a verifier"),
         ("W₀ + B A", "LoRA’s low-rank adapter strips"),
     ],
-    index_cta="Ride the elevator from autocomplete to GRPO & LoRA",
+    index_cta="From autocomplete to GRPO & LoRA",
     starter_anchor="toy-post_stages",
     starter_label="Post-training: Base vs. SFT vs. RL",
     floor_stops=[
-        ("f0", "Floor 0", "A mirror, not an assistant"),
-        ("f1", "Floor 1", "Grading your own drafts"),
-        ("f2", "Floor 2", "Decoding GRPO & LoRA"),
-        ("f3", "Floor 3", "Trade-off + workbench"),
-        ("f4", "Floor 4", "Ready for the real papers"),
+        ("f0", "Part 1", "A mirror, not an assistant"),
+        ("f1", "Part 2", "Grading your own drafts"),
+        ("f2", "Part 3", "Decoding GRPO & LoRA"),
+        ("f3", "Part 4", "Trade-off + workbench"),
+        ("f4", "Part 5", "Ready for the real papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby",
+            badge="Part 1 · Intuition",
             badge_cls="f0",
             title="A raw pretrained model is a mirror, not an assistant",
             prose=[
@@ -50,7 +50,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · The Mechanism",
+            badge="Part 2 · The Mechanism",
             badge_cls="f1",
             title="Grading against your own drafts (GRPO) & pass@k odds",
             prose=[
@@ -70,7 +70,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Equations",
+            badge="Part 3 · The Equations",
             badge_cls="f2",
             title="Decoding GRPO & LoRA",
             prose=[
@@ -122,7 +122,7 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · The Trade-Off",
+            badge="Part 4 · The Trade-Off",
             badge_cls="f3",
             title="Why “thinking longer” has a real trade-off",
             prose=[
@@ -261,7 +261,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math and LoRA/thinking-compute workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math and LoRA/thinking-compute workbench.",
         ),
     ],
 )

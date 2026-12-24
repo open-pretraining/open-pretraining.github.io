@@ -1,4 +1,4 @@
-"""Guide 6: How to Teach a Model Your Taste (Floor-0-to-Paper Elevator)."""
+"""Guide 6: How to Teach a Model Your Taste (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -25,16 +25,16 @@ guide = dict(
     starter_anchor="toy-pers_taste",
     starter_label="Personalization: live Taste Studio",
     floor_stops=[
-        ("f0", "Floor 0", "Why average feels bland"),
-        ("f1", "Floor 1", "Learned taste or lucky coin?"),
-        ("f2", "Floor 2", "Decoding the reward vector"),
-        ("f3", "Floor 3", "Ladder + cost workbench"),
-        ("f4", "Floor 4", "Ready for the real papers"),
+        ("f0", "Part 1", "Why average feels bland"),
+        ("f1", "Part 2", "Learned taste or lucky coin?"),
+        ("f2", "Part 3", "Decoding the reward vector"),
+        ("f3", "Part 4", "Ladder + cost workbench"),
+        ("f4", "Part 5", "Ready for the real papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby",
+            badge="Part 1 · Intuition",
             badge_cls="f0",
             title="Why “average human” feels bland to everyone",
             prose=[
@@ -50,7 +50,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · Findings vs. Workflow",
+            badge="Part 2 · Findings vs. Workflow",
             badge_cls="f1",
             title="Did it actually learn your taste — or did you get lucky?",
             prose=[
@@ -70,7 +70,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Equation",
+            badge="Part 3 · The Equation",
             badge_cls="f2",
             title="Decoding the personal reward vector",
             prose=[
@@ -116,7 +116,7 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · Practical Ladder",
+            badge="Part 4 · Practical Ladder",
             badge_cls="f3",
             title="Choosing your workflow without hype",
             prose=[
@@ -261,7 +261,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math, coin-flip simulator, and cost-crossover workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math, coin-flip simulator, and cost-crossover workbench.",
         ),
     ],
 )

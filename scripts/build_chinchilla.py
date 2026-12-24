@@ -967,7 +967,7 @@ def build_body():
 
     raw_html = rf'''<article class="el-article">
 <section class="band lead-band el-lead-band" id="top"><div class="rc-wrap">
-  <p class="series-kicker"><a href="../">← Guides</a> &middot; Read Your First Real Paper With Me &middot; ~12 min companion &middot; arXiv:2203.15556</p>
+  <p class="series-kicker"><a href="../../">← Home</a> &middot; <a href="../">Guides</a> &middot; Read Your First Real Paper With Me &middot; ~12 min companion &middot; arXiv:2203.15556</p>
   <h1>Read <span>Chinchilla</span> With Me</h1>
   <p class="el-lead">
     An annotated, section-by-section companion to <b>Hoffmann et al. (2022)</b>,
@@ -1049,7 +1049,7 @@ def build_body():
           Chinchilla gave each parameter twenty.
         </p>
         <div class="rc-links-inline">
-          <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Floor 1: 6ND seesaw →</a>
+          <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Part 2: 6ND seesaw →</a>
           <a class="rc-chip-link" href="../../playground/">Compute Playground →</a>
         </div>
       </div>
@@ -1464,12 +1464,12 @@ def build_body():
       <div class="rc-note bridge">
         <span class="rc-note-k">Keep exploring</span>
         <p>
-          Want the full floor-by-floor story from zero-math intuition up to modern MoE and FP8 papers,
+          Want the full step-by-step story from zero-math intuition up to modern MoE and FP8 papers,
           or ready to experiment with your own compute budgets?
         </p>
         <div class="rc-links-inline">
-          <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Floor 1 →</a>
-          <a class="rc-chip-link" href="../pretraining/#f2">Pretraining Floor 2 →</a>
+          <a class="rc-chip-link" href="../pretraining/#f1">Pretraining Part 2 →</a>
+          <a class="rc-chip-link" href="../pretraining/#f2">Pretraining Part 3 →</a>
           <a class="rc-chip-link" href="../how-to-pretrain-your-dragon/">8 GB Dragon Guide →</a>
           <a class="rc-chip-link" href="../../playground/">Playground →</a>
         </div>
@@ -1536,22 +1536,22 @@ def build_page():
     <meta name="twitter:description" content="{e(desc)}" />
     <meta name="twitter:image" content="{og_img}" />
     <meta name="twitter:image:alt" content="Read Chinchilla With Me — Open Pretraining annotated paper companion." />
-    <link rel="icon" href="../../assets/mark.svg?v=20261223f" />
-    <link rel="stylesheet" href="../../style.css?v=20261223f" />
-    <link rel="stylesheet" href="../guide.css?v=20261223f" />
-    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223f" />
-    <script defer src="../../progress.js?v=20261223f"></script>
+    <link rel="icon" href="../../assets/mark.svg?v=20261223g" />
+    <link rel="stylesheet" href="../../style.css?v=20261223g" />
+    <link rel="stylesheet" href="../guide.css?v=20261223g" />
+    <link rel="stylesheet" href="../katex/katex.min.css?v=20261223g" />
+    <script defer src="../../progress.js?v=20261223g"></script>
     <style>{PAGE_CSS}</style>
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
     <header>
       <div class="wrap top">
-        <a class="brand" href="../../"
-          ><img src="../../assets/mark.svg?v=20261223f" alt="" width="36" height="36" />Open Pretraining</a
+        <a class="brand" href="../../" title="Open Pretraining Home"
+          ><img src="../../assets/mark.svg?v=20261223g" alt="" width="36" height="36" />Open Pretraining</a
         >
         <div class="trail" role="navigation" aria-label="Main">
-          <a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
+          <a href="../../">Home</a><a href="../../#papers">Papers</a><a href="../" aria-current="page">Guides</a
           ><a href="../../#calculators">Calculators</a><a href="../../about/">About</a
           ><a href="../../#contribute">Contribute</a>
         </div>
@@ -1568,7 +1568,7 @@ def build_page():
     <footer>
       <div class="wrap bottom">
         <a href="../../" class="brand"
-          ><img src="../../assets/mark.svg?v=20261223f" alt="" width="30" height="30" />Open Pretraining</a
+          ><img src="../../assets/mark.svg?v=20261223g" alt="" width="30" height="30" />Open Pretraining</a
         >
         <a href="../../#papers">Papers ({n_papers})</a><a href="../">Guides</a
         ><a href="../../#calculators">Calculators</a><a href="../../about/">About</a

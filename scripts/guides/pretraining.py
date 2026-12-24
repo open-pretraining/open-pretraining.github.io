@@ -1,4 +1,4 @@
-"""Guide 1: How Pretraining Actually Works (Floor-0-to-Paper Elevator)."""
+"""Guide 1: How Pretraining Actually Works (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -9,7 +9,7 @@ guide = dict(
     topic="Scaling laws",
     read_min=5,
     hook="Play fill-in-the-blank trillions of times, and a model quietly learns grammar, logic, and world facts. Then one simple seesaw decides whether to grow the model's brain or hand it more books.",
-    summary="An intuitive floor-by-floor guide to LLM pretraining: why next-word prediction builds understanding, how the 6ND compute seesaw trades size against data, how to read the Chinchilla equation, and where modern data curation, MoE, and low-precision papers go next.",
+    summary="An intuitive 5-part guide to LLM pretraining: why next-word prediction builds understanding, how the 6ND compute seesaw trades size against data, how to read the Chinchilla equation, and where modern data curation, MoE, and low-precision papers go next.",
     lead="Training Llama 3 8B meant feeding one neural network 15 trillion tokens — roughly 150 million paperback novels, or reading a whole book every second for nearly five years. Hold the computer budget fixed, though, and doubling the model's size cuts its reading list in half.",
     hero_stats=[
         ("C ≈ 6ND", "FLOPs per dense run: 2 forward, 4 backward per weight per token"),
@@ -21,20 +21,20 @@ guide = dict(
         ("~20 : 1", "Chinchilla tokens-per-weight balance"),
         ("~4 passes", "before rereading text loses steam"),
     ],
-    index_cta="Ride from autocomplete to Chinchilla",
+    index_cta="Start from autocomplete to Chinchilla",
     starter_anchor="toy-pretrain_next",
     starter_label="Pretraining: predict the next word",
     floor_stops=[
-        ("f0", "Floor 0", "Autocomplete on steroids"),
-        ("f1", "Floor 1", "The fixed-compute seesaw"),
-        ("f2", "Floor 2", "The Chinchilla equation"),
-        ("f3", "Floor 3", "Modern twists + workbench"),
-        ("f4", "Floor 4", "Read the papers"),
+        ("f0", "Part 1", "Autocomplete on steroids"),
+        ("f1", "Part 2", "The fixed-compute seesaw"),
+        ("f2", "Part 3", "The Chinchilla equation"),
+        ("f3", "Part 4", "Modern twists + workbench"),
+        ("f4", "Part 5", "Read the papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby (Zero Math)",
+            badge="Part 1 · Intuition (Zero Math)",
             badge_cls="f0",
             title="Autocomplete on steroids",
             prose=[
@@ -44,7 +44,7 @@ guide = dict(
             ],
             toy=dict(
                 id="pretrain_next",
-                kicker="Play on Floor 0 · Play the next-word game",
+                kicker="Interactive · Play the next-word game",
                 sub="Switch prompts and watch how predicting just one next word forces a model to juggle facts, cause-and-effect, and code syntax.",
             ),
             callout=(
@@ -54,7 +54,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · The Core Trade-off",
+            badge="Part 2 · The Core Trade-off",
             badge_cls="f1",
             title="The fixed-compute seesaw",
             prose=[
@@ -81,7 +81,7 @@ guide = dict(
             ],
             toy=dict(
                 id="pretrain_seesaw",
-                kicker="Play on Floor 1 · Tilt the fixed-compute seesaw",
+                kicker="Interactive · Tilt the fixed-compute seesaw",
                 sub="Drag model size up and down on one fixed compute budget to watch reading volume (D) halve and tokens per weight (D / N) plunge to a quarter.",
             ),
             callout=(
@@ -91,7 +91,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Real Equation",
+            badge="Part 3 · The Real Equation",
             badge_cls="f2",
             title="Decoding the Chinchilla equation",
             prose=[
@@ -144,11 +144,11 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · Modern Pretraining Papers",
+            badge="Part 4 · Modern Pretraining Papers",
             badge_cls="f3",
             title="What modern pretraining papers add",
             prose=[
-                r"<p>Once next-word prediction, the \(C \approx 6ND\) seesaw, and the Chinchilla loss curve are clear, most modern pretraining research lands cleanly in three buckets. None of them repeal Floor 2—they bend its trade-offs in your favor.</p>",
+                r"<p>Once next-word prediction, the \(C \approx 6ND\) seesaw, and the Chinchilla loss curve are clear, most modern pretraining research lands cleanly in three buckets. None of them repeal Part 3—they bend its trade-offs in your favor.</p>",
             ],
             cards=[
                 (
@@ -282,11 +282,11 @@ guide = dict(
         "2505.19115",
     ],
     verified_date="2026-12-23",
-    check="Rewritten into the Floor-0-to-Paper Elevator format (format='elevator'); verified 6ND scaling ratios, Chinchilla L(N, D) notation, and all 14 arXiv IDs against papers.json.",
+    check="Verified 6ND scaling ratios, Chinchilla L(N, D) notation, and all 14 arXiv IDs against papers.json.",
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Models compute workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Models compute workbench.",
         ),
     ],
 )

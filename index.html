@@ -6,16 +6,16 @@
     <meta name="theme-color" content="#F5F6F0" />
     <meta
       name="description"
-      content="Learn how language models are trained through interactive guides, verified research, and a runnable local project (~2.1 GB peak VRAM)."
+      content="Train a real Transformer in your browser, build an 85M language model on one GPU (~2.1 GB peak VRAM), and explore 7 interactive guides and 240 annotated papers."
     />
-    <title>Open Pretraining — Language model research and tools</title>
+    <title>Open Pretraining — Interactive LLM guides, live playground, and research</title>
     <link rel="canonical" href="https://openpretrain.ai/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Open Pretraining" />
-    <meta property="og:title" content="Open Pretraining — Language model research and tools" />
+    <meta property="og:title" content="Open Pretraining — Interactive LLM guides, live playground, and research" />
     <meta
       property="og:description"
-      content="Learn how language models are trained through interactive guides, verified research, and a runnable local project (~2.1 GB peak VRAM)."
+      content="Train a real Transformer in your browser, build an 85M language model on one GPU (~2.1 GB peak VRAM), and explore 7 interactive guides and 240 annotated papers."
     />
     <meta property="og:url" content="https://openpretrain.ai/" />
     <meta property="og:image" content="https://openpretrain.ai/assets/og-home.png" />
@@ -23,32 +23,33 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Open Pretraining — 240 metadata-checked papers, 7 interactive field guides, and browser SVG labs for training language models from scratch."
+      content="Open Pretraining — live browser Transformer playground, 7 interactive guides, an 8 GB Dragon build, and 240 annotated papers."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Open Pretraining — Language model research and tools" />
+    <meta name="twitter:title" content="Open Pretraining — Interactive LLM guides, live playground, and research" />
     <meta
-      name="twitter:description"
-      content="Learn how language models are trained through interactive guides, verified research, and a runnable local project (~2.1 GB peak VRAM)."
+      property="twitter:description"
+      content="Train a real Transformer in your browser, build an 85M language model on one GPU (~2.1 GB peak VRAM), and explore 7 interactive guides and 240 annotated papers."
     />
     <meta name="twitter:image" content="https://openpretrain.ai/assets/og-home.png" />
     <meta
       name="twitter:image:alt"
-      content="Open Pretraining — 240 metadata-checked papers, 7 interactive field guides, and browser SVG labs for training language models from scratch."
+      content="Open Pretraining — live browser Transformer playground, 7 interactive guides, an 8 GB Dragon build, and 240 annotated papers."
     />
-    <link rel="icon" href="assets/mark.svg?v=20261223f" />
+    <link rel="icon" href="assets/mark.svg?v=20261223g" />
     <link rel="preload" as="font" type="font/woff2" href="assets/manrope.woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=20261223f" />
-    <script defer src="progress.js?v=20261223f"></script>
-    <script defer src="content.js?v=20261223f"></script>
-    <script defer src="app.js?v=20261223f"></script>
+    <link rel="stylesheet" href="style.css?v=20261223g" />
+    <script defer src="progress.js?v=20261223g"></script>
+    <script defer src="playground/micro_hatchling.js?v=20261223g"></script>
+    <script defer src="content.js?v=20261223g"></script>
+    <script defer src="app.js?v=20261223g"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <div class="wrap top">
-        <a class="brand" href="./"
-          ><img src="assets/mark.svg?v=20261223f" width="36" height="36" alt="" />Open Pretraining</a
+        <a class="brand" href="./" title="Open Pretraining Home"
+          ><img src="assets/mark.svg?v=20261223g" width="36" height="36" alt="" />Open Pretraining</a
         >
         <nav id="nav" aria-label="Main">
           <a href="#papers">Papers</a><a href="guides/">Guides</a
@@ -95,18 +96,383 @@
         <div class="wrap">
           <h1>Open<br /><span>Pretraining</span></h1>
           <p>
-            Learn how language models are trained through interactive guides, verified research, and a
-            runnable local project (~2.1 GB peak VRAM).
+            Train a real Transformer in your browser, build an 85M language model locally (~2.1 GB peak
+            VRAM), and learn how pretraining actually works—no cluster, no login, no homework.
           </p>
           <div class="actions">
             <a class="btn primary" href="guides/pretraining/">Start learning →</a>
             <a class="btn" href="guides/how-to-pretrain-your-dragon/">Build Dragon (~2.1 GB VRAM) →</a>
-            <a class="btn" href="#papers">Search 240 papers <span data-icon="down"></span></a>
+            <a class="btn" href="#papers">Browse 240 papers</a>
           </div>
         </div>
       </section>
+
       <section class="wrap resume-strip" id="resume-bar" hidden aria-label="Resume learning"></section>
-      <section class="wrap library" id="papers">
+
+      <!-- Fun, tactile homepage experience (no homework wall of citations!) -->
+      <div id="home-showcase">
+        <!-- 1. Interactive Mini-Arcade -->
+        <section class="wrap home-arcade-sec" id="home-arcade" aria-label="Interactive pretraining playground">
+          <div class="arcade-head">
+            <div>
+              <span class="home-kicker">Play first · zero install · runs live in your browser</span>
+              <h2>Touch how an LLM learns in 5 seconds</h2>
+            </div>
+            <div class="arcade-tabs" role="tablist" aria-label="Interactive demos">
+              <button type="button" class="arcade-tab" role="tab" id="tab-train" aria-selected="true" aria-controls="panel-train" data-arcade-tab="train">
+                Train a live Transformer
+              </button>
+              <button type="button" class="arcade-tab" role="tab" id="tab-dragon" aria-selected="false" aria-controls="panel-dragon" data-arcade-tab="dragon">
+                Feed an 8 GB Dragon
+              </button>
+              <button type="button" class="arcade-tab" role="tab" id="tab-attn" aria-selected="false" aria-controls="panel-attn" data-arcade-tab="attn">
+                Watch attention jump
+              </button>
+            </div>
+          </div>
+
+          <div class="arcade-stage">
+            <!-- Panel 1: Real Live Micro-Hatchling Transformer -->
+            <div class="arcade-panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train">
+              <div class="arcade-toolbar">
+                <div class="arcade-btns">
+                  <button type="button" class="arc-btn arc-go" id="arc-train-go">▶ Train 150 steps (2 sec)</button>
+                  <button type="button" class="arc-btn arc-boom" id="arc-train-boom">Blow up LR (100×)</button>
+                  <button type="button" class="arc-btn" id="arc-train-reset">Reset weights</button>
+                </div>
+                <a class="arc-link" href="playground/">Open full Playground →</a>
+              </div>
+              <div class="arcade-metrics" role="status" aria-live="polite">
+                <div class="arc-stat"><span>Step</span><b id="arc-step">0</b></div>
+                <div class="arc-stat"><span>Loss</span><b id="arc-loss" class="ok">—</b></div>
+                <div class="arc-stat"><span>Weights</span><b id="arc-params">~7,400</b></div>
+                <div class="arc-stat"><span>Status</span><b id="arc-status">Random noise</b></div>
+              </div>
+              <div class="arcade-grid">
+                <div class="arc-card">
+                  <div class="arc-card-h">
+                    <span>Live training loss (real backprop)</span>
+                    <span id="arc-chance">Random chance ln(V)</span>
+                  </div>
+                  <svg id="arc-loss-svg" viewBox="0 0 460 150" role="img" aria-label="Live training loss curve of a real character Transformer"></svg>
+                </div>
+                <div class="arc-card">
+                  <div class="arc-card-h">
+                    <span>Live model output</span>
+                    <span id="arc-sample-step">Step 0</span>
+                  </div>
+                  <div class="arc-sample" id="arc-sample" aria-live="polite"></div>
+                  <p class="arc-caption" id="arc-caption">
+                    Click <b>▶ Train 150 steps</b> to watch real AdamW gradients turn pure random key-smash into recognizable English fragments right inside this box.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Interactive 8 GB Dragon Care & Feeding -->
+            <div class="arcade-panel" id="panel-dragon" role="tabpanel" aria-labelledby="tab-dragon" hidden>
+              <div class="arcade-dragon-grid">
+                <div class="arc-dragon-art" id="arc-dragon-art" title="Click to poke Hatchling">
+                  <img
+                    src="assets/dragon-hatchling-specimen.webp?v=20261223c"
+                    width="934"
+                    height="720"
+                    alt="Editorial illustration of green Hatchling perched on research papers and a single GPU card"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div class="arc-dragon-sparks" aria-hidden="true"></div>
+                  <span class="arc-dragon-stamp" id="arc-dp-stamp">NOMINAL · 2.09 GB</span>
+                </div>
+                <div class="arc-dragon-ctrl">
+                  <p class="arc-dragon-k">Interactive 8 GB stress test · real numbers from scripts/dragon_train.py</p>
+                  <h3>Tap a mistake and see how an 8 GB GPU reacts</h3>
+                  <div class="arcade-btns" role="group" aria-label="Dragon care scenarios">
+                    <button type="button" class="arc-btn arc-mood" data-hmood="healthy" aria-pressed="true">2.09 GB · Healthy (Muon)</button>
+                    <button type="button" class="arc-btn arc-mood" data-hmood="oom" aria-pressed="false">9.00 GB · 50K Vocab (OOM)</button>
+                    <button type="button" class="arc-btn arc-mood" data-hmood="explode" aria-pressed="false">40× LR · Over-caffeinate</button>
+                    <button type="button" class="arc-btn arc-mood" data-hmood="tenure" aria-pressed="false">141 Epochs · Only 8 Papers</button>
+                  </div>
+                  <div class="arc-vram-bar-wrap" aria-live="polite">
+                    <div class="arc-vram-head">
+                      <span>VRAM vs. 8.00 GB GPU wall</span>
+                      <b id="arc-dp-vram">2.09 GB / 8.00 GB (+5.91 GB free)</b>
+                    </div>
+                    <div class="arc-vram-track"><div class="arc-vram-fill" id="arc-dp-bar" style="width:26%"></div></div>
+                  </div>
+                  <p class="arc-dp-bpb"><b>Held-out BPB:</b> <span id="arc-dp-bpb">3.534 → 1.923 (Hatchling 200 steps)</span></p>
+                  <p class="arc-caption" id="arc-dp-note">
+                    Well-fed on a lean 16K uint16 vocab, Hybrid Muon, and chunked cross-entropy—fits comfortably on 4–8 GB GPUs, Apple Silicon Macs, or free Colab.
+                  </p>
+                  <div class="arc-dragon-foot">
+                    <a class="arc-link" href="guides/how-to-pretrain-your-dragon/">Build Dragon yourself →</a>
+                    <a class="arc-link" href="#calculators/dragon">8 GB VRAM calculator →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Interactive Attention Arc Rewiring -->
+            <div class="arcade-panel" id="panel-attn" role="tabpanel" aria-labelledby="tab-attn" hidden>
+              <div class="arcade-toolbar">
+                <div class="arcade-btns" role="group" aria-label="Example sentences">
+                  <button type="button" class="arc-btn arc-attn-btn" data-hattn="tired" aria-pressed="true">“…because it was too tired.”</button>
+                  <button type="button" class="arc-btn arc-attn-btn" data-hattn="wide" aria-pressed="false">“…because it was too wide.”</button>
+                  <button type="button" class="arc-btn arc-attn-btn" data-hattn="river" aria-pressed="false">“mossy river bank”</button>
+                  <button type="button" class="arc-btn arc-attn-btn" data-hattn="account" aria-pressed="false">“open a bank account”</button>
+                </div>
+                <a class="arc-link" href="guides/attention-and-kernels/">Open Attention guide →</a>
+              </div>
+              <div class="arc-attn-box">
+                <svg id="arc-attn-svg" viewBox="0 0 640 165" role="img" aria-label="Self-attention arcs showing how one word redirects meaning"></svg>
+              </div>
+              <p class="arc-caption" id="arc-attn-note" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Bite-Sized Interactive Guides -->
+        <section class="wrap home-guides-sec" aria-label="Interactive guides">
+          <div class="home-sec-head">
+            <div>
+              <span class="home-kicker">5 minutes each · interactive toys, zero prerequisites</span>
+              <h2>Pick what you want to understand</h2>
+            </div>
+            <a class="textlink" href="guides/">See all 7 guides →</a>
+          </div>
+          <div class="home-guide-grid">
+            <a class="hg-card" style="--hc:#2C4A6E" href="guides/pretraining/">
+              <span class="hg-k">01 · Scaling laws · ~5 min</span>
+              <h3>How Pretraining Actually Works</h3>
+              <p>Play the next-word game, tilt the 6ND seesaw, and see why modern models train past Chinchilla.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card" style="--hc:#A3480C" href="guides/tokenizers/">
+              <span class="hg-k">02 · Text to IDs · ~4 min</span>
+              <h3>How Tokenizers Actually Work</h3>
+              <p>Type any text, watch BPE chop it live, and cross the 65,537 cliff that doubles disk size overnight.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card" style="--hc:#1B7A54" href="guides/attention-and-kernels/">
+              <span class="hg-k">03 · Memory &amp; context · ~5 min</span>
+              <h3>How Attention Actually Works</h3>
+              <p>Aim Query/Key sticky notes, decode the Transformer equation, and see why FlashAttention &amp; KV caches matter.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card" style="--hc:#703B9E" href="guides/optimizers/">
+              <span class="hg-k">04 · How models learn · ~5 min</span>
+              <h3>How Optimizers Actually Work</h3>
+              <p>Race SGD, AdamW, and Muon down a foggy 45° canyon and watch 5 Newton-Schulz steps flatten gradients.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card" style="--hc:#0E7488" href="guides/post-training-and-personal-llms/">
+              <span class="hg-k">05 · Reasoning · ~5 min</span>
+              <h3>How Post-Training &amp; Reasoning Work</h3>
+              <p>Turn an autocomplete mirror into a step-by-step reasoner with verifiable rewards, GRPO, and LoRA.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card" style="--hc:#8A3B62" href="guides/personalization/">
+              <span class="hg-k">06 · Individual taste · ~4 min</span>
+              <h3>How to Teach a Model Your Taste</h3>
+              <p>Build your taste vector, flip real coins against 13/20 hype, and compare ICL vs. QLoRA adapters.</p>
+              <span class="hg-go">Start Part 1 →</span>
+            </a>
+            <a class="hg-card hg-featured" style="--hc:#B53348" href="guides/how-to-pretrain-your-dragon/">
+              <span class="hg-k">07 · Hands-on build · ~2.1 GB peak VRAM</span>
+              <h3>How to Pretrain Your Dragon (an LLM)</h3>
+              <p>Put every piece together in one runnable PyTorch script with real baseline, LR-explosion, and memorization runs.</p>
+              <span class="hg-go">Build Dragon locally →</span>
+            </a>
+            <a class="hg-card" style="--hc:#1B7A54" href="guides/read-chinchilla/">
+              <span class="hg-k">Annotated paper · Interactive IsoFLOP lab</span>
+              <h3>Read Chinchilla With Me</h3>
+              <p>Walk through arXiv:2203.15556 side by side with plain-English margin notes and a live IsoFLOP bowl.</p>
+              <span class="hg-go">Read side by side →</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- 3. Visual Family Tree + Clean Door to the 240-Paper Library -->
+        <section class="wrap home-research-sec" aria-label="How modern LLMs evolved and research library">
+          <div class="home-sec-head">
+            <div>
+              <span class="home-kicker">The big picture · click any box to peek inside the paper</span>
+              <h2>Family tree of modern LLMs</h2>
+            </div>
+            <a class="textlink" href="#papers">Open all 240 papers →</a>
+          </div>
+
+          <details class="lineage-box" id="lineage-box" open>
+            <summary>
+              <span class="lb-title">3 clear lineages in plain English</span>
+              <span class="lb-sub">Hover or click any paper for its TL;DR, why it matters, and abstract</span>
+            </summary>
+            <div class="lineage-wrap">
+              <svg
+                class="lineage-svg"
+                viewBox="0 0 920 278"
+                width="920"
+                height="278"
+                role="group"
+                aria-label="Family tree of modern LLMs across Memory and Attention, Learning and Stability, and Scaling and Reasoning"
+              >
+                <defs>
+                  <marker id="lt-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#2C4A6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </marker>
+                  <marker id="lt-arr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </marker>
+                  <marker id="lt-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#1B7A54" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </marker>
+                </defs>
+                <!-- Lane 1: Memory & Attention -->
+                <text class="lt-lane lt-b" x="12" y="38">MEMORY &amp;</text>
+                <text class="lt-lane lt-b" x="12" y="52">ATTENTION</text>
+                <text class="lt-lane-sub" x="12" y="67">Read long context</text>
+                <text class="lt-lane-sub" x="12" y="79">without OOM</text>
+                <line class="lt-edge lt-eb" x1="292" y1="48" x2="310" y2="48" marker-end="url(#lt-arr-b)" />
+                <line class="lt-edge lt-eb" x1="448" y1="48" x2="466" y2="48" marker-end="url(#lt-arr-b)" />
+                <line class="lt-edge lt-eb" x1="604" y1="48" x2="622" y2="48" marker-end="url(#lt-arr-b)" />
+                <line class="lt-edge lt-eb" x1="760" y1="48" x2="778" y2="48" marker-end="url(#lt-arr-b)" />
+                <g class="lt-node lt-nb" data-paper-id="1706.03762" role="button" tabindex="0">
+                  <rect x="156" y="20" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="224" y="38">Attention ('17)</text>
+                  <text class="lt-desc" x="224" y="53">Every word weighs</text>
+                  <text class="lt-desc" x="224" y="66">all others directly</text>
+                </g>
+                <g class="lt-node lt-nb" data-paper-id="2104.09864" role="button" tabindex="0">
+                  <rect x="312" y="20" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="380" y="38">RoPE ('21)</text>
+                  <text class="lt-desc" x="380" y="53">Rotates vectors to</text>
+                  <text class="lt-desc" x="380" y="66">encode word distance</text>
+                </g>
+                <g class="lt-node lt-nb" data-paper-id="2205.14135" role="button" tabindex="0">
+                  <rect x="468" y="20" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="536" y="38">FlashAttn ('22)</text>
+                  <text class="lt-desc" x="536" y="53">Keeps attention in</text>
+                  <text class="lt-desc" x="536" y="66">fast on-chip SRAM</text>
+                </g>
+                <g class="lt-node lt-nb" data-paper-id="2305.13245" role="button" tabindex="0">
+                  <rect x="624" y="20" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="692" y="38">GQA ('23)</text>
+                  <text class="lt-desc" x="692" y="53">Shares KV cache</text>
+                  <text class="lt-desc" x="692" y="66">across query groups</text>
+                </g>
+                <g class="lt-node lt-nb" data-paper-id="2405.04434" role="button" tabindex="0">
+                  <rect x="780" y="20" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="848" y="38">MLA ('24)</text>
+                  <text class="lt-desc" x="848" y="53">Compresses KV cache</text>
+                  <text class="lt-desc" x="848" y="66">by 93% via latents</text>
+                </g>
+                <!-- Lane 2: Learning & Stability -->
+                <text class="lt-lane lt-o" x="12" y="127">LEARNING &amp;</text>
+                <text class="lt-lane lt-o" x="12" y="141">STABILITY</text>
+                <text class="lt-lane-sub" x="12" y="156">Converge faster</text>
+                <text class="lt-lane-sub" x="12" y="168">without spikes</text>
+                <line class="lt-edge lt-eo" x1="292" y1="138" x2="310" y2="138" marker-end="url(#lt-arr-o)" />
+                <line class="lt-edge lt-eo" x1="448" y1="138" x2="466" y2="138" marker-end="url(#lt-arr-o)" />
+                <line class="lt-edge lt-eo" x1="604" y1="138" x2="622" y2="138" marker-end="url(#lt-arr-o)" />
+                <line class="lt-edge lt-eo" x1="760" y1="138" x2="778" y2="138" marker-end="url(#lt-arr-o)" />
+                <g class="lt-node lt-no" data-paper-id="1711.05101" role="button" tabindex="0">
+                  <rect x="156" y="110" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="224" y="128">AdamW ('17)</text>
+                  <text class="lt-desc" x="224" y="143">Adaptive step sizes +</text>
+                  <text class="lt-desc" x="224" y="156">clean weight decay</text>
+                </g>
+                <g class="lt-node lt-no" data-paper-id="2404.06395" role="button" tabindex="0">
+                  <rect x="312" y="110" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="380" y="128">WSD ('24)</text>
+                  <text class="lt-desc" x="380" y="143">Hold LR flat; decay</text>
+                  <text class="lt-desc" x="380" y="156">only at the end</text>
+                </g>
+                <g class="lt-node lt-no" data-paper-id="2502.16982" role="button" tabindex="0">
+                  <rect x="468" y="110" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="536" y="128">Muon ('25)</text>
+                  <text class="lt-desc" x="536" y="143">Orthogonal updates,</text>
+                  <text class="lt-desc" x="536" y="156">~2× compute efficiency</text>
+                </g>
+                <g class="lt-node lt-no" data-paper-id="2507.20534" role="button" tabindex="0">
+                  <rect x="624" y="110" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="692" y="128">QK-Clip ('25)</text>
+                  <text class="lt-desc" x="692" y="143">Caps logit spikes in</text>
+                  <text class="lt-desc" x="692" y="156">1T-param MoE runs</text>
+                </g>
+                <g class="lt-node lt-no" data-paper-id="2603.15031" role="button" tabindex="0">
+                  <rect x="780" y="110" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="848" y="128">AttnRes ('26)</text>
+                  <text class="lt-desc" x="848" y="143">Replaces fixed layer</text>
+                  <text class="lt-desc" x="848" y="156">sums with attention</text>
+                </g>
+                <!-- Lane 3: Scaling & Reasoning -->
+                <text class="lt-lane lt-g" x="12" y="217">SCALING &amp;</text>
+                <text class="lt-lane lt-g" x="12" y="231">REASONING</text>
+                <text class="lt-lane-sub" x="12" y="246">Size the run, then</text>
+                <text class="lt-lane-sub" x="12" y="258">teach it to think</text>
+                <line class="lt-edge lt-eg" x1="292" y1="228" x2="310" y2="228" marker-end="url(#lt-arr-g)" />
+                <line class="lt-edge lt-eg" x1="448" y1="228" x2="466" y2="228" marker-end="url(#lt-arr-g)" />
+                <line class="lt-edge lt-eg" x1="604" y1="228" x2="622" y2="228" marker-end="url(#lt-arr-g)" />
+                <line class="lt-edge lt-eg" x1="760" y1="228" x2="778" y2="228" marker-end="url(#lt-arr-g)" />
+                <g class="lt-node lt-ng" data-paper-id="2001.08361" role="button" tabindex="0">
+                  <rect x="156" y="200" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="224" y="218">Kaplan ('20)</text>
+                  <text class="lt-desc" x="224" y="233">Loss drops smoothly</text>
+                  <text class="lt-desc" x="224" y="246">as a power law</text>
+                </g>
+                <g class="lt-node lt-ng" data-paper-id="2203.15556" role="button" tabindex="0">
+                  <rect x="312" y="200" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="380" y="218">Chinchilla ('22)</text>
+                  <text class="lt-desc" x="380" y="233">Train ~20 tokens</text>
+                  <text class="lt-desc" x="380" y="246">per weight (not huge)</text>
+                </g>
+                <g class="lt-node lt-ng" data-paper-id="2106.09685" role="button" tabindex="0">
+                  <rect x="468" y="200" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="536" y="218">LoRA ('21)</text>
+                  <text class="lt-desc" x="536" y="233">Fine-tune with tiny</text>
+                  <text class="lt-desc" x="536" y="246">MB-sized adapters</text>
+                </g>
+                <g class="lt-node lt-ng" data-paper-id="2305.18290" role="button" tabindex="0">
+                  <rect x="624" y="200" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="692" y="218">DPO ('23)</text>
+                  <text class="lt-desc" x="692" y="233">Learn preferences</text>
+                  <text class="lt-desc" x="692" y="246">without a reward net</text>
+                </g>
+                <g class="lt-node lt-ng" data-paper-id="2501.12948" role="button" tabindex="0">
+                  <rect x="780" y="200" width="136" height="56" rx="8" />
+                  <text class="lt-name" x="848" y="218">GRPO / R1 ('25)</text>
+                  <text class="lt-desc" x="848" y="233">Verifiable RL sparks</text>
+                  <text class="lt-desc" x="848" y="246">self-checked thinking</text>
+                </g>
+              </svg>
+            </div>
+            <div class="lineage-explain" id="lineage-explain" role="status" aria-live="polite">
+              <strong>Plain-English guide:</strong> Hover or focus any box above to see what bottleneck it solved and why it led to the next paper. Click any box to open its TL;DR, why it matters, and abstract.
+            </div>
+          </details>
+
+          <div class="library-door">
+            <div class="ld-copy">
+              <span class="home-kicker">Primary reading room · CC0 abstracts</span>
+              <h3>Want the actual papers behind all of this?</h3>
+              <p>
+                Search <b>240 metadata-checked pretraining papers</b> (through Dec 2026) — every paper has a
+                plain-English <b>TL;DR</b>, <b>Why it matters</b>, curated playlists, BibTeX copy, and a
+                local reading list.
+              </p>
+            </div>
+            <div class="actions">
+              <a class="btn primary" href="#papers">Browse all 240 papers →</a>
+              <a class="btn" href="#calculators">Quick calculators</a>
+              <a class="btn" href="about/">Why this exists</a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Dedicated 240-Paper Reading Room (#papers) -->
+      <section class="wrap library" id="papers" hidden>
+        <a class="breadcrumb" href="./">← Back to Home</a>
         <div class="playlists" id="playlists" role="group" aria-label="Curated reading playlists">
           <button type="button" class="pl-btn active" data-playlist="all" aria-pressed="true">
             All 240 papers
@@ -152,154 +518,6 @@
             ><span data-icon="chevron"></span
           ></label>
         </div>
-        <details class="lineage-box" id="lineage-box">
-          <summary>
-            <span class="lb-title">Family tree of modern LLMs</span>
-            <span class="lb-sub">3 clear lineages in plain English · hover or click any paper</span>
-          </summary>
-          <div class="lineage-wrap">
-            <svg
-              class="lineage-svg"
-              viewBox="0 0 920 278"
-              width="920"
-              height="278"
-              role="img"
-              aria-label="Family tree of modern LLMs explained in plain English across Memory and Attention, Learning and Stability, and Scaling and Reasoning. Hover or focus a paper to read what it solved, or click to inspect its full summary and abstract."
-            >
-              <defs>
-                <marker id="lt-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#2C4A6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </marker>
-                <marker id="lt-arr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </marker>
-                <marker id="lt-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="#1B7A54" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </marker>
-              </defs>
-              <!-- Lane 1: Memory & Attention -->
-              <text class="lt-lane lt-b" x="12" y="38">MEMORY &amp;</text>
-              <text class="lt-lane lt-b" x="12" y="52">ATTENTION</text>
-              <text class="lt-lane-sub" x="12" y="67">Read long context</text>
-              <text class="lt-lane-sub" x="12" y="79">without OOM</text>
-              <line class="lt-edge lt-eb" x1="292" y1="48" x2="310" y2="48" marker-end="url(#lt-arr-b)" />
-              <line class="lt-edge lt-eb" x1="448" y1="48" x2="466" y2="48" marker-end="url(#lt-arr-b)" />
-              <line class="lt-edge lt-eb" x1="604" y1="48" x2="622" y2="48" marker-end="url(#lt-arr-b)" />
-              <line class="lt-edge lt-eb" x1="760" y1="48" x2="778" y2="48" marker-end="url(#lt-arr-b)" />
-              <g class="lt-node lt-nb" data-paper-id="1706.03762" role="button" tabindex="0" aria-label="Attention Is All You Need (2017): Every word weighs all other words directly">
-                <rect x="156" y="20" width="136" height="56" rx="8" />
-                <text class="lt-name" x="224" y="38">Attention ('17)</text>
-                <text class="lt-desc" x="224" y="53">Every word weighs</text>
-                <text class="lt-desc" x="224" y="66">all others directly</text>
-              </g>
-              <g class="lt-node lt-nb" data-paper-id="2104.09864" role="button" tabindex="0" aria-label="RoFormer / RoPE (2021): Rotates vectors to encode token distance">
-                <rect x="312" y="20" width="136" height="56" rx="8" />
-                <text class="lt-name" x="380" y="38">RoPE ('21)</text>
-                <text class="lt-desc" x="380" y="53">Rotates vectors to</text>
-                <text class="lt-desc" x="380" y="66">encode word distance</text>
-              </g>
-              <g class="lt-node lt-nb" data-paper-id="2205.14135" role="button" tabindex="0" aria-label="FlashAttention (2022): Tiles attention inside fast on-chip GPU SRAM">
-                <rect x="468" y="20" width="136" height="56" rx="8" />
-                <text class="lt-name" x="536" y="38">FlashAttn ('22)</text>
-                <text class="lt-desc" x="536" y="53">Keeps attention in</text>
-                <text class="lt-desc" x="536" y="66">fast on-chip SRAM</text>
-              </g>
-              <g class="lt-node lt-nb" data-paper-id="2305.13245" role="button" tabindex="0" aria-label="Grouped-Query Attention (2023): Shares K and V memory across query heads">
-                <rect x="624" y="20" width="136" height="56" rx="8" />
-                <text class="lt-name" x="692" y="38">GQA ('23)</text>
-                <text class="lt-desc" x="692" y="53">Shares KV cache</text>
-                <text class="lt-desc" x="692" y="66">across query groups</text>
-              </g>
-              <g class="lt-node lt-nb" data-paper-id="2405.04434" role="button" tabindex="0" aria-label="DeepSeek-V2 MLA (2024): Compresses KV cache by 93 percent into a small latent vector">
-                <rect x="780" y="20" width="136" height="56" rx="8" />
-                <text class="lt-name" x="848" y="38">MLA ('24)</text>
-                <text class="lt-desc" x="848" y="53">Compresses KV cache</text>
-                <text class="lt-desc" x="848" y="66">by 93% via latents</text>
-              </g>
-              <!-- Lane 2: Learning & Stability -->
-              <text class="lt-lane lt-o" x="12" y="127">LEARNING &amp;</text>
-              <text class="lt-lane lt-o" x="12" y="141">STABILITY</text>
-              <text class="lt-lane-sub" x="12" y="156">Converge faster</text>
-              <text class="lt-lane-sub" x="12" y="168">without spikes</text>
-              <line class="lt-edge lt-eo" x1="292" y1="138" x2="310" y2="138" marker-end="url(#lt-arr-o)" />
-              <line class="lt-edge lt-eo" x1="448" y1="138" x2="466" y2="138" marker-end="url(#lt-arr-o)" />
-              <line class="lt-edge lt-eo" x1="604" y1="138" x2="622" y2="138" marker-end="url(#lt-arr-o)" />
-              <line class="lt-edge lt-eo" x1="760" y1="138" x2="778" y2="138" marker-end="url(#lt-arr-o)" />
-              <g class="lt-node lt-no" data-paper-id="1711.05101" role="button" tabindex="0" aria-label="AdamW (2017): Adaptive step sizes with clean decoupled weight decay">
-                <rect x="156" y="110" width="136" height="56" rx="8" />
-                <text class="lt-name" x="224" y="128">AdamW ('17)</text>
-                <text class="lt-desc" x="224" y="143">Adaptive step sizes +</text>
-                <text class="lt-desc" x="224" y="156">clean weight decay</text>
-              </g>
-              <g class="lt-node lt-no" data-paper-id="2404.06395" role="button" tabindex="0" aria-label="MiniCPM WSD Schedule (2024): Hold learning rate flat and decay only at the end">
-                <rect x="312" y="110" width="136" height="56" rx="8" />
-                <text class="lt-name" x="380" y="128">WSD ('24)</text>
-                <text class="lt-desc" x="380" y="143">Hold LR flat; decay</text>
-                <text class="lt-desc" x="380" y="156">only at the end</text>
-              </g>
-              <g class="lt-node lt-no" data-paper-id="2502.16982" role="button" tabindex="0" aria-label="Muon is Scalable (2025): Orthogonalized weight updates using roughly 2x less compute">
-                <rect x="468" y="110" width="136" height="56" rx="8" />
-                <text class="lt-name" x="536" y="128">Muon ('25)</text>
-                <text class="lt-desc" x="536" y="143">Orthogonal updates,</text>
-                <text class="lt-desc" x="536" y="156">~2× compute efficiency</text>
-              </g>
-              <g class="lt-node lt-no" data-paper-id="2507.20534" role="button" tabindex="0" aria-label="Kimi K2 QK-Clip (2025): Caps runaway attention logits in 1-trillion-parameter MoE runs">
-                <rect x="624" y="110" width="136" height="56" rx="8" />
-                <text class="lt-name" x="692" y="128">QK-Clip ('25)</text>
-                <text class="lt-desc" x="692" y="143">Caps logit spikes in</text>
-                <text class="lt-desc" x="692" y="156">1T-param MoE runs</text>
-              </g>
-              <g class="lt-node lt-no" data-paper-id="2603.15031" role="button" tabindex="0" aria-label="Attention Residuals (2026): Replaces equal-weight layer sums with learned attention over depth">
-                <rect x="780" y="110" width="136" height="56" rx="8" />
-                <text class="lt-name" x="848" y="128">AttnRes ('26)</text>
-                <text class="lt-desc" x="848" y="143">Replaces fixed layer</text>
-                <text class="lt-desc" x="848" y="156">sums with attention</text>
-              </g>
-              <!-- Lane 3: Scaling & Reasoning -->
-              <text class="lt-lane lt-g" x="12" y="217">SCALING &amp;</text>
-              <text class="lt-lane lt-g" x="12" y="231">REASONING</text>
-              <text class="lt-lane-sub" x="12" y="246">Size the run, then</text>
-              <text class="lt-lane-sub" x="12" y="258">teach it to think</text>
-              <line class="lt-edge lt-eg" x1="292" y1="228" x2="310" y2="228" marker-end="url(#lt-arr-g)" />
-              <line class="lt-edge lt-eg" x1="448" y1="228" x2="466" y2="228" marker-end="url(#lt-arr-g)" />
-              <line class="lt-edge lt-eg" x1="604" y1="228" x2="622" y2="228" marker-end="url(#lt-arr-g)" />
-              <line class="lt-edge lt-eg" x1="760" y1="228" x2="778" y2="228" marker-end="url(#lt-arr-g)" />
-              <g class="lt-node lt-ng" data-paper-id="2001.08361" role="button" tabindex="0" aria-label="Kaplan Scaling Laws (2020): Predicts loss smoothly from model size, data, and compute">
-                <rect x="156" y="200" width="136" height="56" rx="8" />
-                <text class="lt-name" x="224" y="218">Kaplan ('20)</text>
-                <text class="lt-desc" x="224" y="233">Loss drops smoothly</text>
-                <text class="lt-desc" x="224" y="246">as a power law</text>
-              </g>
-              <g class="lt-node lt-ng" data-paper-id="2203.15556" role="button" tabindex="0" aria-label="Chinchilla Scaling Laws (2022): Spend compute evenly at roughly 20 tokens per weight">
-                <rect x="312" y="200" width="136" height="56" rx="8" />
-                <text class="lt-name" x="380" y="218">Chinchilla ('22)</text>
-                <text class="lt-desc" x="380" y="233">Train ~20 tokens</text>
-                <text class="lt-desc" x="380" y="246">per weight (not huge)</text>
-              </g>
-              <g class="lt-node lt-ng" data-paper-id="2106.09685" role="button" tabindex="0" aria-label="LoRA (2021): Adapt big models with tiny megabyte-sized low-rank matrices">
-                <rect x="468" y="200" width="136" height="56" rx="8" />
-                <text class="lt-name" x="536" y="218">LoRA ('21)</text>
-                <text class="lt-desc" x="536" y="233">Fine-tune with tiny</text>
-                <text class="lt-desc" x="536" y="246">MB-sized adapters</text>
-              </g>
-              <g class="lt-node lt-ng" data-paper-id="2305.18290" role="button" tabindex="0" aria-label="Direct Preference Optimization (2023): Align to human choices without training a separate reward model">
-                <rect x="624" y="200" width="136" height="56" rx="8" />
-                <text class="lt-name" x="692" y="218">DPO ('23)</text>
-                <text class="lt-desc" x="692" y="233">Learn preferences</text>
-                <text class="lt-desc" x="692" y="246">without a reward net</text>
-              </g>
-              <g class="lt-node lt-ng" data-paper-id="2501.12948" role="button" tabindex="0" aria-label="DeepSeek-R1 GRPO (2025): Reinforcement learning on checkable answers teaches step-by-step reasoning">
-                <rect x="780" y="200" width="136" height="56" rx="8" />
-                <text class="lt-name" x="848" y="218">GRPO / R1 ('25)</text>
-                <text class="lt-desc" x="848" y="233">Verifiable RL sparks</text>
-                <text class="lt-desc" x="848" y="246">self-checked thinking</text>
-              </g>
-            </svg>
-          </div>
-          <div class="lineage-explain" id="lineage-explain" role="status" aria-live="polite">
-            <strong>Plain-English guide:</strong> Hover or focus any box above to see what bottleneck it solved and why it led to the next paper. Click any box to open its full summary and abstract.
-          </div>
-        </details>
         <p id="summary" class="sr" role="status" aria-live="polite"></p>
         <div id="results"><p>Loading papers…</p></div>
         <div id="pages"></div>
@@ -344,11 +562,12 @@
     <footer>
       <div class="wrap bottom">
         <a class="brand" href="./"
-          ><img src="assets/mark.svg?v=20261223f" alt="" width="38" height="38" />Open Pretraining</a
+          ><img src="assets/mark.svg?v=20261223g" alt="" width="38" height="38" />Open Pretraining</a
         >
         <a href="guides/">Guides</a><a href="playground/">Playground</a
-        ><a href="guides/#corrections">Revisions</a><a href="sitemap/">Site map</a
-        ><a href="#contribute">Contribute</a><a href="about/">About</a
+        ><a href="#papers">Papers</a><a href="guides/#corrections">Revisions</a
+        ><a href="sitemap/">Site map</a><a href="#contribute">Contribute</a
+        ><a href="about/">About</a
         ><a href="https://github.com/open-pretraining/open-pretrain">Research repo ↗</a
         ><a href="https://tryardent.com">By Ardent ↗</a>
       </div>

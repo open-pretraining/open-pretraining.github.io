@@ -975,7 +975,7 @@
           <button type="button" class="tbtn" data-causal="1" aria-pressed="false">Causal mask: ON (decoder)</button>
         </div>
         <div class="el-svg-box">
-          <svg viewBox="0 0 560 162" role="img" aria-label="Attention arcs connecting a focus word to context words" data-aa-svg></svg>
+          <svg viewBox="0 0 560 162" role="group" aria-label="Attention arcs connecting a focus word to context words" data-aa-svg></svg>
         </div>
         <p class="el-note-dark" data-aa-note></p>
       `;

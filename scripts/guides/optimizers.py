@@ -1,4 +1,4 @@
-"""Guide 4: How Optimizers Actually Work (Floor-0-to-Paper Elevator)."""
+"""Guide 4: How Optimizers Actually Work (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -21,20 +21,20 @@ guide = dict(
         ("16 → ~12.5 B", "static bytes/weight with Muon"),
         ("√(τ / S_max)", "QK-Clip attention guardrail"),
     ],
-    index_cta="Ride the elevator from the foggy canyon to Muon",
+    index_cta="From the foggy canyon to Muon",
     starter_anchor="toy-opt_valley",
     starter_label="Optimizers: foggy canyon race",
     floor_stops=[
-        ("f0", "Floor 0", "Walking downhill in thick fog"),
-        ("f1", "Floor 1", "Weights as 2D matrices"),
-        ("f2", "Floor 2", "Decoding AdamW & Muon"),
-        ("f3", "Floor 3", "Craft + VRAM workbench"),
-        ("f4", "Floor 4", "Ready for the real papers"),
+        ("f0", "Part 1", "Walking downhill in thick fog"),
+        ("f1", "Part 2", "Weights as 2D matrices"),
+        ("f2", "Part 3", "Decoding AdamW & Muon"),
+        ("f3", "Part 4", "Craft + VRAM workbench"),
+        ("f4", "Part 5", "Ready for the real papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby",
+            badge="Part 1 · Intuition",
             badge_cls="f0",
             title="Walking downhill in thick fog",
             prose=[
@@ -53,7 +53,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · The Big Shift",
+            badge="Part 2 · The Big Shift",
             badge_cls="f1",
             title="Why treating weights as a matrix changes everything",
             prose=[
@@ -73,7 +73,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Equations",
+            badge="Part 3 · The Equations",
             badge_cls="f2",
             title="Decoding AdamW & Muon side by side",
             prose=[
@@ -119,7 +119,7 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · Modern Craft",
+            badge="Part 4 · Modern Craft",
             badge_cls="f3",
             title="Three quiet tricks behind every modern training run",
             prose=[
@@ -261,7 +261,7 @@ guide = dict(
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math and AdamW vs. Muon memory workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math and AdamW vs. Muon memory workbench.",
         ),
     ],
 )

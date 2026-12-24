@@ -268,7 +268,7 @@ function renderResumeBar() {
   if (rsb) {
     rsb.onclick = () => {
       setPlaylist("saved");
-      $("papers").scrollIntoView();
+      location.hash = "#papers";
     };
   }
 }
@@ -600,12 +600,16 @@ document.addEventListener("keydown", (e) => {
     !e.metaKey &&
     !e.ctrlKey &&
     !$("paper").open &&
-    !$("papers").hidden &&
-    !e.target.matches("input,select")
+    !e.target.matches("input,select,textarea")
   ) {
     e.preventDefault();
-    $("query").focus();
-    $("papers").scrollIntoView();
+    if ($("papers").hidden) {
+      location.hash = "#papers";
+    }
+    setTimeout(() => {
+      $("query").focus();
+      $("papers").scrollIntoView();
+    }, 0);
   }
 });
 const guideSlugs = {
@@ -619,27 +623,38 @@ const guideSlugs = {
 };
 function route() {
   const [view, sub] = location.hash.slice(1).split("/");
-  if (view === "main" || view === "top") return;
+  if (view === "main" || view === "top" || view === "home-arcade") return;
   if (view === "guides") {
     const slug = sub && guideSlugs[sub] ? guideSlugs[sub] + "/" : "";
     location.replace("guides/" + slug);
     return;
   }
-  const library = !["calculators", "about", "contribute"].includes(view);
+  const isPapers = view === "papers";
+  const isPage = ["calculators", "about", "contribute"].includes(view);
+  const isHome = !isPapers && !isPage;
   $("paper").close();
-  $("hero").hidden = $("papers").hidden = !library;
+  $("hero").hidden = !isHome;
+  if ($("home-showcase")) $("home-showcase").hidden = !isHome;
+  $("papers").hidden = !isPapers;
   renderResumeBar();
-  $("page").hidden = library;
+  $("page").hidden = !isPage;
   document.querySelectorAll("nav a").forEach((link) => {
-    if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
+    if (view && link.hash === "#" + view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   document.title =
     "Open Pretraining — " +
-    (library ? "Language model research and tools" : view[0].toUpperCase() + view.slice(1));
-  if (library) {
-    if (view === "papers") $("papers").scrollIntoView();
-    else window.scrollTo(0, 0);
+    (isHome
+      ? "Interactive LLM guides, live playground, and research"
+      : isPapers
+        ? "Research papers (240)"
+        : view[0].toUpperCase() + view.slice(1));
+  if (isHome) {
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (isPapers) {
+    window.scrollTo(0, 0);
     return;
   }
   if (view === "calculators") showTool(sub);
@@ -649,7 +664,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
-fetch("papers.json?v=20261223f")
+fetch("papers.json?v=20261223g")
   .then((res) => res.json())
   .then((data) => {
     papers = data;
@@ -720,4 +735,359 @@ fetch("papers.json?v=20261223f")
     }
   }
   stage.addEventListener("click", puff);
+})();
+
+/* =========================================================================
+   HOMEPAGE INTERACTIVE MINI-ARCADE (Live 7K Transformer · 8 GB Dragon · Attn)
+   ========================================================================= */
+(() => {
+  const arcade = $("home-arcade");
+  if (!arcade) return;
+
+  // 1) Tabs
+  const tabs = [...arcade.querySelectorAll("[data-arcade-tab]")];
+  const panels = {
+    train: $("panel-train"),
+    dragon: $("panel-dragon"),
+    attn: $("panel-attn"),
+  };
+  tabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.arcadeTab;
+      tabs.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      Object.entries(panels).forEach(([key, el]) => {
+        if (el) el.hidden = key !== target;
+      });
+    });
+  });
+
+  // 2) Tab 1: Real Live Micro-Hatchling Transformer (playground/micro_hatchling.js)
+  const MH = window.MicroHatchling;
+  if (MH && $("arc-train-go")) {
+    const { MicroHatchling, BUILTIN_CORPORA } = MH;
+    let model = null;
+    let running = false;
+    let rafId = null;
+    let stopAt = 0;
+
+    const elStep = $("arc-step");
+    const elLoss = $("arc-loss");
+    const elParams = $("arc-params");
+    const elStatus = $("arc-status");
+    const elChance = $("arc-chance");
+    const elSvg = $("arc-loss-svg");
+    const elSample = $("arc-sample");
+    const elSampleStep = $("arc-sample-step");
+    const elCap = $("arc-caption");
+    const btnGo = $("arc-train-go");
+    const btnBoom = $("arc-train-boom");
+    const btnReset = $("arc-train-reset");
+
+    const stopLoop = () => {
+      running = false;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      btnGo.textContent =
+        model && model.stepCount > 0 && !model.exploded
+          ? "▶ Train +150 more steps"
+          : "▶ Train 150 steps (2 sec)";
+    };
+
+    const drawSparkline = () => {
+      const W = 460, H = 150, pl = 34, pr = 12, pt = 14, pb = 22;
+      const pw = W - pl - pr, ph = H - pt - pb;
+      const lnV = Math.log(Math.max(2, model.vocabSize));
+      const hist = model.history;
+      let yMax = Math.max(lnV + 0.5, 4.4);
+      for (let i = 0; i < hist.length; i++) {
+        if (Number.isFinite(hist[i].trainLoss)) yMax = Math.max(yMax, Math.min(hist[i].trainLoss * 1.08, 18));
+      }
+      const maxS = Math.max(150, hist.length ? hist[hist.length - 1].step : 150);
+      const xp = (s) => pl + (s / maxS) * pw;
+      const yp = (v) => pt + ph - (Math.max(0, Math.min(yMax, v)) / yMax) * ph;
+
+      let s = "";
+      for (let i = 0; i <= 3; i++) {
+        const val = (yMax * i) / 3;
+        const y = yp(val);
+        s += `<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W - pr}" y2="${y.toFixed(1)}" stroke="rgba(123,170,240,0.14)"/>`;
+        s += `<text x="${pl - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#8FA3C2" font-family="var(--mono)" font-size="10">${val.toFixed(1)}</text>`;
+      }
+      const yc = yp(lnV);
+      s += `<line x1="${pl}" y1="${yc.toFixed(1)}" x2="${W - pr}" y2="${yc.toFixed(1)}" stroke="#6F86A8" stroke-dasharray="4 4"/>`;
+      s += `<text x="${W - pr - 2}" y="${(yc - 4).toFixed(1)}" text-anchor="end" fill="#8FA3C2" font-family="var(--mono)" font-size="9.5">chance ${lnV.toFixed(2)}</text>`;
+
+      if (!hist.length) {
+        s += `<text x="${pl + pw / 2}" y="${pt + ph / 2 + 4}" text-anchor="middle" fill="#9EB0CC" font-family="var(--mono)" font-size="11.5">Press ▶ Train 150 steps to run live backprop</text>`;
+      } else {
+        const pts = [];
+        const stride = Math.max(1, Math.floor(hist.length / 180));
+        for (let i = 0; i < hist.length; i += stride) {
+          if (Number.isFinite(hist[i].trainLoss)) {
+            pts.push(`${xp(hist[i].step).toFixed(1)},${yp(hist[i].trainLoss).toFixed(1)}`);
+          }
+        }
+        const last = hist[hist.length - 1];
+        if (Number.isFinite(last.trainLoss)) {
+          pts.push(`${xp(last.step).toFixed(1)},${yp(last.trainLoss).toFixed(1)}`);
+        }
+        if (pts.length > 1) {
+          s += `<polyline fill="none" stroke="${model.exploded ? "#F07184" : "#53C99B"}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.join(" ")}"/>`;
+        }
+        if (Number.isFinite(last.trainLoss)) {
+          s += `<circle cx="${xp(last.step).toFixed(1)}" cy="${yp(last.trainLoss).toFixed(1)}" r="4" fill="${model.exploded ? "#F07184" : "#53C99B"}"/>`;
+        }
+      }
+      s += `<text x="${W - pr}" y="${H - 5}" text-anchor="end" fill="#8FA3C2" font-family="var(--mono)" font-size="9.5">Step ${model.stepCount} / ${maxS}</text>`;
+      elSvg.innerHTML = s;
+    };
+
+    const drawSample = () => {
+      const prompt = BUILTIN_CORPORA.arxiv.defaultPrompt || "We introduce ";
+      const res = model.sample(prompt, 110, 0.7);
+      if (res.exploded) {
+        elSample.innerHTML = `<span class="arc-sp-p">${esc(res.prompt)}</span><span class="arc-sp-bad"> [weights exploded — click Reset weights or Train]</span>`;
+      } else {
+        elSample.innerHTML = `<span class="arc-sp-p">${esc(res.prompt)}</span><span class="arc-sp-g">${esc(res.generated)}</span>`;
+      }
+      elSampleStep.textContent = `Step ${model.stepCount}`;
+    };
+
+    const drawAll = (withSample) => {
+      const lnV = Math.log(Math.max(2, model.vocabSize));
+      elStep.textContent = String(model.stepCount);
+      elParams.textContent = model.paramCount.toLocaleString("en-US");
+      elChance.textContent = `Chance ln(${model.vocabSize}) = ${lnV.toFixed(2)}`;
+      if (model.exploded) {
+        elLoss.textContent = "EXPLODED";
+        elLoss.className = "bad";
+        elStatus.textContent = "Diverged!";
+        elStatus.className = "bad";
+        elCap.innerHTML =
+          "<b>💥 Gradient explosion caught live:</b> Unclipped 100× learning rate flung the weights off the loss canyon in seconds. That is why every real run uses warmup, clipping, and QK-Norm.";
+      } else {
+        const tl = model.lastTrainLoss;
+        elLoss.textContent = Number.isFinite(tl) ? tl.toFixed(2) : "—";
+        elLoss.className = tl < lnV - 0.8 ? "ok" : "sky";
+        if (model.stepCount === 0) {
+          elStatus.textContent = "Random noise";
+          elStatus.className = "";
+          elCap.innerHTML =
+            "Click <b>▶ Train 150 steps</b> to watch real AdamW gradients turn pure random key-smash into recognizable English fragments right inside this box.";
+        } else if (model.stepCount < 60) {
+          elStatus.textContent = "Learning letters…";
+          elStatus.className = "sky";
+          elCap.innerHTML =
+            `<b>Step ${model.stepCount}:</b> Real analytical gradients are already beating random chance (${lnV.toFixed(2)} → ${tl.toFixed(2)}), picking up spaces and common letter pairs.`;
+        } else {
+          elStatus.textContent = "Words emerging!";
+          elStatus.className = "ok";
+          elCap.innerHTML =
+            `<b>Step ${model.stepCount} (loss ${tl.toFixed(2)}):</b> Real weights learned spaces, punctuation, and ML phrasing from scratch. Now try <b>Blow up LR (100×)</b> or open the full Playground to inspect its 2-head attention maps!`;
+        }
+      }
+      drawSparkline();
+      if (withSample) drawSample();
+    };
+
+    const resetModel = (lr = 0.015, gradClip = 2.0) => {
+      stopLoop();
+      model = new MicroHatchling(BUILTIN_CORPORA.arxiv.text, {
+        blockSize: 24,
+        dModel: 24,
+        nHeads: 2,
+        dFF: 48,
+        batchSize: 12,
+        optimizer: "adamw",
+        lr,
+        gradClip,
+        seed: 1337,
+      });
+      model.evalInitialState();
+      drawAll(true);
+    };
+
+    const tick = () => {
+      if (!running) return;
+      const t0 = performance.now();
+      let n = 0;
+      let sampleNow = false;
+      while (performance.now() - t0 < 14 && n < 8) {
+        model.step();
+        n++;
+        if (model.stepCount % 25 === 0 || model.stepCount === 10) sampleNow = true;
+        if (model.exploded || model.stepCount >= stopAt) {
+          stopLoop();
+          sampleNow = true;
+          break;
+        }
+      }
+      drawAll(sampleNow);
+      if (running) rafId = requestAnimationFrame(tick);
+    };
+
+    btnGo.addEventListener("click", () => {
+      if (running) {
+        stopLoop();
+        return;
+      }
+      if (!model || model.exploded) resetModel(0.015, 2.0);
+      model.lr = 0.015;
+      model.gradClip = 2.0;
+      stopAt = model.stepCount + 150;
+      running = true;
+      btnGo.textContent = "❚❚ Pause";
+      rafId = requestAnimationFrame(tick);
+    });
+
+    btnBoom.addEventListener("click", () => {
+      resetModel(1.5, 0);
+      stopAt = 15;
+      running = true;
+      btnGo.textContent = "❚❚ Pause";
+      rafId = requestAnimationFrame(tick);
+    });
+
+    btnReset.addEventListener("click", () => resetModel(0.015, 2.0));
+    resetModel(0.015, 2.0);
+  }
+
+  // 3) Tab 2: Interactive 8 GB Dragon Care & Feeding
+  const dragonArt = $("arc-dragon-art");
+  const dragonSparks = dragonArt ? dragonArt.querySelector(".arc-dragon-sparks") : null;
+  const moodBtns = [...arcade.querySelectorAll("[data-hmood]")];
+  const MOODS = {
+    healthy: {
+      stamp: "NOMINAL · 2.09 GB",
+      vram: "2.09 GB / 8.00 GB (+5.91 GB free)",
+      pct: 26,
+      bad: false,
+      bpb: "3.534 → 1.923 (Hatchling 200 steps)",
+      note: "Well-fed on a lean 16K uint16 vocab, Hybrid Muon, and chunked cross-entropy—fits comfortably on 4–8 GB GPUs, Apple Silicon Macs, or free Colab.",
+      sparks: ["∇", "2.09 GB", "Muon", "NO OOM", "val_bpb ↓"],
+    },
+    oom: {
+      stamp: "CUDA OUT OF MEMORY",
+      vram: "9.00 GB / 8.00 GB (−1.00 GB OVER!)",
+      pct: 100,
+      bad: true,
+      bpb: "Crashed on step 1",
+      note: "Step-1 crash: Elder-124M swallowed an unchunked 50,304-token logit tensor whole (3.30 GB of logits alone) and passed out on the heatsink before token 8,193.",
+      sparks: ["OOM!", "9.00 GB", "V=50,304", "3.30 GB logits", "💥"],
+    },
+    explode: {
+      stamp: "DIVERGED · LOSS 11.46",
+      vram: "1.12 GB (4.76M Hatchling)",
+      pct: 14,
+      bad: true,
+      bpb: "3.534 → 6.390 (step 10 spike)",
+      note: "You fed a baby dragon 40× learning rate (muon_lr = 0.8). Output instantly dissolved into “s fl s f LLMat LLM d chDl2…”. Resume from the last clean checkpoint!",
+      sparks: ["loss 11.46", "LR 40×", "s fl s f", "🔥", "NaN?"],
+    },
+    tenure: {
+      stamp: "TENURE TRACK · 141 EPOCHS",
+      vram: "1.12 GB (8 docs only)",
+      pct: 14,
+      bad: false,
+      bpb: "4.471 → 3.633 → 3.991 (U-curve!)",
+      note: "Train loss plunged to 0.13 while held-out BPB rebounded to 3.991. By epoch 47 Hatchling memorized the entire bibliography and started citing itself as first author.",
+      sparks: ["train 0.13", "val 3.991", "141 ep", "et al.", "🎓"],
+    },
+  };
+  let curMood = "healthy";
+  const puffDragon = (key) => {
+    const m = MOODS[key] || MOODS.healthy;
+    curMood = key;
+    moodBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hmood === key)));
+    if ($("arc-dp-stamp")) {
+      $("arc-dp-stamp").textContent = m.stamp;
+      $("arc-dp-stamp").classList.toggle("bad", m.bad);
+    }
+    if ($("arc-dp-vram")) $("arc-dp-vram").textContent = m.vram;
+    if ($("arc-dp-bpb")) $("arc-dp-bpb").textContent = m.bpb;
+    if ($("arc-dp-note")) $("arc-dp-note").textContent = m.note;
+    if ($("arc-dp-bar")) {
+      $("arc-dp-bar").style.width = m.pct + "%";
+      $("arc-dp-bar").classList.toggle("bad", m.bad);
+    }
+    if (!dragonSparks || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 5; i++) {
+      const s = document.createElement("span");
+      s.className = "dragon-spark";
+      s.textContent = m.sparks[i % m.sparks.length];
+      s.style.left = `${45 + (Math.random() - 0.5) * 20}%`;
+      s.style.top = `${42 + (Math.random() - 0.5) * 18}%`;
+      s.style.setProperty("--dx", `${(Math.random() - 0.5) * 140}px`);
+      s.style.setProperty("--dy", `${-(45 + Math.random() * 70)}px`);
+      dragonSparks.appendChild(s);
+      setTimeout(() => s.remove(), 1250);
+    }
+  };
+  moodBtns.forEach((b) => b.addEventListener("click", () => puffDragon(b.dataset.hmood)));
+  if (dragonArt) dragonArt.addEventListener("click", () => puffDragon(curMood));
+
+  // 4) Tab 3: Interactive Attention Arcs
+  const attnSvg = $("arc-attn-svg");
+  const attnNote = $("arc-attn-note");
+  const attnBtns = [...arcade.querySelectorAll("[data-hattn]")];
+  const ATTN_CASES = {
+    tired: {
+      words: ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "tired."],
+      src: 7,
+      arcs: [[1, 64, "#53C99B"], [10, 22, "#7BAAF0"], [5, 6, "#8FA4C2"]],
+      note: 'Ending with <b>“tired”</b> routes <b>64%</b> of <code>“it”</code>’s attention straight back to <b>“animal”</b>.',
+    },
+    wide: {
+      words: ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "wide."],
+      src: 7,
+      arcs: [[5, 68, "#F39C4B"], [10, 20, "#7BAAF0"], [1, 5, "#8FA4C2"]],
+      note: 'Swap just one word (<code>tired</code> → <code>wide</code>) and <code>“it”</code> rewires <b>68%</b> of its attention onto <b>“street”</b>.',
+    },
+    river: {
+      words: ["She", "sat", "on", "the", "mossy", "river", "bank", "at", "dusk."],
+      src: 6,
+      arcs: [[5, 66, "#53C99B"], [4, 21, "#7BAAF0"], [1, 8, "#8FA4C2"]],
+      note: '<b>“river”</b> (66%) and <b>“mossy”</b> (21%) snap <code>“bank”</code> into a shoreline instead of finance.',
+    },
+    account: {
+      words: ["He", "walked", "in", "to", "open", "a", "bank", "account", "today."],
+      src: 6,
+      arcs: [[7, 71, "#F39C4B"], [4, 18, "#7BAAF0"], [1, 5, "#8FA4C2"]],
+      note: '<b>“account”</b> (71%) and <b>“open”</b> (18%) instantly flip <code>“bank”</code> into a financial institution.',
+    },
+  };
+  const renderHomeAttn = (key) => {
+    const c = ATTN_CASES[key] || ATTN_CASES.tired;
+    attnBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hattn === key)));
+    if (!attnSvg) return;
+    const W = 640, yWord = 132, pad = 26;
+    const step = (W - pad * 2) / Math.max(1, c.words.length - 1);
+    const xs = c.words.map((_, i) => pad + i * step);
+    let s = "";
+    c.arcs.forEach(([dst, pct, col]) => {
+      const x1 = xs[c.src], x2 = xs[dst];
+      const mid = (x1 + x2) / 2;
+      const lift = Math.min(96, 32 + Math.abs(x2 - x1) * 0.28);
+      const cy = yWord - 18 - lift;
+      const sw = (1.5 + (pct / 100) * 4.5).toFixed(1);
+      s += `<path d="M ${x1.toFixed(1)} ${yWord - 18} Q ${mid.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${yWord - 18}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="0.92"/>`;
+      if (pct >= 15) {
+        const ly = (yWord - 18 + cy) / 2 + 2;
+        s += `<rect x="${(mid - 18).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="36" height="16" rx="8" fill="#0B1424" stroke="${col}" stroke-width="1"/>`;
+        s += `<text x="${mid.toFixed(1)}" y="${(ly + 1.5).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="var(--mono)" font-size="10" font-weight="700">${pct}%</text>`;
+      }
+    });
+    c.words.forEach((w, i) => {
+      const isSrc = i === c.src;
+      const topDst = c.arcs[0][0] === i;
+      const col = isSrc ? "#7BAAF0" : topDst ? c.arcs[0][2] : "#CBD8EA";
+      s += `<text x="${xs[i].toFixed(1)}" y="${yWord}" text-anchor="middle" fill="${col}" font-family="Manrope, system-ui, sans-serif" font-size="${isSrc || topDst ? "14" : "12.5"}" font-weight="${isSrc || topDst ? "800" : "600"}">${esc(w)}</text>`;
+    });
+    attnSvg.innerHTML = s;
+    if (attnNote) attnNote.innerHTML = c.note;
+  };
+  attnBtns.forEach((b) => b.addEventListener("click", () => renderHomeAttn(b.dataset.hattn)));
+  renderHomeAttn("tired");
 })();

@@ -1,4 +1,4 @@
-"""Guide 2: How Tokenizers Actually Work (Floor-0-to-Paper Elevator)."""
+"""Guide 2: How Tokenizers Actually Work (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -9,7 +9,7 @@ guide = dict(
     topic="Text representation",
     read_min=4,
     hook="A language model never sees a single letter—only a stream of integer IDs. Add one extra entry to a 65,536-token dictionary and your dataset doubles on disk overnight.",
-    summary="An intuitive floor-by-floor guide to tokenization: why models read integer IDs instead of letters, how the 65,537 binary cliff doubles shard storage, why Bits Per Byte exposes lying perplexity scores, and how vocabulary scaling, multilingual fertility, SuperBPE, and byte patches work.",
+    summary="An intuitive 5-part guide to tokenization: why models read integer IDs instead of letters, how the 65,537 binary cliff doubles shard storage, why Bits Per Byte exposes lying perplexity scores, and how vocabulary scaling, multilingual fertility, SuperBPE, and byte patches work.",
     lead="Your vocabulary holds 65,536 tokens and your training corpus sits neatly in 2 GB on disk. Add one single special token — entry #65,537 — and the exact same text swells to 4 GB overnight.",
     hero_stats=[
         ("65,536", "Ceiling of 2-byte uint16 — entry #65,537 doubles raw shard storage"),
@@ -25,16 +25,16 @@ guide = dict(
     starter_anchor="toy-tok_sandbox",
     starter_label="Tokenizers: type text & watch it split",
     floor_stops=[
-        ("f0", "Floor 0", "IDs, not letters"),
-        ("f1", "Floor 1", "The 65,537 storage cliff"),
-        ("f2", "Floor 2", "Why perplexity lies"),
-        ("f3", "Floor 3", "Modern twists + workbench"),
-        ("f4", "Floor 4", "Read the papers"),
+        ("f0", "Part 1", "IDs, not letters"),
+        ("f1", "Part 2", "The 65,537 storage cliff"),
+        ("f2", "Part 3", "Why perplexity lies"),
+        ("f3", "Part 4", "Modern twists + workbench"),
+        ("f4", "Part 5", "Read the papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby (Zero Math)",
+            badge="Part 1 · Intuition (Zero Math)",
             badge_cls="f0",
             title="Computers can't read letters—they read ID numbers",
             prose=[
@@ -44,7 +44,7 @@ guide = dict(
             ],
             toy=dict(
                 id="tok_sandbox",
-                kicker="Play on Floor 0 · Type your own text",
+                kicker="Interactive · Type your own text",
                 sub="Type English prose, Python code, emojis, or non-Latin text and watch it split live into subword pieces and exact UTF-8 bytes.",
             ),
             callout=(
@@ -54,7 +54,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · Binary Odometer",
+            badge="Part 2 · Binary Odometer",
             badge_cls="f1",
             title="The 65,537 storage cliff",
             prose=[
@@ -64,7 +64,7 @@ guide = dict(
             ],
             toy=dict(
                 id="tok_odometer",
-                kicker="Play on Floor 1 · Cross the 65,537 odometer cliff",
+                kicker="Interactive · Cross the 65,537 odometer cliff",
                 sub="Step vocabulary size from 65,536 to 65,537 and watch the 17th binary bit light up, doubling raw shard storage instantly.",
             ),
             callout=(
@@ -74,7 +74,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Real Equation",
+            badge="Part 3 · The Real Equation",
             badge_cls="f2",
             title="Decoding Bits Per Byte (why perplexity lies)",
             prose=[
@@ -124,7 +124,7 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · Modern Tokenizer Papers",
+            badge="Part 4 · Modern Tokenizer Papers",
             badge_cls="f3",
             title="Where modern tokenizer papers are going",
             prose=[
@@ -262,11 +262,11 @@ guide = dict(
         "2605.08044",
     ],
     verified_date="2026-12-23",
-    check="Rewritten into the Floor-0-to-Paper Elevator format (format='elevator'); verified uint16/uint32 boundary (65,536 → 65,537), BPB formula arithmetic, and all 14 arXiv IDs against papers.json.",
+    check="Verified uint16/uint32 boundary (65,536 → 65,537), BPB formula arithmetic, and all 14 arXiv IDs against papers.json.",
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Tokenizers workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Tokenizers workbench.",
         ),
     ],
 )

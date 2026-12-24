@@ -1,4 +1,4 @@
-"""Guide 3: How Attention Actually Works (Floor-0-to-Paper Elevator)."""
+"""Guide 3: How Attention Actually Works (5-Part Interactive Guide)."""
 
 guide = dict(
     format="elevator",
@@ -9,7 +9,7 @@ guide = dict(
     topic="Memory & context",
     read_min=5,
     hook="A word like \"it\" or \"bank\" means nothing in isolation—its meaning snaps into focus only by glancing at its neighbors. That glance is just three sticky notes, one famous equation, and a clever desk-versus-warehouse memory trick.",
-    summary="An intuitive floor-by-floor guide to Transformer self-attention: why context gives words meaning, how Query/Key/Value sticky notes blend information, how to decode softmax(QKᵀ/√dₖ)V and RoPE, and why modern papers obsess over FlashAttention, KV caches, GQA, and MLA.",
+    summary="An intuitive 5-part guide to Transformer self-attention: why context gives words meaning, how Query/Key/Value sticky notes blend information, how to decode softmax(QKᵀ/√dₖ)V and RoPE, and why modern papers obsess over FlashAttention, KV caches, GQA, and MLA.",
     lead="An 80 GB datacenter GPU carries the math power of a supercomputer — yet while typing a reply word by word, roughly 95% of its math cores sit completely idle waiting on memory. Start with two sentences where one word flips who “it” means, and climb straight to FlashAttention and KV caches.",
     hero_stats=[
         ("O(S²) → O(S)", "FlashAttention memory leap by tiling inside fast on-chip SRAM"),
@@ -25,16 +25,16 @@ guide = dict(
     starter_anchor="toy-attn_arcs",
     starter_label="Attention: watch words look back",
     floor_stops=[
-        ("f0", "Floor 0", "Context gives meaning"),
-        ("f1", "Floor 1", "Three sticky notes"),
-        ("f2", "Floor 2", "The famous equation"),
-        ("f3", "Floor 3", "FlashAttn + KV workbench"),
-        ("f4", "Floor 4", "Read the papers"),
+        ("f0", "Part 1", "Context gives meaning"),
+        ("f1", "Part 2", "Three sticky notes"),
+        ("f2", "Part 3", "The famous equation"),
+        ("f3", "Part 4", "FlashAttn + KV workbench"),
+        ("f4", "Part 5", "Read the papers"),
     ],
     floors=[
         dict(
             id="f0",
-            badge="Floor 0 · The Lobby (Zero Math)",
+            badge="Part 1 · Intuition (Zero Math)",
             badge_cls="f0",
             title="One word can't know what it means alone",
             prose=[
@@ -44,7 +44,7 @@ guide = dict(
             ],
             toy=dict(
                 id="attn_arcs",
-                kicker="Play on Floor 0 · Flip one word and watch attention jump",
+                kicker="Interactive · Flip one word and watch attention jump",
                 sub="Toggle \"tired\" vs. \"wide\" (and \"river bank\" vs. \"bank account\") to see how context redirects where a word looks.",
             ),
             callout=(
@@ -54,7 +54,7 @@ guide = dict(
         ),
         dict(
             id="f1",
-            badge="Floor 1 · The Mechanics",
+            badge="Part 2 · The Mechanics",
             badge_cls="f1",
             title="Three sticky notes: Query, Key, and Value",
             prose=[
@@ -79,7 +79,7 @@ guide = dict(
             ],
             toy=dict(
                 id="attn_sticky",
-                kicker="Play on Floor 1 · Aim the Query sticky note",
+                kicker="Interactive · Aim the Query sticky note",
                 sub="Move the two sliders to rotate a word's Query toward different Keys and watch the dot-product scores turn into softmax percentages.",
             ),
             after_prose=[
@@ -94,7 +94,7 @@ guide = dict(
         ),
         dict(
             id="f2",
-            badge="Floor 2 · The Real Equation",
+            badge="Part 3 · The Real Equation",
             badge_cls="f2",
             title="Decoding the famous equation",
             prose=[
@@ -153,11 +153,11 @@ guide = dict(
         ),
         dict(
             id="f3",
-            badge="Floor 3 · Modern Attention Papers",
+            badge="Part 4 · Modern Attention Papers",
             badge_cls="f3",
             title="Why modern papers obsess over FlashAttention & KV cache",
             prose=[
-                "<p>The Floor 2 equation is clean, yet two memory bottlenecks hit hard as prompts stretch from paragraphs to whole codebases. Almost every modern attention systems paper solves one of these two physical limits.</p>",
+                "<p>The Part 3 equation is clean, yet two memory bottlenecks hit hard as prompts stretch from paragraphs to whole codebases. Almost every modern attention systems paper solves one of these two physical limits.</p>",
             ],
             cards=[
                 (
@@ -181,7 +181,7 @@ guide = dict(
             ],
             callout=(
                 "Same sticky notes, far less warehouse traffic",
-                "<p>Notice the pattern across FlashAttention 1–4 (<a href=\"#ref-2307.08691\">FA2</a>, <a href=\"#ref-2407.08608\">FA3</a>, <a href=\"#ref-2603.05451\">FA4</a>), GQA, and MLA: the core intuition from Floor 1 never disappears—modern systems work is mostly about moving fewer bytes between the warehouse and the desk.</p>",
+                "<p>Notice the pattern across FlashAttention 1–4 (<a href=\"#ref-2307.08691\">FA2</a>, <a href=\"#ref-2407.08608\">FA3</a>, <a href=\"#ref-2603.05451\">FA4</a>), GQA, and MLA: the core intuition from Part 2 never disappears—modern systems work is mostly about moving fewer bytes between the warehouse and the desk.</p>",
             ),
             workbench=dict(
                 id="wb_attention",
@@ -291,11 +291,11 @@ guide = dict(
         "2603.05451",
     ],
     verified_date="2026-12-23",
-    check="Rewritten into the Floor-0-to-Paper Elevator format (format='elevator'); verified QKV equation decoding, RoPE relative-angle intuition, FlashAttention O(S) tiling, GQA/MLA cache sharing, and all 14 arXiv IDs against papers.json.",
+    check="Verified QKV equation decoding, RoPE relative-angle intuition, FlashAttention O(S) tiling, GQA/MLA cache sharing, and all 14 arXiv IDs against papers.json.",
     revisions=[
         (
             "2026-12-23",
-            "Active launch edition — Floor-0 Elevator guide with KaTeX math and Meet-the-Models KV-cache workbench.",
+            "Active launch edition — 5-part interactive guide with KaTeX math and Meet-the-Models KV-cache workbench.",
         ),
     ],
 )

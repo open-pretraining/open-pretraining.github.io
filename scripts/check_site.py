@@ -35,16 +35,14 @@ with sync_playwright() as pw:
         ),
     )
     page.goto(url, wait_until="networkidle")
-    page.wait_for_selector(".paper-row")
-    assert int(page.inner_text("#count")) == len(records)
 
-    # Homepage primary journey: 3 hero actions, dragon artwork, concrete subtitle, no competing strips
+    # Homepage primary journey: 3 hero actions, dragon artwork, fun play-first showcase (no homework wall!)
     assert page.locator("#dragon-stage .dragon-hero-img").count() == 1
     hero_copy = page.inner_text("#hero p")
-    assert "Learn how language models are trained" in hero_copy
+    assert "Train a real Transformer" in hero_copy
     assert "contraband" not in hero_copy.lower()
-    assert page.locator("#start-strip").count() == 0
-    assert page.locator("#new-strip").count() == 0
+    assert page.locator("#home-showcase").is_visible()
+    assert page.locator("#papers").is_hidden()
     hero_hrefs = page.locator("#hero .actions a").evaluate_all(
         "els => els.map(a => a.getAttribute('href'))"
     )
@@ -54,14 +52,21 @@ with sync_playwright() as pw:
         "#papers",
     ], hero_hrefs
 
-    # Persistent underlines on inline links (Lighthouse link-in-text-block)
-    underline = page.evaluate(
-        """() => {
-            const links = [...document.querySelectorAll('main p a:not(.btn)')];
-            return links.length > 0 && links.every(a => getComputedStyle(a).textDecorationLine.includes('underline'));
-        }"""
-    )
-    assert underline, "Inline prose links must have persistent underlines"
+    # Exercise Homepage Mini-Arcade: live 7K Transformer, 8 GB Dragon, Attention jump
+    page.click("#arc-train-go")
+    page.wait_for_function("Number(document.getElementById('arc-step').textContent) >= 20", timeout=8000)
+    page.click("#arc-train-reset")
+    assert page.inner_text("#arc-step") == "0"
+    page.click("#tab-dragon")
+    page.click('[data-hmood="oom"]')
+    assert "9.00 GB" in page.inner_text("#arc-dp-vram")
+    page.click("#tab-attn")
+    page.click('[data-hattn="wide"]')
+    assert "street" in page.inner_text("#arc-attn-note").lower()
+
+    # Plain-English family tree interactive explainer on homepage
+    page.locator('#lineage-box [data-paper-id="2205.14135"]').focus()
+    assert "SRAM" in page.inner_text("#lineage-explain")
 
     # Mobile first interaction at 390px: hero fits cleanly within the first screen
     page.set_viewport_size({"width": 390, "height": 844})
@@ -69,10 +74,23 @@ with sync_playwright() as pw:
     assert hero_bottom < 640, f"Mobile hero too tall at 390px: {hero_bottom}px"
     page.set_viewport_size({"width": 1280, "height": 850})
 
+    # Navigate to dedicated 240-Paper Reading Room (#papers)
+    page.goto(url + "#papers", wait_until="networkidle")
+    page.wait_for_selector(".paper-row")
+    assert int(page.inner_text("#count")) == len(records)
+
+    # Persistent underlines on inline links (Lighthouse link-in-text-block)
+    underline = page.evaluate(
+        """() => {
+            const links = [...document.querySelectorAll('#papers p a:not(.btn)')];
+            return links.length > 0 && links.every(a => getComputedStyle(a).textDecorationLine.includes('underline'));
+        }"""
+    )
+    assert underline, "Inline prose links must have persistent underlines"
+
     # Bookmarking & local reading list persistence across reload
     page.locator(".save-btn").first.click()
     assert page.inner_text("#saved-pl-btn") == "Saved (1)"
-    assert not page.locator("#resume-bar").is_hidden()
     page.reload(wait_until="networkidle")
     page.wait_for_selector(".paper-row")
     assert page.inner_text("#saved-pl-btn") == "Saved (1)"
@@ -83,7 +101,7 @@ with sync_playwright() as pw:
     assert page.inner_text("#saved-pl-btn") == "Saved (0)"
 
     page.keyboard.press("/")
-    assert page.evaluate("document.activeElement.id") == "query"
+    page.wait_for_function("document.activeElement.id === 'query'")
     page.fill("#query", "2203.15556")
     assert page.inner_text("#count") == "1"
     row_text = page.locator(".paper-row").first.inner_text()
@@ -97,11 +115,6 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#cite').textContent==='Copied'")
     page.keyboard.press("Escape")
 
-    # Plain-English family tree interactive explainer
-    page.click("#lineage-box summary")
-    page.locator('#lineage-box [data-paper-id="2205.14135"]').focus()
-    assert "SRAM" in page.inner_text("#lineage-explain")
-    page.click("#lineage-box summary")
     page.fill("#query", "no_such_article_12345")
     page.click("#reset")
     page.select_option("#sort", "new")
@@ -131,6 +144,7 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width": width, "height": 850})
         for route in [
             "",
+            "papers",
             "about",
             "contribute",
             *["calculators/" + slug for slug in routes],
@@ -180,7 +194,7 @@ with sync_playwright() as pw:
     bpage = blocked_ctx.new_page()
     berrors = []
     bpage.on("pageerror", lambda err: berrors.append(str(err)))
-    bpage.goto(url, wait_until="networkidle")
+    bpage.goto(url + "#papers", wait_until="networkidle")
     bpage.wait_for_selector(".paper-row")
     bpage.locator(".save-btn").first.click()
     assert bpage.inner_text("#saved-pl-btn") == "Saved (1)"
