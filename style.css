@@ -225,26 +225,129 @@ svg {
   position: relative;
   color: #EEF3F9;
   border-bottom: 1px solid #1E2E46;
-  background:
-    radial-gradient(ellipse 42% 58% at 84% 38%, rgba(83, 201, 155, 0.14), transparent),
-    radial-gradient(ellipse 40% 66% at 62% 55%, rgba(123, 170, 240, 0.14), transparent),
-    linear-gradient(180deg, #0C1320 0%, #142136 100%);
+  background: #0F1C2D;
 }
 #hero :focus-visible {
   outline-color: #7BAAF0;
 }
 #hero .wrap {
   position: relative;
+  z-index: 2;
   padding: clamp(62px, 5.35vw, 89px) 0 clamp(66px, 5.5vw, 90px);
+  pointer-events: none;
 }
-#landscape {
-  display: block;
+#hero .wrap a,
+#hero .wrap button {
+  pointer-events: auto;
+}
+.dragon-hero-stage {
   position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+.dragon-hero-img {
   height: 100%;
-  width: min(70%, 1150px);
-  right: min(0px, (100vw - 1680px)/2);
-  top: 0;
-  mask-image: linear-gradient(90deg, transparent, #0004 15%, black 36%, black 94%, #000d);
+  width: auto;
+  max-width: none;
+  object-fit: cover;
+  object-position: right center;
+  user-select: none;
+  -webkit-user-drag: none;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 20%, #000 42%, #000 97%, rgba(0, 0, 0, 0.85) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 20%, #000 42%, #000 97%, rgba(0, 0, 0, 0.85) 100%);
+  transition: filter 0.25s ease;
+}
+.dragon-hero-stage.puffing .dragon-hero-img {
+  filter: brightness(1.08) drop-shadow(0 0 18px rgba(243, 156, 75, 0.22));
+}
+.dragon-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.dragon-spark {
+  position: absolute;
+  font: 700 12px/1 var(--mono);
+  color: #FFBE73;
+  text-shadow: 0 0 10px rgba(243, 156, 75, 0.72);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: dragon-puff 1.25s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+@keyframes dragon-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.92);
+  }
+}
+.dragon-fig {
+  position: absolute;
+  right: max(24px, 3.6vw);
+  bottom: 14px;
+  z-index: 4;
+  font: 600 11px/1.35 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(184, 197, 214, 0.68);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+.dragon-fig:hover {
+  color: #FFBE73;
+  border-color: rgba(243, 156, 75, 0.35);
+  background: rgba(15, 28, 45, 0.78);
+}
+@media (max-width: 820px) {
+  #hero .wrap {
+    padding: 16px 0 42px;
+  }
+  .dragon-hero-stage {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 16 / 10;
+    margin: 0 auto;
+  }
+  .dragon-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 86% center;
+    mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+  }
+  .dragon-fig {
+    position: static;
+    display: block;
+    margin: -8px auto 0;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dragon-spark {
+    animation: none;
+    display: none;
+  }
 }
 h1 {
   font-weight: 780;

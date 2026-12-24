@@ -3579,4 +3579,88 @@
       renderRun();
     }
   }
+
+  // Interactive Dragon Care & Feeding Specimen Plate (How to Pretrain Your Dragon)
+  const plate = document.querySelector("[data-dragon-plate]");
+  if (plate) {
+    const MOODS = {
+      healthy: {
+        stamp: "NOMINAL · 2.09 GB",
+        vram: "2.09 GB / 8.00 GB (+5.91 GB)",
+        bpb: "3.534 → 1.884 (Hatchling 300s)",
+        temp: "Calm · Breathing ∇",
+        note: "Well-fed on a 16K uint16 vocab, Hybrid Muon, and chunked CE. Do not read Anthropic’s safeguard list aloud during warmup.",
+        sparks: ["∇", "2.09 GB", "Muon", "val_bpb ↓", "NO OOM"],
+      },
+      oom: {
+        stamp: "CUDA OUT OF MEMORY",
+        vram: "9.00 GB / 8.00 GB (−1.00 GB)",
+        bpb: "crashed on step 1",
+        temp: "Passed out on heatsink",
+        note: "Step 1 crash: Elder-124M swallowed an unchunked 50,304-token logit slab whole (3.22 GB of logits alone) and collapsed before seeing token 8,193.",
+        sparks: ["OOM!", "9.00 GB", "V=50,304", "3.22 GB logits", "💥"],
+      },
+      explode: {
+        stamp: "DIVERGED · LOSS 11.46",
+        vram: "1.12 GB (4.76M Hatchling)",
+        bpb: "3.534 → 6.390 (step 10)",
+        temp: "Over-caffeinated · LR 40×",
+        note: "You gave a baby dragon muon_lr = 0.8 (40× default). Output instantly dissolved into “s fl s f LLMat LLM d chDl2…”. Resume from the last clean checkpoint before it chars the lab notebook.",
+        sparks: ["NaN?", "loss 11.46", "LR 40×", "s fl s f", "🔥"],
+      },
+      tenure: {
+        stamp: "TENURE TRACK · EP 141",
+        vram: "1.12 GB (8 docs only)",
+        bpb: "4.471 → 3.633 → 3.991",
+        temp: "Smug · Parroting authors",
+        note: "Train loss hit 0.13 while held-out BPB rebounded to 3.991. At epoch 47 Hatchling could reproduce the entire bibliography and started citing itself as first author. We briefly considered tenure.",
+        sparks: ["train 0.13", "val 3.991", "141 ep", "et al.", "🎓"],
+      },
+    };
+    const stampEl = plate.querySelector("[data-dp-stamp]");
+    const vramEl = plate.querySelector("[data-dp-vram]");
+    const bpbEl = plate.querySelector("[data-dp-bpb]");
+    const tempEl = plate.querySelector("[data-dp-temp]");
+    const noteEl = plate.querySelector("[data-dp-note]");
+    const sparksEl = plate.querySelector(".dp-sparks");
+    const artEl = plate.querySelector("[data-dp-poke]");
+    const btns = Array.from(plate.querySelectorAll("[data-dp-mood]"));
+    let curMood = "healthy";
+
+    function puffPlate(tokens) {
+      if (!sparksEl || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const rect = sparksEl.getBoundingClientRect();
+      const ox = rect.width * 0.44;
+      const oy = rect.height * 0.36;
+      tokens.forEach((tok, i) => {
+        const s = document.createElement("span");
+        s.className = "dp-spark";
+        s.textContent = tok;
+        s.style.left = `${ox + (Math.random() - 0.5) * 14}px`;
+        s.style.top = `${oy + (Math.random() - 0.5) * 18}px`;
+        s.style.setProperty("--dx", `${-(55 + Math.random() * 95)}px`);
+        s.style.setProperty("--dy", `${(Math.random() - 0.5) * 75}px`);
+        s.style.animationDelay = `${i * 45}ms`;
+        sparksEl.appendChild(s);
+        setTimeout(() => s.remove(), 1300);
+      });
+    }
+
+    function setMood(mood) {
+      const m = MOODS[mood];
+      if (!m) return;
+      curMood = mood;
+      plate.dataset.mood = mood;
+      btns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.dpMood === mood ? "true" : "false"));
+      if (stampEl) stampEl.textContent = m.stamp;
+      if (vramEl) vramEl.textContent = m.vram;
+      if (bpbEl) bpbEl.textContent = m.bpb;
+      if (tempEl) tempEl.textContent = m.temp;
+      if (noteEl) noteEl.textContent = m.note;
+      puffPlate(m.sparks);
+    }
+
+    btns.forEach((b) => b.addEventListener("click", () => setMood(b.dataset.dpMood)));
+    if (artEl) artEl.addEventListener("click", () => puffPlate(MOODS[curMood].sparks));
+  }
 })();

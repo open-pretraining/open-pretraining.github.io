@@ -635,6 +635,36 @@ def render_chapter(i, g):
     dragon_runs_script = (
         "\n" + safe_json_script("dragon-runs-data", dragon_runs) if dragon_runs else ""
     )
+    dragon_specimen_plate = ""
+    if slug == "how-to-pretrain-your-dragon":
+        dragon_specimen_plate = '''<section class="dragon-plate-band" id="specimen-plate" aria-label="Interactive Dragon-8GB Field Specimen"><div class="guide-wrap">
+  <div class="dragon-plate" data-dragon-plate data-mood="healthy">
+    <div class="dp-art" data-dp-poke title="Click to poke Dragon-8GB">
+      <img src="../../assets/dragon-hero-blueprint.webp" width="1344" height="756" alt="Technical blueprint engraving of Dragon-8GB perched on a single 8 GB dual-fan GPU with research papers under its claw, breathing amber gradient sparks" decoding="async" />
+      <div class="dp-sparks" aria-hidden="true"></div>
+      <span class="dp-stamp" data-dp-stamp>NOMINAL · 2.09 GB</span>
+    </div>
+    <div class="dp-body">
+      <p class="dp-kicker">Field Specimen Plate 01 &middot; Care &amp; Feeding</p>
+      <h2>How to keep an 8 GB dragon alive</h2>
+      <p class="dp-lead">Tap a feeding mistake below to see how <code>scripts/dragon_train.py</code> actually reacts—every number is measured or modeled from the four runs in this guide.</p>
+      <div class="dp-btns" role="group" aria-label="Dragon care scenarios">
+        <button type="button" class="dp-btn" data-dp-mood="healthy" aria-pressed="true">2.09 GB &middot; Healthy (Muon)</button>
+        <button type="button" class="dp-btn" data-dp-mood="oom" aria-pressed="false">9.00 GB &middot; Feed 50K Vocab (OOM)</button>
+        <button type="button" class="dp-btn" data-dp-mood="explode" aria-pressed="false">LR 40&times; &middot; Over-caffeinate</button>
+        <button type="button" class="dp-btn" data-dp-mood="tenure" aria-pressed="false">141 Epochs &middot; Only 8 Papers</button>
+      </div>
+      <div class="dp-telemetry" aria-live="polite">
+        <div class="dp-stats">
+          <span><b>VRAM</b> <em data-dp-vram>2.09 GB / 8.00 GB</em></span>
+          <span><b>VAL BPB</b> <em data-dp-bpb>3.534 &rarr; 1.884</em></span>
+          <span><b>TEMPERAMENT</b> <em data-dp-temp>Calm &middot; Breathing &nabla;</em></span>
+        </div>
+        <p class="dp-note" data-dp-note>Well-fed on a 16K uint16 vocab, Hybrid Muon, and chunked CE. Do not read Anthropic&rsquo;s safeguard list aloud during warmup.</p>
+      </div>
+    </div>
+  </div>
+</div></section>'''
 
     parts_chunks = []
     for j, p in enumerate(g["parts"], 1):
@@ -728,6 +758,7 @@ def render_chapter(i, g):
   </div>
 </div></section>
 <noscript><div class="guide-wrap" style="padding:14px 0;color:var(--amber-t)">Enable JavaScript to run the interactive labs. All prose, equations, tables, and citations work without it.</div></noscript>
+{dragon_specimen_plate}
 {render_hero(slug, g["hero"])}
 <nav class="toc" aria-label="Guide sections"><div class="guide-wrap toc-bar"><div class="toc-links">{toc_links}</div><div class="toc-controls"><span class="lab-progress" data-lab-progress data-total="{len(g["parts"])}">0 / {len(g["parts"])} labs</span><button type="button" class="skim-toggle" data-skim-toggle aria-pressed="false" title="Collapse long prose and keep TL;DRs, predictions, equations, and interactive labs">⚡ Skim mode</button></div></div><div class="toc-progress" aria-hidden="true"><span></span></div></nav>
 {parts_html}

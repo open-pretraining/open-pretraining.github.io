@@ -5520,6 +5520,270 @@ nav.toc.el-toc .toc-links {
 }
 
 /* =========================================================================
+   9B. DRAGON FIELD SPECIMEN PLATE (CARE & FEEDING)
+   ========================================================================= */
+
+.dragon-plate-band {
+  background: #0F1C2D;
+  border-top: 1px solid #1E2E46;
+  border-bottom: 1px solid #1E2E46;
+  padding: 26px 0;
+  color: #EEF3F9;
+}
+
+.dragon-plate {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.05fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: center;
+  background: rgba(8, 15, 26, 0.55);
+  border: 1px solid #243854;
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dragon-plate[data-mood="oom"] {
+  border-color: rgba(242, 109, 125, 0.72);
+  box-shadow: 0 0 0 1px rgba(242, 109, 125, 0.22), 0 10px 28px rgba(181, 51, 72, 0.18);
+}
+
+.dragon-plate[data-mood="explode"] {
+  border-color: rgba(243, 156, 75, 0.78);
+  box-shadow: 0 0 0 1px rgba(243, 156, 75, 0.24), 0 10px 28px rgba(200, 90, 23, 0.2);
+}
+
+.dragon-plate[data-mood="tenure"] {
+  border-color: rgba(83, 201, 155, 0.68);
+  box-shadow: 0 0 0 1px rgba(83, 201, 155, 0.2), 0 10px 28px rgba(27, 122, 84, 0.18);
+}
+
+.dp-art {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0F1C2D;
+  aspect-ratio: 16 / 10;
+  cursor: pointer;
+  border: 1px solid #1E324D;
+}
+
+.dp-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 86% center;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.dragon-plate[data-mood="oom"] .dp-art img {
+  filter: sepia(0.35) hue-rotate(-45deg) saturate(1.8) brightness(0.9);
+  animation: dp-shake 0.36s ease-in-out 2;
+}
+
+.dragon-plate[data-mood="explode"] .dp-art img {
+  filter: saturate(1.65) contrast(1.12) drop-shadow(0 0 14px rgba(243, 156, 75, 0.55));
+  animation: dp-jitter 0.16s linear 5;
+}
+
+.dragon-plate[data-mood="tenure"] .dp-art img {
+  filter: hue-rotate(25deg) saturate(1.25) brightness(1.04);
+}
+
+@keyframes dp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-0.8deg); }
+  75% { transform: translateX(6px) rotate(0.8deg); }
+}
+
+@keyframes dp-jitter {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 2px); }
+  50% { transform: translate(3px, -2px); }
+  75% { transform: translate(-2px, -3px); }
+}
+
+.dp-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dp-spark {
+  position: absolute;
+  font: 700 11.5px/1 var(--font-mono);
+  color: #FFBE73;
+  text-shadow: 0 0 10px rgba(243, 156, 75, 0.8);
+  white-space: nowrap;
+  animation: dp-puff 1.15s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+@keyframes dp-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.75); }
+  20% { opacity: 1; transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.06); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.92); }
+}
+
+.dp-stamp {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font: 700 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 28, 45, 0.86);
+  border: 1px solid rgba(83, 201, 155, 0.5);
+  color: #53C99B;
+}
+
+.dragon-plate[data-mood="oom"] .dp-stamp {
+  border-color: rgba(242, 109, 125, 0.7);
+  color: #FF8B9A;
+}
+
+.dragon-plate[data-mood="explode"] .dp-stamp {
+  border-color: rgba(243, 156, 75, 0.75);
+  color: #FFBE73;
+}
+
+.dragon-plate[data-mood="tenure"] .dp-stamp {
+  border-color: rgba(123, 170, 240, 0.75);
+  color: #9CC2F8;
+}
+
+.dp-kicker {
+  font: 700 11px/1.3 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7BAAF0;
+  margin: 0 0 6px;
+}
+
+.dp-body h2 {
+  font-size: clamp(20px, 2.2vw, 25px);
+  line-height: 1.2;
+  color: #FFFFFF;
+  margin: 0 0 8px;
+}
+
+.dp-lead {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #B8C5D6;
+  margin: 0 0 12px;
+}
+
+.dp-lead code {
+  color: #E8EEF7;
+  background: rgba(123, 170, 240, 0.14);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+
+.dp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 12px;
+}
+
+.dp-btn {
+  font: 600 12px/1.25 var(--font-mono);
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid #304A6E;
+  background: rgba(255, 255, 255, 0.04);
+  color: #DCE7F7;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+
+.dp-btn:hover {
+  border-color: #7BAAF0;
+  background: rgba(123, 170, 240, 0.14);
+}
+
+.dp-btn[aria-pressed="true"] {
+  background: #53C99B;
+  border-color: #53C99B;
+  color: #08131E;
+  font-weight: 700;
+}
+
+.dp-btn[data-dp-mood="oom"][aria-pressed="true"] {
+  background: #F26D7D;
+  border-color: #F26D7D;
+  color: #16070B;
+}
+
+.dp-btn[data-dp-mood="explode"][aria-pressed="true"] {
+  background: #F39C4B;
+  border-color: #F39C4B;
+  color: #160B04;
+}
+
+.dp-btn[data-dp-mood="tenure"][aria-pressed="true"] {
+  background: #7BAAF0;
+  border-color: #7BAAF0;
+  color: #08131E;
+}
+
+.dp-telemetry {
+  background: rgba(15, 28, 45, 0.85);
+  border: 1px solid #243854;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.dp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font: 600 11.5px/1.35 var(--font-mono);
+  margin-bottom: 8px;
+  color: #9EB0CC;
+}
+
+.dp-stats b {
+  color: #7BAAF0;
+  margin-right: 4px;
+}
+
+.dp-stats em {
+  font-style: normal;
+  color: #FFFFFF;
+}
+
+.dp-note {
+  margin: 0;
+  font-size: 13.8px;
+  line-height: 1.5;
+  color: #DCE7F7;
+}
+
+@media (max-width: 820px) {
+  .dragon-plate {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dragon-plate[data-mood] .dp-art img,
+  .dp-spark {
+    animation: none !important;
+  }
+}
+
+/* =========================================================================
    10. PRINT STYLESHEET
    ========================================================================= */
 

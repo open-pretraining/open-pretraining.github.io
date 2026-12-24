@@ -460,3 +460,44 @@ fetch("papers.json")
     $("results").innerHTML =
       '<p class="empty">Could not load the library. <a href="https://github.com/open-pretraining/open-pretrain/blob/main/CATALOG.md">Browse the catalog on GitHub</a>.</p>';
   });
+
+(() => {
+  const stage = $("dragon-stage");
+  const pokeBtn = $("dragon-poke");
+  if (!stage) return;
+  const sparks = stage.querySelector(".dragon-sparks");
+  const tokens = ["∇", "∑", "Q·Kᵀ", "2.09 GB", "Muon", "val_bpb ↓", "uint16", "NO OOM", "1.88 bpb", "WSD"];
+  const quips = [
+    "FIG. 01 · DRAGON-8GB · 85.7M PARAMS · 2.09 GB VRAM",
+    "FIG. 01 · DO NOT FEED 50K UNCHUNKED VOCAB (OOM!)",
+    "FIG. 01 · BREATHING ∇ AT 2,869 TOK/S ON APPLE SILICON",
+    "FIG. 01 · STILL FITS ON ONE 8 GB CARD · NO CLUSTER REQUIRED",
+    "FIG. 01 · FLAGGED [FRONTIER_LLM] · STILL 85.7M PARAMS",
+  ];
+  let pokes = 0;
+  function puff(e) {
+    if (e && e.target && e.target.closest && e.target.closest("a")) return;
+    pokes += 1;
+    stage.classList.remove("puffing");
+    void stage.offsetWidth;
+    stage.classList.add("puffing");
+    setTimeout(() => stage.classList.remove("puffing"), 320);
+    if (pokeBtn) pokeBtn.textContent = quips[pokes % quips.length];
+    if (!sparks || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = stage.getBoundingClientRect();
+    const ox = rect.width < 820 ? rect.width * 0.44 : Math.max(rect.width - 360, rect.width * 0.68);
+    const oy = rect.height * 0.34;
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement("span");
+      s.className = "dragon-spark";
+      s.textContent = tokens[(pokes * 3 + i) % tokens.length];
+      s.style.left = `${ox + (Math.random() - 0.5) * 18}px`;
+      s.style.top = `${oy + (Math.random() - 0.5) * 20}px`;
+      s.style.setProperty("--dx", `${-(75 + Math.random() * 145)}px`);
+      s.style.setProperty("--dy", `${(Math.random() - 0.5) * 95}px`);
+      sparks.appendChild(s);
+      setTimeout(() => s.remove(), 1300);
+    }
+  }
+  stage.addEventListener("click", puff);
+})();

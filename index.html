@@ -39,7 +39,6 @@
     <link rel="icon" href="assets/mark.svg" />
     <link rel="preload" as="font" type="font/woff2" href="assets/manrope.woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
-    <script defer src="terrain.js"></script>
     <script defer src="content.js"></script>
     <script defer src="app.js"></script>
   </head>
@@ -74,7 +73,25 @@
     </header>
     <main id="main">
       <section id="hero">
-        <canvas aria-hidden="true" id="landscape"></canvas>
+        <div class="dragon-hero-stage" id="dragon-stage">
+          <img
+            class="dragon-hero-img"
+            src="assets/dragon-hero-blueprint.webp"
+            width="1344"
+            height="756"
+            alt=""
+            decoding="async"
+            fetchpriority="high"
+          />
+          <div class="dragon-sparks" aria-hidden="true"></div>
+          <button
+            type="button"
+            class="dragon-fig"
+            id="dragon-poke"
+            aria-label="Poke Dragon-8GB to breathe tokens"
+            title="Click the dragon to puff tokens"
+          >FIG. 01 · DRAGON-8GB · 85.7M PARAMS · 2.09 GB VRAM</button>
+        </div>
         <div class="wrap">
           <h1>Open<br /><span>Pretraining</span></h1>
           <p>
